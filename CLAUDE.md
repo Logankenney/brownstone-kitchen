@@ -97,13 +97,21 @@ is used.
 - No keys or passwords in files; the app reads them from its own settings on Logan's computer.
 - No customer details in logs, ML rows or Jarvis filings.
 
-## Kitchen and selling switches (no go-live gates)
+## Phased start across two kitchens (business plan: docs/plans/business-plan-2026-12-15.md)
 
-Logan 2026-12-15: "Remove go live gates, i have a commercial space i can use". Everything is made in the commercial
-kitchen, so the site opens as a store and every product can be shown and sold. Two switches remain as Logan's own
-controls and are off by default: `site.mode` = `waitlist` (front page takes sign-ups only) and `kitchen.phase` =
-`apartment` (holds back products marked `needs_licensed_kitchen`). A missing key means store and shared kitchen.
-The pickup street address never goes in the code. It goes in the order confirmation only.
+Logan 2026-12-15: no go-live gates; a multi-phase start "using both a home kitchen for specific items and commercial
+for others", with a compliant soft rollout. Selling is on from the start (`site.mode` = `store`).
+
+- Every product has one kitchen. `needs_licensed_kitchen` = false is the home line (plain breads, crackers, dry kits and
+  blends; store-bought dried herbs only, nothing fresh, chilled, jarred, with vegetables, cheese or chocolate). True is the
+  commercial kitchen line (home-grown herb breads and crackers, fresh pasta, pickles).
+- `kitchen.phase` is the phase switch, Logan's alone: `apartment` = Phase 1, home line only (the seed's starting value);
+  `shared` = Phase 2 on, both lines. While it is `apartment` the commercial line is hidden from customers and refused at
+  checkout, so nothing is advertised or sold before its kitchen is producing. A missing key means `shared`.
+- Don't move a product to the home line, or add a fresh ingredient to a home recipe, without checking the plan's
+  "Which kitchen makes what" table. Don't put the reasons on the public site: the site just lists what is on sale.
+- The pickup street address never goes in the code. It goes in the order confirmation only.
+- Category `pantry` holds kits and blends.
 
 ## Lot tracing (supabase/migrations/20261215130000_brownstone_lots.sql, apps/desktop/brownstone/trace.py)
 

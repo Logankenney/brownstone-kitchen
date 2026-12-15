@@ -51,7 +51,7 @@ create table if not exists public.bk_products (
   id            uuid primary key default gen_random_uuid(),
   slug          text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,60}$'),
   name          text not null check (char_length(name) between 2 and 80),
-  category      text not null check (category in ('sourdough','artisan','crackers','pasta','pickles')),
+  category      text not null check (category in ('sourdough','artisan','crackers','pasta','pickles','pantry')),
   description   text not null default '',
   ingredients   text[] not null default '{}',           -- in order, as on the label
   allergens     text[] not null default '{}',           -- wheat, milk, egg, sesame, soy, tree_nut, peanut, fish, shellfish

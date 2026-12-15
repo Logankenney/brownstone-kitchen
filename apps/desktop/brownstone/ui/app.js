@@ -309,7 +309,7 @@ function bindCustomers() {
 }
 
 // ── Products ────────────────────────────────────────────────────────────────
-const CATS = [["sourdough", "Sourdough"], ["artisan", "Artisan bread"], ["crackers", "Crackers"], ["pasta", "Pasta"], ["pickles", "Pickles"]];
+const CATS = [["sourdough", "Sourdough"], ["artisan", "Artisan bread"], ["crackers", "Crackers"], ["pasta", "Pasta"], ["pickles", "Pickles"], ["pantry", "Kits and blends"]];
 async function viewProducts() {
   const ps = (await api("/api/products")).products;
   return `<div class="row spread"><h1>Products</h1><button class="btn go" id="newprod">New product</button></div>
@@ -394,8 +394,8 @@ async function viewSync() {
   ${cf.conflicts.length ? `<h2>Changed in two places</h2><p class="muted">The site's version was kept. Yours is shown so you can put it back if it was right.</p>
     <table><tbody>${cf.conflicts.map((c) => `<tr><td>${esc(c.tbl)}</td><td><code>${esc(JSON.stringify(c.local))}</code></td><td><button class="btn" data-seen="${c.seq}">Done</button></td></tr>`).join("")}</tbody></table>` : ""}
   <h2>Which kitchen</h2>
-  <div class="row"><select id="phase" aria-label="Which kitchen"><option value="apartment" ${st.phase === "apartment" ? "selected" : ""}>Apartment kitchen (New York home processor)</option><option value="shared" ${st.phase === "shared" ? "selected" : ""}>Shared licensed kitchen (20-C)</option></select></div>
-  <p class="muted">${st.phase === "shared" ? "Pasta and pickles can go on a release and show on the site." : "Pasta and pickles are held off releases and off the site while this is set to the apartment kitchen."}</p>
+  <div class="row"><select id="phase" aria-label="Which kitchen"><option value="apartment" ${st.phase === "apartment" ? "selected" : ""}>Phase 1: home line only</option><option value="shared" ${st.phase === "shared" ? "selected" : ""}>Phase 2 on: home line and commercial kitchen line</option></select></div>
+  <p class="muted">${st.phase === "shared" ? "Commercial-kitchen products can go on a release and show on the site." : "Products marked for the commercial kitchen stay off releases and off the site. Switch when the commercial kitchen starts producing."}</p>
   <h2>Store sign-in</h2>
   ${sy.signed_in ? `<p>Signed in. <button class="btn" id="signout">Sign out</button></p>` : `<div class="row"><input type="email" id="em" placeholder="Staff email" value="${esc(st.settings.staff_email || "")}" aria-label="Staff email"><input type="password" id="pw" placeholder="Password" aria-label="Password"><button class="btn go" id="signin">Sign in</button></div><p class="muted">The password is used once to sign in and is never saved.</p>`}
   <h2>Settings</h2>

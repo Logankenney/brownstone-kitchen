@@ -211,6 +211,12 @@ class LotTracing(unittest.TestCase):
         for want in ("MC-4471", "Dana Walk-in", self.order["code"], self.b["code"], "Mill & Co", "Count", "What to do now"):
             self.assertIn(want, md)
         self.assertTrue(self.s.log_intact())
+        week_md, ml_rows, _ = report.week(self.k, self.rel)          # Jarvis gets the totals, never who received what
+        self.assertIn(self.b["code"], week_md)
+        self.assertNotIn("Dana", week_md)
+        self.assertTrue(any(r["kind"] == "brownstone_batch_week" and r["status"] == "recalled" for r in ml_rows))
+        self.assertTrue(any(r["kind"] == "brownstone_lot" and r["lot"] == self.flour["code"] for r in ml_rows))
+        self.assertNotIn("Dana", json.dumps(ml_rows))
 
 
 class FakeCloud:

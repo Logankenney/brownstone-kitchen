@@ -14,7 +14,7 @@ import threading
 import uuid
 from pathlib import Path
 
-CATEGORIES = ("sourdough", "artisan", "crackers", "pasta", "pickles")
+CATEGORIES = ("sourdough", "artisan", "crackers", "pasta", "pickles", "pantry")
 UNITS = ("each", "loaf", "box", "bag", "jar", "lb", "half_lb")
 ALLERGENS = ("wheat", "milk", "egg", "sesame", "soy", "tree_nut", "peanut", "fish", "shellfish", "mustard")
 RELEASE_STATUS = ("draft", "scheduled", "open", "closed")

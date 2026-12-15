@@ -19,9 +19,10 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
   (`{"paragraphs":[...]}`), `site.history` (`[{"date","title","text"}]`), `site.pickup` (`{"text"}`, never the street
   address), and `kitchen.phase` (`{"phase":"apartment"}` or `{"phase":"shared"}`). The desktop app edits all five
   (Site text and Sync views); `web/supabase-seed.sql` sets their starting values.
-- Kitchen switch (Dec 15, Logan: "Remove go live gates, i have a commercial space i can use"): the business works from a
-  commercial kitchen, so `kitchen.phase` missing or `shared` shows and sells everything. Only if Logan sets it to
-  `apartment` are products with `needs_licensed_kitchen` hidden from customers and refused by `bk_place_order`.
+- Phase switch (Dec 15): `needs_licensed_kitchen` marks the commercial kitchen line; everything else is the home line.
+  `kitchen.phase` = `apartment` is Phase 1 (home line only: the commercial line is hidden from customers through RLS and
+  refused by `bk_place_order`); `shared` or missing is Phase 2 on (both lines). The seed starts at `apartment` with
+  `site.mode` = `store`. The site should list only what the store returns, never hard-code a commercial product.
 - Lot tracing (`20261215130000_brownstone_lots.sql`): `bk_lots`, `bk_batches`, `bk_batch_lots`, `bk_incidents`, staff
   only. The site never reads them. `bk_trace_batch(uuid)` lists the orders behind a batch for staff.
 - Desktop defaults for a new release follow the plan: orders open Sunday 7 PM, close Tuesday 10 PM (New York); pickup

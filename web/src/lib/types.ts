@@ -1,7 +1,7 @@
 // Screen-side types. They map one-to-one onto the shared Supabase schema
 // (brownstone-kitchen/shared/supabase/migrations/20261215110000_brownstone_core.sql, tables bk_*),
 // which the repo thread owns and the Jarvis Windows app also uses.
-export type Category = 'sourdough' | 'artisan' | 'crackers' | 'pasta' | 'pickles'
+export type Category = 'sourdough' | 'artisan' | 'crackers' | 'pasta' | 'pickles' | 'pantry'
 export type Unit = 'each' | 'loaf' | 'box' | 'bag' | 'jar' | 'lb' | 'half_lb'
 export interface Product {
   id: string
