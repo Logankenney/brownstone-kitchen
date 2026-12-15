@@ -1,0 +1,48 @@
+# Checks only. Nothing here deploys, publishes or releases anything.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  desktop-tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+      - run: python -m brownstone selftest
+  store-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migration and store checks on a throwaway Postgres
+        run: |
+          bash supabase/tests/run_local.sh
+  windows-build:
+    needs: desktop-tests
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: powershell -ExecutionPolicy Bypass -File packaging\build-windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brownstone-kitchen-windows
+          path: apps/desktop/dist/Brownstone Kitchen
+          retention-days: 14

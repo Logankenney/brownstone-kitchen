@@ -1,0 +1,76 @@
+-- Runs after local_stub.sql and the migrations. Each check raises on failure; the run prints PASS lines.
+\set ON_ERROR_STOP on
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000000a', 'owner@example.test', '{"full_name":"Owner"}'),
+  ('00000000-0000-0000-0000-00000000000b', 'ana@example.test',   '{"full_name":"Ana"}'),
+  ('00000000-0000-0000-0000-00000000000c', 'ben@example.test',   '{"full_name":"Ben"}');
+update public.bk_profiles set role = 'owner' where email = 'owner@example.test';   -- as the database owner (setup)
+
+insert into public.bk_products (id, slug, name, category, price_cents, cost_cents) values
+  ('10000000-0000-0000-0000-000000000001', 'country-sourdough', 'Country sourdough', 'sourdough', 1200, 310),
+  ('10000000-0000-0000-0000-000000000002', 'rye-crackers', 'Rye and seed crackers', 'crackers', 900, 220);
+insert into public.bk_products (id, slug, name, category, price_cents, cost_cents, needs_licensed_kitchen) values
+  ('10000000-0000-0000-0000-000000000003', 'half-sours', 'Half-sour pickles', 'pickles', 1200, 270, true);
+insert into public.bk_releases (id, week_of, title, status, opens_at, closes_at, per_order_limit) values
+  ('20000000-0000-0000-0000-000000000001', date_trunc('week', now())::date, 'Week one', 'open', now() - interval '1 hour', now() + interval '2 days', 4);
+insert into public.bk_release_items (id, release_id, product_id, qty_total, per_customer_limit) values
+  ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 3, 2),
+  ('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', 10, 3),
+  ('30000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 10, 2);
+insert into public.bk_pickup_slots (id, release_id, starts_at, ends_at, capacity) values
+  ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', now() + interval '3 days', now() + interval '3 days 1 hour', 2);
+
+set role authenticated;
+-- Ana orders two loaves and a box of crackers
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$ declare o public.bk_orders; begin
+  o := public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
+        '[{"release_item_id":"30000000-0000-0000-0000-000000000001","qty":2},{"release_item_id":"30000000-0000-0000-0000-000000000002","qty":1}]');
+  if o.total_cents <> 3300 then raise exception 'total % <> 3300', o.total_cents; end if;
+  raise notice 'PASS order placed % for %', o.code, o.total_cents;
+end $$;
+-- pickles wait for the licensed kitchen: hidden from customers and refused at checkout
+do $$ declare n int; begin
+  select count(*) into n from public.bk_products where slug = 'half-sours';
+  if n <> 0 then raise exception 'FAIL licensed-kitchen item visible to a customer'; end if;
+  begin
+    perform public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
+          '[{"release_item_id":"30000000-0000-0000-0000-000000000003","qty":1}]');
+    raise exception 'FAIL licensed-kitchen item sold';
+  exception when sqlstate 'P0001' then raise notice 'PASS licensed-kitchen items wait: %', sqlerrm; end;
+end $$;
+-- the per-person limit holds across orders
+do $$ begin
+  perform public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
+        '[{"release_item_id":"30000000-0000-0000-0000-000000000001","qty":1}]');
+  raise exception 'FAIL limit not enforced';
+exception when sqlstate 'P0001' then raise notice 'PASS per-person limit: %', sqlerrm; end $$;
+-- Ana sees her order, not costs
+do $$ declare n int; begin
+  select count(*) into n from public.bk_orders; if n <> 1 then raise exception 'FAIL Ana sees % orders', n; end if;
+  begin perform cost_cents from public.bk_products; raise exception 'FAIL cost visible';
+  exception when insufficient_privilege then raise notice 'PASS costs hidden from customers'; end;
+  begin update public.bk_profiles set role = 'owner' where id = auth.uid(); raise exception 'FAIL role changed';
+  exception when insufficient_privilege then raise notice 'PASS customer cannot change role'; end;
+end $$;
+-- Ben: only one loaf is left, and the slot has room for one more order
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+do $$ begin
+  perform public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
+        '[{"release_item_id":"30000000-0000-0000-0000-000000000001","qty":2}]');
+  raise exception 'FAIL oversold';
+exception when sqlstate 'P0001' then raise notice 'PASS stock: %', sqlerrm; end $$;
+do $$ declare n int; begin
+  select count(*) into n from public.bk_orders; if n <> 0 then raise exception 'FAIL Ben sees % orders', n; end if;
+  raise notice 'PASS Ben sees none of Ana''s orders';
+end $$;
+-- staff see everything, including the event log
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+do $$ declare n int; begin
+  select count(*) into n from public.bk_orders; if n <> 1 then raise exception 'FAIL staff sees % orders', n; end if;
+  select count(*) into n from public.bk_events where entity = 'order'; if n < 1 then raise exception 'FAIL no order events'; end if;
+  select qty_left into n from public.bk_release_stock where release_item_id = '30000000-0000-0000-0000-000000000001';
+  if n <> 1 then raise exception 'FAIL stock left %', n; end if;
+  raise notice 'PASS staff view, events and stock (1 loaf left)';
+end $$;
+reset role;
