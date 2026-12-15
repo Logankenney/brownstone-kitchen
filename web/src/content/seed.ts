@@ -32,6 +32,8 @@ export const seedProducts: Product[] = [
     ['00 flour', 'eggs', 'ricotta', 'butter', 'sage', 'sea salt'], ['wheat', 'egg', 'milk'], 'box', 1600, 110, true),
   P('garlic-dill-pickles', 'Garlic dill pickles', 'pickles', 'Cucumbers with our own dill and chilies.',
     ['cucumbers', 'water', 'vinegar', 'sea salt', 'garlic', 'dill', 'chili'], [], 'jar', 1200, 120, true),
+  P('giardiniera', 'Giardiniera', 'pickles', 'Crisp pickled cauliflower, carrot, celery and pepper in a garlic and oregano brine.',
+    ['cauliflower', 'carrots', 'celery', 'red bell pepper', 'water', 'vinegar', 'sea salt', 'garlic', 'oregano', 'chili'], [], 'jar', 1200, 130, true),
 ]
 
 // which part of the generated flat-lay photo shows each product (0 = left edge, 1 = right edge)
@@ -82,9 +84,10 @@ export function previewReleases(now = new Date()): Release[] {
   const item = (slug: string, stock: number, sold: number, lim = 2, sort = 0) => ({ id: `ri-${slug}-${sort}`, productId: 'p-' + slug, stock, sold, limitPerCustomer: lim, priceCents: seedProducts.find(p => p.slug === slug)!.priceCents, sort })
   const prevFri = addDays(pickupFri, -7)
   return [
-    { id: 'rel-preview-2', number: 2, title: 'First bake', weekOf: monday, story: 'Three loaves and two crackers from the apartment oven. Thirty-two loaves this week.',
+    { id: 'rel-preview-2', number: 2, title: 'First bake', weekOf: monday, story: 'Bread and crackers, plus fresh pasta and pickles from the commercial kitchen.',
       status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
-      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('seeded-whole-grain', 10, 0, 2, 2), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('cinnamon-babka', 16, 0, 3, 5)],
+      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('seeded-whole-grain', 10, 0, 2, 2), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('cinnamon-babka', 16, 0, 3, 5),
+        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9)],
       slots: slots(pickupFri, 'p2') },
     { id: 'rel-preview-1', number: 1, title: 'Test bake for neighbors', weekOf: addDays(monday, -7), story: 'A small test run to set oven times and portions.',
       status: 'closed', opensAt: nyIso(addDays(monday, -8), 19), closesAt: nyIso(addDays(monday, -6), 22),
