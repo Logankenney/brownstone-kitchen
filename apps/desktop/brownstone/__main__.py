@@ -18,21 +18,24 @@ def selftest() -> int:
         from .report import week
         from .store import Store, StoreError
         s = Store(Path(d) / "t.db")
-        r = seed(s)
-        k = Kitchen(s, "selftest")
-        b = k.board(r["release"])
-        checks = {"items": len(b["items"]) == 4, "slots": len(b["slots"]) == 4,
-                  "reserved": b["totals"]["units_reserved"] == 4}
-        it = b["items"][0]
         try:
-            k.walk_in(r["release"], "x", [{"release_item_id": it["id"], "qty": it["left"] + 1}])
-            checks["oversell refused"] = False
-        except StoreError:
-            checks["oversell refused"] = True
-        md, rows, _ = week(k, r["release"])
-        checks["report"] = "Sell-through" in md and all("email" not in json.dumps(x) for x in rows)
-        checks["log intact"] = s.log_intact()
-        ok = all(checks.values())
+            r = seed(s)
+            k = Kitchen(s, "selftest")
+            b = k.board(r["release"])
+            checks = {"items": len(b["items"]) == 4, "slots": len(b["slots"]) == 4,
+                      "reserved": b["totals"]["units_reserved"] == 4}
+            it = b["items"][0]
+            try:
+                k.walk_in(r["release"], "x", [{"release_item_id": it["id"], "qty": it["left"] + 1}])
+                checks["oversell refused"] = False
+            except StoreError:
+                checks["oversell refused"] = True
+            md, rows, _ = week(k, r["release"])
+            checks["report"] = "Sell-through" in md and all("email" not in json.dumps(x) for x in rows)
+            checks["log intact"] = s.log_intact()
+            ok = all(checks.values())
+        finally:
+            s.db.close()   # Windows cannot remove the folder while the database file is open
         print(json.dumps({"ok": ok, "checks": checks}, indent=2))
         return 0 if ok else 1
 
