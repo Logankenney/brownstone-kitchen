@@ -40,7 +40,7 @@ Every product has one home. The split below is fixed by what each kitchen is set
 | Pickles | Commercial | 3 | Jarred; each recipe reviewed before sale |
 | Giardiniera (proposed 2026-12-15, recipe not yet on file) | Commercial | 3 | Jarred vegetables; a pickle recipe, reviewed before sale |
 | Sunday sauce (proposed 2026-12-15, recipe not yet on file) | Commercial | To set | Jarred and kept cold; recipe reviewed before sale |
-| Monday focaccia Margherita with fresh buffalo mozzarella (proposed 2026-12-15, recipe not yet on file) | Commercial | 2 | Fresh cheese, tomato and basil; kept cold |
+| Monday Margherita pizza with fresh buffalo mozzarella (proposed 2026-12-15, recipe not yet on file) | Commercial | 2 | Fresh cheese, tomato and basil; kept cold |
 
 **House rules for the home line**
 

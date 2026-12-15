@@ -6,8 +6,8 @@ import { cropFor, mediaUrl, store } from '../lib/store'
 const ASPECT = 1280 / 542   // the flat-lay photo
 const BOX = 4 / 5           // product frame
 
-type ShapeKey = 'boule' | 'batard' | 'slab' | 'crackers' | 'pasta' | 'jar'
-const shapeFor = (p: Product): ShapeKey => p.unit === 'jar' ? 'jar' : p.category === 'crackers' ? 'crackers' : p.category === 'pasta' ? 'pasta' : p.category === 'pickles' ? 'jar'
+type ShapeKey = 'boule' | 'batard' | 'slab' | 'crackers' | 'pasta' | 'jar' | 'pizza'
+const shapeFor = (p: Product): ShapeKey => p.unit === 'jar' ? 'jar' : /pizza/.test(p.slug) ? 'pizza' : p.category === 'crackers' ? 'crackers' : p.category === 'pasta' ? 'pasta' : p.category === 'pickles' ? 'jar'
   : p.category === 'artisan' ? 'slab' : /rye|seed|grain/.test(p.slug) ? 'batard' : 'boule'
 
 /** The product's own photo if the kitchen uploaded one, else its crop of the generated flat lay, else a line drawing. */
@@ -28,6 +28,7 @@ export function Shape({ shape }: { shape: ShapeKey }) {
     slab: <><rect x="45" y="70" width="110" height="110" rx="16" {...s} />{[[75, 100], [110, 95], [90, 130], [125, 140], [70, 155], [105, 165]].map(([x, y]) => <circle key={x + '' + y} cx={x} cy={y} r="4" {...s} />)}</>,
     crackers: <>{[0, 10, 20].map(d => <rect key={d} x={58 + d} y={70 + d} width="80" height="110" rx="3" {...s} />)}</>,
     pasta: <>{[[80, 95], [125, 110], [95, 155]].map(([x, y]) => <g key={x}><circle cx={x} cy={y} r="24" {...s} /><circle cx={x} cy={y} r="13" {...s} /></g>)}</>,
+    pizza: <><circle cx="100" cy="125" r="70" {...s} /><circle cx="100" cy="125" r="58" {...s} />{[[78, 100], [120, 98], [100, 130], [72, 145], [128, 142], [102, 162]].map(([x, y]) => <circle key={x + '' + y} cx={x} cy={y} r="9" {...s} />)}</>,
     jar: <><rect x="62" y="62" width="76" height="130" rx="14" {...s} /><rect x="70" y="48" width="60" height="16" rx="3" {...s} />
       <path d="M85 90v80M100 86v88M115 92v76" {...s} /></>,
   }
