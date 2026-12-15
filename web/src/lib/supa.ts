@@ -1,0 +1,113 @@
+// Live adapter for the shared Supabase schema (tables bk_*). Customers read through row-level security and order
+// only through bk_place_order / bk_cancel_my_order; staff write tables directly (RLS: bk_is_staff()).
+import { createClient } from '@supabase/supabase-js'
+import type { ActivityEvent, DataStore, Order, Product, Profile, Release, SiteContent } from './types'
+import { seedContent } from '../content/seed'
+
+export function supabaseStore(url: string, key: string): DataStore {
+  const sb = createClient(url, key)
+  const listeners = new Set<() => void>(); const ping = () => listeners.forEach(f => f())
+  sb.auth.onAuthStateChange(() => ping())
+  sb.channel('bk-live').on('postgres_changes', { event: '*', schema: 'public', table: 'bk_orders' }, ping)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bk_release_items' }, ping).subscribe()
+  const ok = ({ data, error }: { data: any; error: any }): any => { if (error) throw new Error(sentence(error.message)); return data }
+  const sentence = (m: string) => m ? m.charAt(0).toUpperCase() + m.slice(1).replace(/\.?$/, '.') : 'Something went wrong. Try again.'
+
+  const product = (r: any): Product => ({ id: r.id, slug: r.slug, name: r.name, category: r.category, description: r.description, ingredients: r.ingredients ?? [],
+    allergens: r.allergens ?? [], unit: r.unit, priceCents: r.price_cents, imagePath: r.image_path, needsLicensedKitchen: r.needs_licensed_kitchen, active: r.active, sort: r.sort })
+  const order = (r: any): Order => ({ id: r.id, code: r.code, profileId: r.profile_id, customerName: r.bk_profiles?.full_name ?? r.walk_in_name ?? '', customerEmail: r.bk_profiles?.email ?? '',
+    allergyNote: r.bk_profiles?.allergy_note ?? null, releaseId: r.release_id, slotId: r.slot_id,
+    lines: (r.bk_order_items ?? []).map((l: any) => ({ releaseItemId: l.release_item_id, productId: l.product_id, name: l.name, qty: l.qty, unitCents: l.unit_price_cents })),
+    subtotalCents: r.subtotal_cents, taxCents: r.tax_cents, totalCents: r.total_cents, paymentStatus: r.payment_status, status: r.status, note: r.note ?? '', source: r.source,
+    createdAt: r.created_at, updatedAt: r.updated_at, pickedUpAt: r.picked_up_at,
+    transactions: (r.bk_transactions ?? []).map((t: any) => ({ id: t.id, kind: t.kind, method: t.method, amountCents: t.amount_cents, at: t.created_at, note: t.note })) })
+  const ORDER = '*, bk_order_items(*), bk_transactions(*)'
+
+  const store: DataStore = {
+    mode: 'supabase',
+    async products() { return ok(await sb.from('bk_products').select('id,slug,name,category,description,ingredients,allergens,unit,price_cents,image_path,needs_licensed_kitchen,active,sort').order('sort')).map(product) },
+    async releases() {
+      const [rs, items, stock, slots, load] = await Promise.all([
+        sb.from('bk_releases').select('*').order('week_of', { ascending: false }), sb.from('bk_release_items').select('*'),
+        sb.from('bk_release_stock').select('*'), sb.from('bk_pickup_slots').select('*').order('starts_at'), sb.from('bk_slot_load').select('*')])
+      const st = new Map(ok(stock).map((s: any) => [s.release_item_id, s])); const ld = new Map(ok(load).map((s: any) => [s.slot_id, s.booked]))
+      const all = ok(rs) as any[]; const byWeek = [...all].filter(r => r.status !== 'draft').sort((a, b) => a.week_of.localeCompare(b.week_of)).map(r => r.id)
+      return all.map((r): Release => ({ id: r.id, number: byWeek.indexOf(r.id) + 1 || byWeek.length + 1, title: r.title, weekOf: r.week_of, story: r.story, status: r.status,
+        opensAt: r.opens_at, closesAt: r.closes_at, perOrderLimit: r.per_order_limit,
+        items: ok(items).filter((i: any) => i.release_id === r.id).sort((a: any, b: any) => a.sort - b.sort).map((i: any) => { const s: any = st.get(i.id)
+          return { id: i.id, productId: i.product_id, stock: i.qty_total, sold: s?.qty_reserved ?? 0, limitPerCustomer: i.per_customer_limit, priceCents: s?.price_cents ?? i.price_cents ?? 0, sort: i.sort } }),
+        slots: ok(slots).filter((s: any) => s.release_id === r.id).map((s: any) => ({ id: s.id, start: s.starts_at, end: s.ends_at, capacity: s.capacity, booked: ld.get(s.id) ?? 0 })) }))
+    },
+    async currentRelease() {
+      const rs = await store.releases()
+      return rs.filter(r => r.status === 'open').sort((a, b) => b.weekOf.localeCompare(a.weekOf))[0] ?? rs.filter(r => r.status === 'scheduled').sort((a, b) => a.weekOf.localeCompare(b.weekOf))[0] ?? null
+    },
+    async content() {
+      const rows = ok(await sb.from('bk_content').select('key, body')) as any[]; const get = (k: string) => rows.find(r => r.key === k)?.body
+      const story = get('site.story'), history = get('site.history')
+      return { mode: get('site.mode')?.mode === 'store' ? 'store' : 'waitlist', phase: get('kitchen.phase')?.phase === 'shared' ? 'shared' : 'apartment',
+        story: Array.isArray(story?.paragraphs) ? story.paragraphs : typeof story?.text === 'string' ? story.text.split(/\n\s*\n/) : seedContent.story,
+        history: Array.isArray(history) ? history : Array.isArray(history?.entries) ? history.entries : seedContent.history,
+        pickup: get('site.pickup')?.text ?? seedContent.pickup } satisfies SiteContent
+    },
+    async me() {
+      const { data: { user } } = await sb.auth.getUser(); if (!user) return null
+      const p = ok(await sb.from('bk_profiles').select('*').eq('id', user.id).maybeSingle()) as any
+      // A customer who ticked "email me" before confirming their address: apply it on their first signed-in visit.
+      const pend = 'bk.optin.' + (user.email ?? '').toLowerCase()
+      if (p && !p.email_opt_in && localStorage.getItem(pend)) { await sb.from('bk_profiles').update({ email_opt_in: true }).eq('id', p.id); p.email_opt_in = true }
+      if (p) localStorage.removeItem(pend)
+      return p ? { id: p.id, email: p.email ?? user.email ?? '', fullName: p.full_name, phone: p.phone ?? '', role: p.role, emailOptIn: p.email_opt_in, smsOptIn: p.sms_opt_in, allergyNote: p.allergy_note ?? '' } : null
+    },
+    async signUp(email, password, fullName, emailOptIn) {
+      const r = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo: location.origin + location.pathname + '#account' } })) as any
+      if (r.session && emailOptIn) await sb.from('bk_profiles').update({ email_opt_in: true }).eq('id', r.user.id)
+      if (!r.session) { if (emailOptIn) localStorage.setItem('bk.optin.' + email.toLowerCase(), '1'); throw new Error('Check your email to confirm your account, then sign in.') }
+      return store.me()
+    },
+    async signIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); return (await store.me())! },
+    async signOut() { await sb.auth.signOut() },
+    async saveProfile(p: Profile) { ok(await sb.from('bk_profiles').update({ full_name: p.fullName, phone: p.phone || null, email_opt_in: p.emailOptIn, sms_opt_in: p.smsOptIn, allergy_note: p.allergyNote || null }).eq('id', p.id)); ping() },
+    async placeOrder({ releaseId, slotId, lines, note }) {
+      const o = ok(await sb.rpc('bk_place_order', { p_release: releaseId, p_slot: slotId, p_items: lines.map(l => ({ release_item_id: l.releaseItemId, qty: l.qty })), p_note: note || null })) as any
+      ping(); return (await store.order(o.code))!
+    },
+    async myOrders() {
+      const { data: { user } } = await sb.auth.getUser(); if (!user) return []
+      return ok(await sb.from('bk_orders').select(ORDER).eq('profile_id', user.id).order('created_at', { ascending: false })).map(order)
+    },
+    async order(code) { const r = ok(await sb.from('bk_orders').select(ORDER).eq('code', code.toUpperCase()).maybeSingle()); return r ? order(r) : null },
+    async cancelOrder(id) { const r = ok(await sb.rpc('bk_cancel_my_order', { p_order: id })) as any; ping(); return (await store.order(r.code))! },
+    async saveRelease(r) {
+      ok(await sb.from('bk_releases').upsert({ id: r.id, week_of: r.weekOf, title: r.title, story: r.story, status: r.status, opens_at: r.opensAt, closes_at: r.closesAt, per_order_limit: r.perOrderLimit }))
+      if (r.items.length) ok(await sb.from('bk_release_items').upsert(r.items.map(i => ({ id: i.id, release_id: r.id, product_id: i.productId, qty_total: i.stock, per_customer_limit: i.limitPerCustomer, price_cents: i.priceCents, sort: i.sort }))))
+      if (r.slots.length) ok(await sb.from('bk_pickup_slots').upsert(r.slots.map(s => ({ id: s.id, release_id: r.id, starts_at: s.start, ends_at: s.end, capacity: s.capacity }))))
+      ping()
+    },
+    async saveProduct(p) {
+      ok(await sb.from('bk_products').upsert({ id: p.id, slug: p.slug, name: p.name, category: p.category, description: p.description, ingredients: p.ingredients, allergens: p.allergens,
+        unit: p.unit, price_cents: p.priceCents, image_path: p.imagePath, needs_licensed_kitchen: p.needsLicensedKitchen, active: p.active, sort: p.sort })); ping()
+    },
+    async saveContent(c) {
+      const rows: { key: string; body: unknown }[] = []
+      if (c.mode) rows.push({ key: 'site.mode', body: { mode: c.mode } })
+      if (c.phase) rows.push({ key: 'kitchen.phase', body: { phase: c.phase } })
+      if (c.story) rows.push({ key: 'site.story', body: { paragraphs: c.story } })
+      if (c.history) rows.push({ key: 'site.history', body: c.history })
+      if (c.pickup !== undefined) rows.push({ key: 'site.pickup', body: { text: c.pickup } })
+      ok(await sb.from('bk_content').upsert(rows)); ping()
+    },
+    async allOrders(releaseId) { return ok(await sb.from('bk_orders').select(ORDER + ', bk_profiles(full_name, email, allergy_note)').eq('release_id', releaseId).order('created_at')).map(order) },
+    async setStatus(id, status) { ok(await sb.from('bk_orders').update({ status, picked_up_at: status === 'picked_up' ? new Date().toISOString() : null }).eq('id', id)); ping() },
+    async recordPayment(id, method, amountCents) {
+      const { data: { user } } = await sb.auth.getUser()
+      ok(await sb.from('bk_transactions').insert({ order_id: id, kind: 'payment', method, amount_cents: amountCents, by_profile: user?.id }))
+      ok(await sb.from('bk_orders').update({ payment_status: 'paid' }).eq('id', id)); ping()
+    },
+    async activity(): Promise<ActivityEvent[]> {
+      return ok(await sb.from('bk_events').select('*').order('seq', { ascending: false }).limit(200)).map((e: any) => ({ seq: e.seq, at: e.at, entity: e.entity, entityId: e.entity_id, action: e.action, data: e.data }))
+    },
+    subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn) } },
+  }
+  return store
+}

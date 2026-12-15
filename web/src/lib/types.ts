@@ -1,0 +1,108 @@
+// Screen-side types. They map one-to-one onto the shared Supabase schema
+// (brownstone-kitchen/shared/supabase/migrations/20261215110000_brownstone_core.sql, tables bk_*),
+// which the repo thread owns and the Jarvis Windows app also uses.
+export type Category = 'sourdough' | 'artisan' | 'crackers' | 'pasta' | 'pickles'
+export type Unit = 'each' | 'loaf' | 'box' | 'bag' | 'jar' | 'lb' | 'half_lb'
+export interface Product {
+  id: string
+  slug: string
+  name: string
+  category: Category
+  description: string       // one plain sentence about it
+  ingredients: string[]     // every ingredient, in order of weight, as on the label
+  allergens: string[]
+  unit: Unit
+  priceCents: number
+  imagePath: string | null  // path in storage bucket bk-media
+  needsLicensedKitchen: boolean
+  active: boolean
+  sort: number
+}
+export interface ReleaseItem { id: string; productId: string; stock: number; sold: number; limitPerCustomer: number; priceCents: number; sort: number }
+export interface PickupSlot { id: string; start: string; end: string; capacity: number; booked: number }
+export type ReleaseStatus = 'draft' | 'scheduled' | 'open' | 'closed'
+export interface Release {
+  id: string
+  number: number            // position by week, worked out on the client
+  title: string
+  weekOf: string            // ISO date (Monday)
+  story: string
+  status: ReleaseStatus
+  opensAt: string
+  closesAt: string
+  perOrderLimit: number
+  items: ReleaseItem[]
+  slots: PickupSlot[]
+}
+export type OrderStatus = 'confirmed' | 'ready' | 'picked_up' | 'cancelled' | 'no_show'
+export type PaymentStatus = 'pay_at_pickup' | 'paid' | 'refunded' | 'part_refunded' | 'comped'
+export interface OrderLine { releaseItemId: string; productId: string; name: string; qty: number; unitCents: number }
+export interface Transaction { id: string; kind: 'payment' | 'refund' | 'adjustment'; method: 'card' | 'cash' | 'transfer' | 'other'; amountCents: number; at: string; note: string | null }
+export interface Order {
+  id: string
+  code: string
+  profileId: string | null
+  customerName: string
+  customerEmail: string
+  allergyNote: string | null  // staff only
+  releaseId: string
+  slotId: string | null
+  lines: OrderLine[]
+  subtotalCents: number
+  taxCents: number
+  totalCents: number
+  paymentStatus: PaymentStatus
+  status: OrderStatus
+  note: string
+  source: 'site' | 'desktop' | 'phone'
+  createdAt: string
+  updatedAt: string
+  pickedUpAt: string | null
+  transactions: Transaction[]
+}
+export interface Profile {
+  id: string
+  email: string
+  fullName: string
+  phone: string
+  role: 'customer' | 'staff' | 'owner'
+  emailOptIn: boolean
+  smsOptIn: boolean
+  allergyNote: string
+}
+export interface HistoryEntry { date: string; title: string; text: string }
+export interface SiteContent {
+  mode: 'waitlist' | 'store'      // waitlist until the home processor approval arrives
+  phase: 'apartment' | 'shared'   // kitchen.phase: pasta and pickles appear only in 'shared'
+  story: string[]                 // paragraphs
+  history: HistoryEntry[]
+  pickup: string                  // public pickup note (never the street address)
+}
+export interface ActivityEvent { seq: number; at: string; entity: string; entityId: string; action: string; data: unknown }
+export const isStaff = (p: Profile | null | undefined) => p?.role === 'staff' || p?.role === 'owner'
+
+export interface DataStore {
+  mode: 'demo' | 'supabase'
+  products(): Promise<Product[]>
+  releases(): Promise<Release[]>           // every release the viewer may see, newest first
+  currentRelease(): Promise<Release | null>
+  content(): Promise<SiteContent>
+  me(): Promise<Profile | null>
+  signUp(email: string, password: string, fullName: string, emailOptIn: boolean): Promise<Profile | null>
+  signIn(email: string, password: string): Promise<Profile>
+  signOut(): Promise<void>
+  saveProfile(p: Profile): Promise<void>
+  placeOrder(input: { releaseId: string; slotId: string; lines: { releaseItemId: string; qty: number }[]; note: string }): Promise<Order>
+  myOrders(): Promise<Order[]>
+  order(code: string): Promise<Order | null>
+  cancelOrder(id: string): Promise<Order>
+  // staff
+  saveRelease(r: Release): Promise<void>
+  saveProduct(p: Product): Promise<void>
+  saveContent(c: Partial<SiteContent>): Promise<void>
+  allOrders(releaseId: string): Promise<Order[]>
+  setStatus(id: string, status: OrderStatus): Promise<void>
+  recordPayment(id: string, method: 'card' | 'cash', amountCents: number): Promise<void>
+  activity(): Promise<ActivityEvent[]>
+  subscribe(fn: () => void): () => void
+}

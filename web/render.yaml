@@ -1,0 +1,24 @@
+# Static site for Brownstone Kitchen. Creating the Render service and entering the two values is Logan's step.
+# rootDir assumes this folder sits at web/ in the Brownstone Kitchen repo (the repo thread decides the final layout).
+services:
+  - type: web
+    name: brownstone-kitchen
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

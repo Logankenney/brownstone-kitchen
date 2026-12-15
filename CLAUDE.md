@@ -1,0 +1,106 @@
+# Brownstone Kitchen
+
+Logan's small-batch bakery: sourdough, artisan breads and crackers from a New York apartment kitchen, then pasta and
+pickles once it moves to a shared licensed kitchen. Limited weekly releases, pickup orders. This file tells Claude Code
+how the project is laid out, how to run and test each part, and the rules that hold while editing it.
+
+## Layout
+
+| Folder | What it is | Stack |
+|---|---|---|
+| `web/` | Website and store: this week's release, bag and reserve a pickup window, accounts, order tracking, history, Kitchen pages for staff | React 18, TypeScript, Vite, Supabase JS |
+| `supabase/` | The store everyone shares: schema, row-level security, order rules, tests | Postgres (Supabase) |
+| `apps/desktop/` | Windows kitchen app: release board, pickup, orders, customers, products, money, site text, sync | Python 3 standard library, pywebview, PyInstaller |
+| `docs/` | Data contract, deployment steps, startup protocol mapping, business plan copy | Markdown |
+| `.github/workflows/checks.yml` | Desktop tests on Ubuntu and Windows, store tests, Windows build artifact. No deploy step | GitHub Actions |
+
+In the package zip the same tree sits under `repo/`, next to `docs/` (business plans as PDF, Word and Markdown),
+`media/` (generated images and video), `jarvis/` (the Jarvis project files) and `web/` as the website thread left it.
+
+## How the parts fit
+
+```
+ customers ── web (static site) ──┐
+                                  ├── Supabase store (master copy: bk_* tables, RLS, bk_place_order)
+ Logan ── Windows kitchen app ────┘        │
+            │  local SQLite copy, outbox,  │
+            │  hash-chained log            │
+            └── Jarvis (CRM project brownstone-kitchen; Document Control
+                 folder projects/Brownstone Kitchen/Releases)
+```
+
+- The store is the master copy. The app signs in as staff with a normal account (never a service key) and the store
+  wins a clash; the app shows clashes on its Sync page.
+- Jarvis sync from the app: products, customers as contacts and paid orders as won deals go to the CRM; each closed
+  week is filed once to Document Control with totals only, never names, phone numbers or emails.
+
+## Data model (supabase/migrations/20261215110000_brownstone_core.sql)
+
+- `bk_profiles` (role customer, staff or owner; customers can't change their own role), `bk_products`
+  (`needs_licensed_kitchen` for pasta and pickles), `bk_releases` (one live release a week; `week_of` is a Monday),
+  `bk_release_items` (quantity, per-person limit, price), `bk_pickup_slots` (capacity), `bk_orders` (codes like
+  `BK-2612-0001`), `bk_order_items`, `bk_transactions` (insert only), `bk_events` (activity log the app syncs from),
+  `bk_content` (site text and settings), `bk_product_costs` (staff only), storage bucket `bk-media`.
+- Orders go only through `bk_place_order` (checks stock, limits, slot capacity, open window, licensed kitchen) and
+  `bk_cancel_my_order`.
+- Settings in `bk_content`: `kitchen.phase` = `{"phase":"apartment"}` or `{"phase":"shared"}`; `site.mode` =
+  `{"mode":"waitlist"}` or `{"mode":"store"}` (the site's own key; it stays `waitlist` until the home processor
+  registration is approved).
+- Release defaults follow the business plan: orders open Sunday 7 PM, close Tuesday 10 PM New York time; pickup
+  Friday 4:00 to 5:30 and 5:30 to 7:00 PM, Saturday 10:00 to 11:30 AM and 11:30 AM to 1:00 PM, 10 orders each.
+
+Full field list: `docs/data-contract.md`.
+
+## Run, test, build
+
+```bash
+# Store: a throwaway local Postgres runs the schema and 8 checks (needs postgres installed)
+supabase/tests/run_local.sh
+
+# Windows kitchen app (Python 3.11+)
+python -m unittest discover -s apps/desktop/tests -v
+python -m brownstone demo        # from apps/desktop: opens with sample data
+python -m brownstone selftest
+# Windows build: apps/desktop/packaging/build-windows.ps1 (tests, PyInstaller, then the exe's selftest)
+
+# Website
+cd web && npm ci
+npm run dev                      # preview mode, data stays in the browser
+npm run build                    # production build in dist/
+```
+
+The website's README points to the schema at `../shared/supabase`; in this repository it is `../supabase`. The site copy names Harlem as the neighbourhood (front page, story, footer); Logan hasn't confirmed that, so check it before go-live.
+
+## Deploy (each step is Logan's; nothing is created yet)
+
+From `web/docs/DEPLOY.md`: create the Supabase project and run the migration then `web/supabase-seed.sql`; set the
+site URL and redirect URLs; set an SMTP sender before real customers sign up (the built-in sender only reaches the
+Supabase team); make Logan's owner account (`update bk_profiles set role = 'owner' where email = ...`); host the
+static site (blueprint `web/render.yaml`) with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only; point the
+domain; stay in waitlist mode until the registration is approved. Still to build: the order confirmation email
+with the pickup address, online card prepay, product photos.
+
+## Media
+
+`media/` holds what could be saved here. Three originals (the 2K flat lay, the crumb photo and the 5-second table
+video) are this project's own Artlist generations; `node media/download-originals.mjs` from `web/` saves them on a
+computer with normal internet access. No image source addresses are kept, and no photo or video from another site
+is used.
+
+## Rules while editing
+
+- Pull requests stay drafts. Ask Logan before merging anything and before changing a repository's visibility or
+  settings. The repository is private.
+- Nothing deploys or goes public without Logan's yes.
+- Log the work in Jarvis with Document Control and ML (procedure P143, Action Log 72w; Duet records with
+  `tools/duet_log.py`, dataset `tools/brownstone_kitchen_dataset.py`).
+- Don't use the Fable model for subagents or delegated work.
+- No keys or passwords in files; the app reads them from its own settings on Logan's computer.
+- No customer details in logs, ML rows or Jarvis filings.
+
+## Legal limits built in
+
+- Pasta and pickles are not covered by New York home processing. They stay hidden from customers, refused by
+  `bk_place_order` and refused by the app until `kitchen.phase` is `shared`. Don't advertise them before then.
+- No sales or paid preorders before the home processor approval: keep `site.mode` at `waitlist`.
+- The pickup street address never goes in the code. It goes in the order confirmation only.
