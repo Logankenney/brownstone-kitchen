@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
+import { dayWords, listWords } from '../lib/days'
 import { useApp } from '../App'
 import { keeps, keepsBySlug, unitWords } from '../content/seed'
 import { media } from '../content/media'
 import { fmtDay, fmtTime, money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { ProductPic, Qty, Ticks, useLive } from './ui'
-import { dayWords, listWords } from '../lib/days'
 
 function Hero({ children }: { children: React.ReactNode }) {
   const vid = useRef<HTMLVideoElement>(null)
