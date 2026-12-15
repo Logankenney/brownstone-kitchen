@@ -15,15 +15,15 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
     content: { ...clone(seedContent), mode: 'store', phase: 'shared' },   // preview shows both kitchen lines; the live site starts on 'apartment'
-    previewLines: 2,   // the preview shows the store working; the live site starts on the waitlist
+    previewLines: 3,   // the preview shows the store working; the live site starts on the waitlist
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
   if (db) return db
   try { const raw = localStorage.getItem(KEY); db = raw ? JSON.parse(raw) : fresh() } catch { db = fresh() }
-  // a preview saved before pasta and pickles were added: turn the commercial line on once and add the new items, keeping its orders
-  if (db && (db.previewLines ?? 1) < 2) {
-    const f = fresh(); db.content.phase = 'shared'; db.previewLines = 2
+  // a preview saved before the commercial line items were added: turn the commercial line on once and add the new items, keeping its orders
+  if (db && (db.previewLines ?? 1) < 3) {
+    const f = fresh(); db.content.phase = 'shared'; db.previewLines = 3
     for (const p of f.products) if (!db.products.some(x => x.id === p.id)) db.products.push(p)
     const cur = db.releases.find(r => r.id === 'rel-preview-2'), src = f.releases.find(r => r.id === 'rel-preview-2')
     if (cur && src) { for (const i of src.items) if (!cur.items.some(x => x.id === i.id)) cur.items.push(i); cur.story = src.story }
