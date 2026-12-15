@@ -34,7 +34,7 @@ function ProductRow({ p, it, buy }: { p: Product; it?: ReleaseItem; buy?: React.
     </div>
     <div className="buy">
       <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && <small>up to {it.limitPerCustomer} per person</small>}</div>
-      {it?.pickupDays?.length ? <span className="chip">{dayWords(it.pickupDays)} pickup only</span> : null}
+      {(it ?? p).pickupDays?.length ? <span className="chip">{dayWords((it ?? p).pickupDays!)} pickup only</span> : null}
       {buy}
     </div>
   </article>

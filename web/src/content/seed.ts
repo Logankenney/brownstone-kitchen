@@ -2,8 +2,8 @@ import type { Product, Release, SiteContent } from '../lib/types'
 
 // Starting catalogue, from the business plan (Dec 15, 2026). After launch everything here is edited in the
 // Kitchen view or the Jarvis Windows app, not in code. supabase-seed.sql holds the same rows for the database.
-const P = (slug: string, name: string, category: Product['category'], description: string, ingredients: string[], allergens: string[], unit: Product['unit'], priceCents: number, sort: number, needsLicensedKitchen = false): Product =>
-  ({ id: 'p-' + slug, slug, name, category, description, ingredients, allergens, unit, priceCents, imagePath: null, needsLicensedKitchen, active: true, sort })
+const P = (slug: string, name: string, category: Product['category'], description: string, ingredients: string[], allergens: string[], unit: Product['unit'], priceCents: number, sort: number, needsLicensedKitchen = false, pickupDays: number[] | null = null): Product =>
+  ({ id: 'p-' + slug, slug, name, category, description, ingredients, allergens, unit, priceCents, imagePath: null, needsLicensedKitchen, active: true, sort, pickupDays })
 
 export const seedProducts: Product[] = [
   // Home line (Phase 1): plain breads, crackers and dry kits. Store-bought dried herbs only.
@@ -39,9 +39,9 @@ export const seedProducts: Product[] = [
   P('giardiniera', 'Giardiniera', 'pickles', 'Crisp pickled cauliflower, carrot, celery and pepper in a garlic and oregano brine.',
     ['cauliflower', 'carrots', 'celery', 'red bell pepper', 'water', 'vinegar', 'sea salt', 'garlic', 'oregano', 'chili'], [], 'jar', 1200, 130, true),
   P('sunday-sauce', 'Sunday sauce', 'pasta', 'Tomatoes simmered low and slow with garlic, onion and basil.',
-    ['tomatoes', 'extra virgin olive oil', 'onion', 'garlic', 'basil', 'sea salt'], [], 'jar', 1400, 140, true),
+    ['tomatoes', 'extra virgin olive oil', 'onion', 'garlic', 'basil', 'sea salt'], [], 'jar', 1400, 140, true, [0]),   // a Sunday sauce is made for Sunday
   P('margherita-pizza', 'Monday Margherita pizza', 'artisan', 'A Margherita pizza with tomato, fresh buffalo mozzarella and basil.',
-    ['bread flour', 'water', 'extra virgin olive oil', 'tomatoes', 'fresh buffalo mozzarella', 'fresh basil', 'flaky sea salt'], ['wheat', 'milk'], 'each', 2200, 150, true),
+    ['bread flour', 'water', 'extra virgin olive oil', 'tomatoes', 'fresh buffalo mozzarella', 'fresh basil', 'flaky sea salt'], ['wheat', 'milk'], 'each', 2200, 150, true, [1]),   // and the Monday pizza for Monday
 ]
 
 // Products whose recipe, allergens and price Logan has not confirmed. The preview shows them; the database seed adds them
@@ -110,7 +110,7 @@ export function previewReleases(now = new Date()): Release[] {
     { id: 'rel-preview-2', number: 2, title: 'First bake', weekOf: monday, story: 'Bread and crackers, plus fresh pasta, sauce, pickles and a Margherita pizza from the commercial kitchen.',
       status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
       perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('seeded-whole-grain', 10, 0, 2, 2), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('cinnamon-babka', 16, 0, 3, 5),
-        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10, [0]), item('margherita-pizza', 8, 0, 2, 11, [1])],   // day specials: Sunday only, Monday only
+        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10), item('margherita-pizza', 8, 0, 2, 11)],   // day specials: Sunday only, Monday only
       slots: slots(pickupFri, 'p2') },
     { id: 'rel-preview-1', number: 1, title: 'Test bake for neighbors', weekOf: addDays(monday, -7), story: 'A small test run to set oven times and portions.',
       status: 'closed', opensAt: nyIso(addDays(monday, -8), 19), closesAt: nyIso(addDays(monday, -6), 22),

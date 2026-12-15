@@ -6,6 +6,7 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
   (tables bk_*: profiles, products, releases, release_items, pickup_slots, orders, order_items, transactions, events, content).
 - The site reads `bk_products`, `bk_releases` (status open/scheduled), `bk_release_items`, `bk_release_stock` (qty_left),
   `bk_pickup_slots` + `bk_slot_load`, and `bk_content` (about, story, history, pickup notes; keys below).
+- `bk_products.pickup_days` (same migration): the days of the week a product is made for (0 = Sunday ... 6 = Saturday, New York); null = any pickup day. It holds in every release; a release item's own `pickup_days` wins when set.
 - `bk_release_items.pickup_days` (migration `20261215150000_brownstone_pickup_days.sql`): days of the week an item can be picked
   up, New York time, 0 = Sunday ... 6 = Saturday; null = any pickup day of the release. The site shows "Sunday pickup only" and
   offers only matching windows; the database refuses an order line whose window is on another day ("... is picked up on Sunday

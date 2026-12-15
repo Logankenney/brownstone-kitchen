@@ -53,7 +53,7 @@ Full field list: `docs/data-contract.md`.
 ## Run, test, build
 
 ```bash
-# Store: a throwaway local Postgres runs the schema and 10 checks (needs postgres installed)
+# Store: a throwaway local Postgres runs the schema and 11 checks (needs postgres installed)
 supabase/tests/run_local.sh
 
 # Windows kitchen app (Python 3.11+)
@@ -128,8 +128,10 @@ for others", with a compliant soft rollout. Selling is on from the start (`site.
 
 Logan 2026-12-15: pickup on Friday, Saturday, Sunday and Monday, with items that vary by day and day-only specials.
 
-- `bk_release_items.pickup_days` ties a release item to days of the week (New York time, 0 = Sunday ... 6 = Saturday);
-  null means any pickup day of the release. Set it per item in the Kitchen page's release editor.
+- The day belongs to the product: `bk_products.pickup_days` (New York time, 0 = Sunday ... 6 = Saturday; null = any day).
+  Logan 2026-12-15: "a sunday sauce is only available on sunday". The seed sets Sunday sauce to Sunday and the Margherita
+  pizza to Monday, so they hold in every release without anyone ticking a box. Set it on the Kitchen page's Products tab.
+- `bk_release_items.pickup_days` is a per-week override; null means the product's own days. The release editor sets it.
 - One order has one pickup window. Checkout offers only windows that suit every item in the bag, and the database refuses
   a line whose window is on another day (trigger `bk_check_pickup_day`; staff are not held to it).
 - A release's windows are whatever its `bk_pickup_slots` rows say; "Start next week's release" copies them forward. The

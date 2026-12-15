@@ -131,3 +131,19 @@ do $$ declare o public.bk_orders; n int; msg text; begin
   raise notice 'PASS pickup days: %; same items on the Sunday window ordered, any-day item on Saturday ordered', msg;
 end $$;
 reset role;
+-- the day set on the product holds in a release that says nothing about days
+update public.bk_products set pickup_days = '{1}' where id = '10000000-0000-0000-0000-000000000001';
+update public.bk_release_items set per_customer_limit = 6 where id = '30000000-0000-0000-0000-000000000005';   -- Ben has two already
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+do $$ declare msg text; begin
+  begin
+    perform public.bk_place_order('20000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000011',
+      '[{"release_item_id":"30000000-0000-0000-0000-000000000005","qty":1}]');
+    raise exception 'FAIL a Monday product went into a Saturday order';
+  exception when sqlstate 'P0001' then msg := sqlerrm; end;
+  if msg not like '%picked up on Monday only' then raise exception 'FAIL wrong refusal: %', msg; end if;
+  raise notice 'PASS product pickup days: %', msg;
+end $$;
+reset role;
+update public.bk_products set pickup_days = null where id = '10000000-0000-0000-0000-000000000001';
