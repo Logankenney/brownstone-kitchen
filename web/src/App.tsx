@@ -35,7 +35,7 @@ export function App() {
   }
   const count = Object.values(bag).reduce((a, b) => a + b, 0)
   const route = hash.startsWith('order-') ? 'order' : hash || 'week'
-  const nav = [['week', 'This week'], ['archive', 'Past releases'], ['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
+  const nav = [['week', 'This week'], ['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
   return <App$.Provider value={ctx}>
     {store.mode === 'demo' && <div className="demo">Preview: orders and accounts stay in this browser and nothing is charged. To see the kitchen side, sign in as kitchen@brownstone.test with the password bake-demo.</div>}
     <header className="top"><div className="wrap">

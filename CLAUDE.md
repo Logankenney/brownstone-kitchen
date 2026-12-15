@@ -143,8 +143,12 @@ Logan 2026-12-15: pickup on Friday, Saturday, Sunday and Monday, with items that
 Logan 2026-12-15: the home page opens on "the most homey and country baking scene in the woods over a lake".
 
 - The film is painted live on a canvas by `lake.ts` (cabin bakery on a dock, baker at the oven, smoke, mirrored water).
-  Nothing is downloaded and nothing from another site is used. The light follows New York time; the buttons under it
-  pick dawn, noon, dusk or night. It pauses off screen and shows one still frame when reduced motion is asked for.
+  Nothing is downloaded and nothing from another site is used. The light follows New York time (the dawn/noon/dusk/night
+  buttons were removed at Logan's request). It pauses off screen and shows one still frame when reduced motion is asked for.
+- Logan 2026-12-15: the front image should be a real-looking photo of a New York City brownstone, not painted. Save it as
+  `web/src/assets/front.jpg` (or .png, .webp; `media.front`) and it replaces the film. None yet: Artlist had no credits.
+- Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer) and the Any day button
+  (tap the chosen pickup day again to see every day).
 - A filmed clip saved as `web/src/assets/lake.mp4` plays over the painted scene (`media.lakeVideo`). None exists yet:
   the Artlist account had no credits or free generations left on 2026-12-15.
 - Under the film each item shows a rack (`Ticks` in `web/src/views/ui.tsx`): one little loaf, jar or bag for each one left on a

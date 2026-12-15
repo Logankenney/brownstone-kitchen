@@ -17,4 +17,6 @@ export const media = {
   tableVideo: { src: pick('table-video.mp4') ?? remote.tableVideo },
   // A filmed lake clip, if one is ever saved as src/assets/lake.mp4, plays over the painted scene on the home page.
   lakeVideo: { src: pick('lake.mp4') },
+  // the front page photo: save it as src/assets/front.jpg (or .png, .webp). While there is none, the painted lake film shows.
+  front: { src: pick('front.jpg', 'front.png', 'front.webp'), alt: 'A New York City brownstone' },
 }

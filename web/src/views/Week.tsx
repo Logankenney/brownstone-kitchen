@@ -9,24 +9,17 @@ import { fmtDay, fmtTime, money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { ProductPic, Qty, Ticks, useLive } from './ui'
 
-const LIGHTS = { now: null, dawn: 7.2, noon: 12, dusk: 16.6, night: 22 } as const
-type Light = keyof typeof LIGHTS
-
-/** The lake film with this week's release set over the water. */
+/** The front of the page: the brownstone photo when there is one (media.front), otherwise the lake film. Text sits over it. */
 function Hero({ children }: { children: React.ReactNode }) {
-  const cv = useRef<HTMLCanvasElement>(null), film = useRef<Film>()
-  const [light, setLight] = useState<Light>('now')
-  useEffect(() => { film.current = lake(cv.current!); return () => film.current?.stop() }, [])
-  useEffect(() => { film.current?.setHour(LIGHTS[light]) }, [light])
+  const cv = useRef<HTMLCanvasElement>(null)
+  useEffect(() => { if (media.front.src || !cv.current) return; const f: Film = lake(cv.current); return () => f.stop() }, [])
   return <section className="hero" aria-label="This week">
     <div className="film">
-      <canvas ref={cv} role="img" aria-label="A cabin bakery on a dock over a still lake in the pine woods. Its windows are lit, the baker is at the oven, loaves cool on the sill and smoke rises from the chimney." />
-      {media.lakeVideo.src && <video src={media.lakeVideo.src} autoPlay muted loop playsInline aria-hidden="true" onError={e => (e.currentTarget.style.display = 'none')} />}
+      {media.front.src ? <img src={media.front.src} alt={media.front.alt} fetchPriority="high" />
+        : <><canvas ref={cv} role="img" aria-label="A cabin bakery on a dock over a still lake in the pine woods. Its windows are lit, the baker is at the oven, loaves cool on the sill and smoke rises from the chimney." />
+          {media.lakeVideo.src && <video src={media.lakeVideo.src} autoPlay muted loop playsInline aria-hidden="true" onError={e => (e.currentTarget.style.display = 'none')} />}</>}
     </div>
     <div className="wrap hero-in"><div className="release-head">{children}</div></div>
-    <div className="lights" role="group" aria-label="Light on the lake">
-      {(Object.keys(LIGHTS) as Light[]).map(l => <button key={l} type="button" aria-pressed={light === l} onClick={() => setLight(l)}>{l === 'now' ? 'Right now' : l[0].toUpperCase() + l.slice(1)}</button>)}
-    </div>
   </section>
 }
 
@@ -101,8 +94,7 @@ export function Week() {
     <div className="wrap">
       {days.length > 1 && <div className="days" id="bake" role="group" aria-label="Show what you can pick up on">
         <span>Picking up on</span>
-        <button type="button" aria-pressed={day == null} onClick={() => setDay(null)}>Any day</button>
-        {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(d)}>{dayName(d)}{only(d).length > 0 && <small>{only(d).length > 1 ? plural(only(d).length, 'special') : only(d)[0]}</small>}</button>)}
+        {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)}>{dayName(d)}{only(d).length > 0 && <small>{only(d).length > 1 ? plural(only(d).length, 'special') : only(d)[0]}</small>}</button>)}
       </div>}
       <section className="items" id={days.length > 1 ? undefined : 'bake'} aria-label="In this release">
         {shown.map(it => { const p = ps.find(x => x.id === it.productId); if (!p) return null
