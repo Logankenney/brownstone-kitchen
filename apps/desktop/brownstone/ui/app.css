@@ -110,3 +110,13 @@ dialog h3 { font-size: 18px; }
 @media (max-width: 900px) { .shell { grid-template-columns: 150px 1fr; } main { padding: 20px; } .stamp .wk { font-size: 52px; }
   .figures { grid-template-columns: 1fr 1fr; } .ord { grid-template-columns: 26px 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* lots and trace */
+.tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--line); color: var(--ink-2); }
+.tag.hold, .tag.quarantine { color: var(--crust); border-color: var(--crust); }
+.tag.released, .tag.accepted { color: var(--patina); border-color: var(--patina); }
+.tag.rejected, .tag.recalled { color: #fff; background: var(--danger); border-color: var(--danger); }
+.tracebar { display: flex; gap: 8px; margin: 10px 0 18px; } .tracebar input { flex: 1; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); }
+.report { background: var(--wash); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; max-height: 60vh; overflow: auto; }
+.checks label { margin-right: 14px; white-space: nowrap; }
+.report h2 { margin: 0 0 6px; font-size: 20px; } .report h3 { margin: 18px 0 6px; font-size: 15px; } .report table { margin-bottom: 8px; } .report ol, .report ul { margin: 4px 0; padding-left: 20px; } .report p { margin: 4px 0; }

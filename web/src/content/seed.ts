@@ -6,47 +6,56 @@ const P = (slug: string, name: string, category: Product['category'], descriptio
   ({ id: 'p-' + slug, slug, name, category, description, ingredients, allergens, unit, priceCents, imagePath: null, needsLicensedKitchen, active: true, sort })
 
 export const seedProducts: Product[] = [
+  // Home line (Phase 1): plain breads, crackers and dry kits. Store-bought dried herbs only.
   P('country-sourdough', 'Country sourdough', 'sourdough', 'A long, cold, two-day ferment. Dark crust, open crumb, mild sourness.',
-    ['organic bread flour', 'water', 'organic whole wheat flour', 'sea salt'], ['wheat'], 'loaf', 1400, 10),
-  P('seeded-whole-grain', 'Seeded whole grain', 'sourdough', 'Whole wheat with toasted sunflower, flax and sesame. Nutty, keeps well, best sliced thin.',
-    ['organic whole wheat flour', 'water', 'organic bread flour', 'sunflower seeds', 'flax seeds', 'sesame seeds', 'sea salt'], ['wheat', 'sesame'], 'loaf', 1400, 20),
-  P('rye', 'Rye with caraway', 'sourdough', 'Dense and dark, with a little caraway. Better on day two.',
-    ['organic rye flour', 'water', 'organic bread flour', 'sea salt', 'caraway'], ['wheat'], 'loaf', 1400, 30),
-  P('sea-salt-focaccia', 'Sea salt focaccia', 'artisan', 'Soft inside, crisp underneath, dimpled with olive oil.',
-    ['organic bread flour', 'water', 'extra virgin olive oil', 'sea salt'], ['wheat'], 'loaf', 1400, 40),
-  P('olive-oil-crackers', 'Olive oil and sea salt crackers', 'crackers', 'Rolled thin from the week’s starter and baked until they snap.',
-    ['organic whole wheat flour', 'water', 'extra virgin olive oil', 'sea salt'], ['wheat'], 'bag', 900, 50),
-  P('rosemary-thyme-crackers', 'Rosemary and thyme crackers', 'crackers', 'The same cracker with dried rosemary and thyme.',
-    ['organic whole wheat flour', 'water', 'extra virgin olive oil', 'sea salt', 'dried rosemary', 'dried thyme'], ['wheat'], 'bag', 900, 60),
-  // made only once the licensed shared kitchen is running; hidden from customers until then (kitchen.phase)
-  P('egg-tagliatelle', 'Fresh egg tagliatelle', 'pasta', 'Rolled and cut by hand. Cooks in two minutes.',
-    ['organic 00 flour', 'pasture-raised eggs', 'organic semolina'], ['wheat', 'egg'], 'lb', 1400, 70, true),
-  P('half-sour-pickles', 'Half-sour pickles', 'pickles', 'New York farm cucumbers in salt brine. Crisp and barely sour.',
-    ['cucumbers', 'water', 'sea salt', 'garlic', 'dill'], [], 'jar', 1200, 80, true),
+    ['bread flour', 'water', 'whole wheat flour', 'sea salt'], ['wheat'], 'loaf', 1300, 10),
+  P('seeded-whole-grain', 'Seeded sourdough', 'sourdough', 'The country loaf with toasted sunflower, sesame, flax and pumpkin seeds.',
+    ['bread flour', 'water', 'whole wheat flour', 'sunflower seeds', 'sesame seeds', 'flax seeds', 'pumpkin seeds', 'sea salt'], ['wheat', 'sesame'], 'loaf', 1600, 20),
+  P('sea-salt-focaccia', 'Olive oil focaccia', 'artisan', 'Baked in cold-pressed olive oil, finished with flaky salt and dried rosemary.',
+    ['bread flour', 'water', 'extra virgin olive oil', 'flaky sea salt', 'dried rosemary'], ['wheat'], 'each', 1800, 30),
+  P('cinnamon-babka', 'Brown butter cinnamon babka', 'artisan', 'Brioche dough, browned butter and a cinnamon sugar swirl, twisted and baked slow.',
+    ['flour', 'butter', 'eggs', 'milk', 'sugar', 'cinnamon', 'yeast', 'sea salt'], ['wheat', 'milk', 'egg'], 'loaf', 2000, 40),
+  P('olive-oil-crackers', 'Sea salt sourdough crackers', 'crackers', 'Rolled thin from the week’s starter and baked until they snap.',
+    ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'sea salt'], ['wheat'], 'bag', 900, 50),
+  P('pasta-night-kit', 'Pasta night kit', 'pantry', 'Bronze-cut dried pasta, a dried garlic, chili and lemon blend, and a card with the method. Serves four.',
+    ['durum wheat semolina', 'water', 'dried garlic', 'chili flakes', 'dried lemon peel', 'black pepper', 'sea salt'], ['wheat'], 'box', 2000, 60),
+  P('dill-brining-blend', 'Dill brining spice blend', 'pantry', 'A dill and mustard seed blend with a measured brine card, for your own kitchen.',
+    ['dill seed', 'mustard seed', 'coriander seed', 'black peppercorns', 'bay leaf', 'chili flakes', 'dried garlic'], ['mustard'], 'bag', 1200, 70),
+  // Commercial kitchen line (Phase 2 on): fresh herbs we grow, fresh pasta, then pickles. Listed once that kitchen is producing (kitchen.phase).
+  P('rosemary-focaccia', 'Fresh rosemary focaccia', 'artisan', 'The focaccia with rosemary we grow, cut that morning.',
+    ['bread flour', 'water', 'extra virgin olive oil', 'fresh rosemary', 'flaky sea salt'], ['wheat'], 'each', 2000, 80, true),
+  P('rosemary-thyme-crackers', 'Rosemary and thyme crackers', 'crackers', 'The sourdough cracker with our own rosemary and thyme.',
+    ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'sea salt', 'rosemary', 'thyme'], ['wheat'], 'bag', 1000, 90, true),
+  P('egg-tagliatelle', 'Fresh egg tagliatelle', 'pasta', 'Rolled and cut to order. Cooks in two minutes.',
+    ['00 flour', 'eggs', 'semolina'], ['wheat', 'egg'], 'lb', 1200, 100, true),
+  P('sage-ravioli', 'Sage and brown butter ravioli', 'pasta', 'Twelve ravioli, filled and frozen the day they are made.',
+    ['00 flour', 'eggs', 'ricotta', 'butter', 'sage', 'sea salt'], ['wheat', 'egg', 'milk'], 'box', 1600, 110, true),
+  P('garlic-dill-pickles', 'Garlic dill pickles', 'pickles', 'Cucumbers with our own dill and chilies.',
+    ['cucumbers', 'water', 'vinegar', 'sea salt', 'garlic', 'dill', 'chili'], [], 'jar', 1200, 120, true),
 ]
 
 // which part of the generated flat-lay photo shows each product (0 = left edge, 1 = right edge)
 export const photoCrop: Record<string, number> = {
   'country-sourdough': 0.137, 'seeded-whole-grain': 0.34, rye: 0.34, 'olive-oil-crackers': 0.42, 'rosemary-thyme-crackers': 0.42,
-  'egg-tagliatelle': 0.685, 'half-sour-pickles': 0.89,
+  'egg-tagliatelle': 0.685, 'sage-ravioli': 0.685, 'garlic-dill-pickles': 0.89,
 }
 export const unitWords: Record<Product['unit'], string> = {
   loaf: 'one 800 g loaf', bag: 'one 4 oz bag', jar: 'one pint jar', lb: 'one pound', half_lb: 'half a pound', box: 'one box', each: 'each',
 }
 export const keeps: Record<Product['category'], string> = {
   sourdough: 'Keeps 4 days in paper, or slice and freeze.', artisan: 'Best the same day; warm it in a hot oven after that.',
-  crackers: 'Keeps 3 weeks sealed.', pasta: 'Keep refrigerated. 3 days chilled, 2 months frozen.', pickles: 'Keep refrigerated.',
+  crackers: 'Keeps 3 weeks sealed.', pasta: 'Keep cold. See the date on the label.', pickles: 'See the label for storage.', pantry: 'Keeps for months in a cool, dry cupboard.',
 }
 
 export const seedContent: SiteContent = {
-  mode: 'waitlist', phase: 'apartment',
+  mode: 'store', phase: 'apartment',   // Phase 1: selling is on, the home line only; switch to 'shared' when the commercial kitchen starts producing
   story: [
     'Brownstone Kitchen starts in an apartment kitchen in Harlem, with one oven and a starter fed twice a day.',
     'We make a few things and make them carefully. Bread is flour, water, salt and time. When we add something, it’s because it makes the food better, and every ingredient is on the page before you order.',
     'That’s also why there’s a limit. One oven bakes a set number of loaves, so each week is one small release. When it’s gone, the next one is a few days away.',
     'As we grow we’ll move into a shared commercial kitchen, bake more each week and add more pickup times.',
   ],
-  history: [{ date: '2026-12-15', title: 'Brownstone Kitchen begins', text: 'Recipes for country sourdough, seeded and rye loaves and sourdough crackers are tested in a Harlem apartment kitchen.' }],
+  history: [{ date: '2026-12-15', title: 'Brownstone Kitchen begins', text: 'Recipes for country sourdough, seeded loaves and sourdough crackers are tested in a Harlem apartment kitchen.' }],
   pickup: 'The pickup address comes with your order confirmation.',
 }
 
@@ -75,7 +84,7 @@ export function previewReleases(now = new Date()): Release[] {
   return [
     { id: 'rel-preview-2', number: 2, title: 'First bake', weekOf: monday, story: 'Three loaves and two crackers from the apartment oven. Thirty-two loaves this week.',
       status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
-      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('seeded-whole-grain', 10, 0, 2, 2), item('rye', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('rosemary-thyme-crackers', 16, 0, 3, 5)],
+      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('seeded-whole-grain', 10, 0, 2, 2), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('cinnamon-babka', 16, 0, 3, 5)],
       slots: slots(pickupFri, 'p2') },
     { id: 'rel-preview-1', number: 1, title: 'Test bake for neighbors', weekOf: addDays(monday, -7), story: 'A small test run to set oven times and portions.',
       status: 'closed', opensAt: nyIso(addDays(monday, -8), 19), closesAt: nyIso(addDays(monday, -6), 22),

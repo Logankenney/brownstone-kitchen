@@ -12,7 +12,7 @@ Nothing here has been created. These are the steps, in order, with what each one
 5. **Hosting**: create a Render static site from the repo (blueprint: `web/render.yaml`), and enter `VITE_SUPABASE_URL` and
    `VITE_SUPABASE_ANON_KEY` (anon key only; never the service role key).
 6. **Domain**: point it at Render and add it to the Supabase redirect list.
-7. **Stay in waitlist mode** until the home processor registration is approved. Switch to store on Kitchen → Site text.
+7. The site opens as a store. Kitchen → Site text has a waitlist switch if you want to hold sales back.
 
 ## Order emails (built)
 

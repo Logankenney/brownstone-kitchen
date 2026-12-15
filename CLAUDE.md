@@ -41,11 +41,10 @@ In the package zip the same tree sits under `repo/`, next to `docs/` (business p
   `bk_release_items` (quantity, per-person limit, price), `bk_pickup_slots` (capacity), `bk_orders` (codes like
   `BK-2612-0001`), `bk_order_items`, `bk_transactions` (insert only), `bk_events` (activity log the app syncs from),
   `bk_content` (site text and settings), `bk_product_costs` (staff only), storage bucket `bk-media`.
-- Orders go only through `bk_place_order` (checks stock, limits, slot capacity, open window, licensed kitchen) and
+- Orders go only through `bk_place_order` (checks stock, limits, slot capacity, open window, the kitchen switch) and
   `bk_cancel_my_order`.
 - Settings in `bk_content`: `kitchen.phase` = `{"phase":"apartment"}` or `{"phase":"shared"}`; `site.mode` =
-  `{"mode":"waitlist"}` or `{"mode":"store"}` (the site's own key; it stays `waitlist` until the home processor
-  registration is approved).
+  `{"mode":"store"}` or `{"mode":"waitlist"}` (store unless Logan switches it).
 - Release defaults follow the business plan: orders open Sunday 7 PM, close Tuesday 10 PM New York time; pickup
   Friday 4:00 to 5:30 and 5:30 to 7:00 PM, Saturday 10:00 to 11:30 AM and 11:30 AM to 1:00 PM, 10 orders each.
 
@@ -54,7 +53,7 @@ Full field list: `docs/data-contract.md`.
 ## Run, test, build
 
 ```bash
-# Store: a throwaway local Postgres runs the schema and 8 checks (needs postgres installed)
+# Store: a throwaway local Postgres runs the schema and 9 checks (needs postgres installed)
 supabase/tests/run_local.sh
 
 # Windows kitchen app (Python 3.11+)
@@ -77,7 +76,7 @@ From `web/docs/DEPLOY.md`: create the Supabase project and run the migration the
 site URL and redirect URLs; set an SMTP sender before real customers sign up (the built-in sender only reaches the
 Supabase team); make Logan's owner account (`update bk_profiles set role = 'owner' where email = ...`); host the
 static site (blueprint `web/render.yaml`) with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only; point the
-domain; stay in waitlist mode until the registration is approved. Still to build: the order confirmation email
+domain. Still to build: the order confirmation email
 with the pickup address is built but not deployed: `web/supabase/functions/bk-order-email/` (sends reserved, ready and cancelled emails through Resend) and `web/supabase/order-email-trigger.sql` (runs after the shared migration; does nothing until its two Vault secrets exist; the pickup address lives only in the function's secrets). `web/scripts/go-live.sh` walks the go-live steps and `web/scripts/check-live.mjs` checks a live site; see `web/docs/GO-LIVE.md`. Still to build: online card prepay, product photos.
 
 ## Media
@@ -98,9 +97,29 @@ is used.
 - No keys or passwords in files; the app reads them from its own settings on Logan's computer.
 - No customer details in logs, ML rows or Jarvis filings.
 
-## Legal limits built in
+## Phased start across two kitchens (business plan: docs/plans/business-plan-2026-12-15.md)
 
-- Pasta and pickles are not covered by New York home processing. They stay hidden from customers, refused by
-  `bk_place_order` and refused by the app until `kitchen.phase` is `shared`. Don't advertise them before then.
-- No sales or paid preorders before the home processor approval: keep `site.mode` at `waitlist`.
+Logan 2026-12-15: no go-live gates; a multi-phase start "using both a home kitchen for specific items and commercial
+for others", with a compliant soft rollout. Selling is on from the start (`site.mode` = `store`).
+
+- Every product has one kitchen. `needs_licensed_kitchen` = false is the home line (plain breads, crackers, dry kits and
+  blends; store-bought dried herbs only, nothing fresh, chilled, jarred, with vegetables, cheese or chocolate). True is the
+  commercial kitchen line (home-grown herb breads and crackers, fresh pasta, pickles).
+- `kitchen.phase` is the phase switch, Logan's alone: `apartment` = Phase 1, home line only (the seed's starting value);
+  `shared` = Phase 2 on, both lines. While it is `apartment` the commercial line is hidden from customers and refused at
+  checkout, so nothing is advertised or sold before its kitchen is producing. A missing key means `shared`.
+- Don't move a product to the home line, or add a fresh ingredient to a home recipe, without checking the plan's
+  "Which kitchen makes what" table. Don't put the reasons on the public site: the site just lists what is on sale.
 - The pickup street address never goes in the code. It goes in the order confirmation only.
+- Category `pantry` holds kits and blends.
+
+## Lot tracing (supabase/migrations/20261215130000_brownstone_lots.sql, apps/desktop/brownstone/trace.py)
+
+- `bk_lots`: every item received or harvested (ingredient, packaging, label, home-grown), our lot code and the supplier's.
+- `bk_batches` + `bk_batch_lots`: every bake, the lots in it, counts, four checks, hold / released / rejected / recalled.
+- `bk_incidents`: complaints; one reporting illness puts its batch on hold.
+- An order cannot be marked ready or picked up while a batch of one of its products is held, rejected or recalled.
+  A product with no batch recorded does not block.
+- Trace any code (our lot, a supplier's lot number, a batch, an order) in the app's Lots and trace page; the combined
+  report is `tracereport.py`. It holds customer contact details: never log it, send it to ML or file it to Jarvis.
+- Staff only in the store (RLS); `bk_trace_batch(uuid)` gives the forward trace in SQL.

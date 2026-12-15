@@ -39,5 +39,37 @@ def week(k: Kitchen, release_id: str) -> tuple[str, list[dict], str]:
     rows.append({"kind": "brownstone_week", "week_of": rel["week_of"], "orders": m["orders"], "picked_up": m["picked_up"],
                  "no_shows": m["no_shows"], "cancelled": m["cancelled"], "booked_cents": m["booked_cents"],
                  "collected_cents": m["collected_cents"], "materials_cents": m["materials_cents"]})
+    # Lot tracing totals: codes, counts and statuses only. Who received what stays in the app's trace report.
+    from .trace import Trace
+    tr = Trace(k.s, k.actor)
+    batches = tr.batches(rel["id"])
+    lines += ["", "## Batches and lots", ""]
+    if batches:
+        lines += ["| Batch | Product | Kitchen | Made | Wasted | Given | Status | Lots |", "|---|---|---|---:|---:|---:|---|---|"]
+    else:
+        lines += ["No batch was recorded this week."]
+    lot_ids = set()
+    for bt in batches:
+        lines.append(f"| {bt['code']} | {bt['product']} | {bt.get('site') or ''} | {bt['qty_made']} | {bt['qty_wasted']} | {bt['qty_donated']} | {bt['status']} | "
+                     + ", ".join(f"{u['item']} {u['code']}" for u in bt["lots"]) + " |")
+        lot_ids |= {u["lot_id"] for u in bt["lots"]}
+        rows.append({"kind": "brownstone_batch_week", "week_of": rel["week_of"], "batch": bt["code"], "product": bt["product"],
+                     "site": bt.get("site") or "", "made": bt["qty_made"], "wasted": bt["qty_wasted"], "donated": bt["qty_donated"],
+                     "status": bt["status"], "lots": len(bt["lots"]), "lot_kinds": sorted({u["kind"] for u in bt["lots"]}),
+                     "checks_missing": bt["checks_missing"]})
+    week_start, week_end = str(rel["week_of"]), str(rel["closes_at"])[:10]
+    incidents = [i for i in tr.incidents() if i.get("batch_id") in {bt["id"] for bt in batches}]
+    received = [l for l in tr.lots() if l["id"] in lot_ids or week_start <= str(l["received_on"]) <= week_end]
+    lines += ["", f"- Lots used or received: {len(received)} ("
+              + ", ".join(f"{n} {kind}" for kind, n in sorted({k_: sum(1 for l in received if l['kind'] == k_) for k_ in {l['kind'] for l in received}}.items())) + ")"
+              if received else "- Lots used or received: 0",
+              f"- Batches: {len(batches)} ({sum(1 for b_ in batches if b_['status'] == 'released')} released, "
+              f"{sum(1 for b_ in batches if b_['status'] == 'hold')} on hold, {sum(1 for b_ in batches if b_['status'] in ('rejected', 'recalled'))} rejected or recalled)",
+              f"- Complaints: {len(incidents)} ({sum(1 for i in incidents if i['illness'])} reporting illness, {sum(1 for i in incidents if i['status'] == 'open')} open)"]
+    for l in received:
+        rows.append({"kind": "brownstone_lot", "week_of": rel["week_of"], "lot": l["code"], "item": l["item"], "lot_kind": l["kind"],
+                     "supplier": l["supplier"], "status": l["status"], "qty": l["qty"], "unit": l["unit"], "batches": l["batches"]})
+    rows.append({"kind": "brownstone_trace_week", "week_of": rel["week_of"], "batches": len(batches), "lots": len(received),
+                 "complaints": len(incidents), "illness_reports": sum(1 for i in incidents if i["illness"])})
     lines += ["", "Filed by the Brownstone Kitchen desktop app. Customer details stay in the store and the CRM, not here.", ""]
     return "\n".join(lines), rows, title

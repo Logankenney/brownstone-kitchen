@@ -309,7 +309,7 @@ function bindCustomers() {
 }
 
 // ── Products ────────────────────────────────────────────────────────────────
-const CATS = [["sourdough", "Sourdough"], ["artisan", "Artisan bread"], ["crackers", "Crackers"], ["pasta", "Pasta"], ["pickles", "Pickles"]];
+const CATS = [["sourdough", "Sourdough"], ["artisan", "Artisan bread"], ["crackers", "Crackers"], ["pasta", "Pasta"], ["pickles", "Pickles"], ["pantry", "Kits and blends"]];
 async function viewProducts() {
   const ps = (await api("/api/products")).products;
   return `<div class="row spread"><h1>Products</h1><button class="btn go" id="newprod">New product</button></div>
@@ -359,12 +359,11 @@ async function viewMoney() {
 // The site reads these keys in these shapes (web/src/lib/supa.ts, web/supabase-seed.sql).
 async function viewContent() {
   const c = Object.fromEntries((await api("/api/content")).content.map((x) => [x.key, x.body]));
-  const mode = (c["site.mode"] || {}).mode === "store" ? "store" : "waitlist";
+  const mode = (c["site.mode"] || {}).mode === "waitlist" ? "waitlist" : "store";
   const story = ((c["site.story"] || {}).paragraphs || []).join("\n\n");
   const hist = (Array.isArray(c["site.history"]) ? c["site.history"] : []).map((h) => [h.date, h.title, h.text].join(" | ")).join("\n");
   return `<h1>Site text</h1><p class="muted">What the website says. Changes go to the site on the next sync.</p>
   <h2>Selling or waitlist</h2><div class="row"><select id="sitemode"><option value="waitlist" ${mode === "waitlist" ? "selected" : ""}>Waitlist: nothing for sale, people join the list</option><option value="store" ${mode === "store" ? "selected" : ""}>Store: this week's release is for sale</option></select><button class="btn" data-save="mode">Save</button></div>
-  <p class="muted">Keep the waitlist until the home processor registration is approved.</p>
   <h2>Pickup note</h2><label class="f"><span>Shown on the site; never the street address</span><input type="text" id="pickup" value="${esc((c["site.pickup"] || {}).text || "")}"></label><button class="btn" data-save="pickup" style="margin-top:8px">Save pickup note</button>
   <h2>How we bake</h2><label class="f"><span>Paragraphs, with a blank line between them</span><textarea id="story" rows="8">${esc(story)}</textarea></label><button class="btn" data-save="story" style="margin-top:8px">Save story</button>
   <h2>History</h2><label class="f"><span>One line each: date | title | text</span><textarea id="history" rows="6">${esc(hist)}</textarea></label><button class="btn" data-save="history" style="margin-top:8px">Save history</button>`;
@@ -395,8 +394,8 @@ async function viewSync() {
   ${cf.conflicts.length ? `<h2>Changed in two places</h2><p class="muted">The site's version was kept. Yours is shown so you can put it back if it was right.</p>
     <table><tbody>${cf.conflicts.map((c) => `<tr><td>${esc(c.tbl)}</td><td><code>${esc(JSON.stringify(c.local))}</code></td><td><button class="btn" data-seen="${c.seq}">Done</button></td></tr>`).join("")}</tbody></table>` : ""}
   <h2>Which kitchen</h2>
-  <div class="row"><select id="phase" aria-label="Which kitchen"><option value="apartment" ${st.phase === "apartment" ? "selected" : ""}>Apartment kitchen (New York home processor)</option><option value="shared" ${st.phase === "shared" ? "selected" : ""}>Shared licensed kitchen (20-C)</option></select></div>
-  <p class="muted">${st.phase === "shared" ? "Pasta and pickles can go on a release and show on the site." : "Pasta and pickles stay off releases and off the site until the shared kitchen is licensed. Switch this only once the 20-C license has issued."}</p>
+  <div class="row"><select id="phase" aria-label="Which kitchen"><option value="apartment" ${st.phase === "apartment" ? "selected" : ""}>Phase 1: home line only</option><option value="shared" ${st.phase === "shared" ? "selected" : ""}>Phase 2 on: home line and commercial kitchen line</option></select></div>
+  <p class="muted">${st.phase === "shared" ? "Commercial-kitchen products can go on a release and show on the site." : "Products marked for the commercial kitchen stay off releases and off the site. Switch when the commercial kitchen starts producing."}</p>
   <h2>Store sign-in</h2>
   ${sy.signed_in ? `<p>Signed in. <button class="btn" id="signout">Sign out</button></p>` : `<div class="row"><input type="email" id="em" placeholder="Staff email" value="${esc(st.settings.staff_email || "")}" aria-label="Staff email"><input type="password" id="pw" placeholder="Password" aria-label="Password"><button class="btn go" id="signin">Sign in</button></div><p class="muted">The password is used once to sign in and is never saved.</p>`}
   <h2>Settings</h2>
@@ -430,8 +429,124 @@ function bindSync() {
 }
 
 // ── frame ───────────────────────────────────────────────────────────────────
+// The trace report is markdown (it files and prints as is); on screen it is drawn as headings, lists and tables.
+function mdHtml(md) {
+  const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const L = md.split("\n"); let h = "", i = 0;
+  while (i < L.length) {
+    const l = L[i];
+    if (l.startsWith("# ")) h += `<h2 class="serif">${inl(l.slice(2))}</h2>`;
+    else if (l.startsWith("## ")) h += `<h3>${inl(l.slice(3))}</h3>`;
+    else if (l.startsWith("|")) {
+      const rows = []; while (i < L.length && L[i].startsWith("|")) rows.push(L[i++].slice(1, -1).split("|").map((c) => c.trim()));
+      h += `<table><thead><tr>${rows[0].map((c) => `<th>${inl(c)}</th>`).join("")}</tr></thead><tbody>${rows.slice(2).map((r) => `<tr>${r.map((c) => `<td>${inl(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`; continue;
+    } else if (/^(- |\d+\. )/.test(l)) {
+      const ol = /^\d/.test(l), items = []; while (i < L.length && /^(- |\d+\. )/.test(L[i])) items.push(L[i++].replace(/^(- |\d+\. )/, ""));
+      h += `<${ol ? "ol" : "ul"}>${items.map((x) => `<li>${inl(x)}</li>`).join("")}</${ol ? "ol" : "ul"}>`; continue;
+    } else if (l.trim()) h += `<p>${inl(l)}</p>`;
+    i++;
+  }
+  return h;
+}
+// ── Lots and trace ───────────────────────────────────────────────────────────
+const LOT_KIND = { ingredient: "Ingredient", packaging: "Packaging", label: "Label", grown: "Home-grown", other: "Other" };
+const CHECKS = { lots: "Lots recorded", label: "Label right", allergens: "Allergens match", records: "Bake record done" };
+const tag = (s) => `<span class="tag ${esc(s)}">${esc(String(s).replace("_", " "))}</span>`;
+async function viewLots() {
+  const rel = S.state.release;
+  const [lots, batches, inc, prods] = await Promise.all([api("/api/lots"), api("/api/batches" + (rel ? "?release=" + rel.id : "")), api("/api/incidents?status=open"), api("/api/products")]);
+  S.lots = lots.lots; S.batches = batches.batches; S.prods = prods.products.filter((p) => p.active);
+  const usable = S.lots.filter((l) => l.status === "accepted");
+  return `<h1>Lots and trace</h1><p class="muted">Every item that comes in gets a lot. Every bake is a batch made from lots. A batch on hold stops its orders at the pickup table.</p>
+  <div class="tracebar"><input id="tracecode" placeholder="Trace any code: our lot, a supplier's lot number, a batch or an order" value="${esc(S.tracecode || "")}"><button class="btn go" data-act="trace">Trace</button></div>
+  ${S.report ? `<div class="row" style="margin-bottom:8px"><button class="btn" data-act="copyreport">Copy report</button><button class="btn" data-act="closereport">Close</button></div><div class="report" id="report" tabindex="0">${mdHtml(S.report)}</div>` : ""}
+  ${inc.incidents.length ? `<h2>Open complaints</h2><table><tbody>${inc.incidents.map((i) => `<tr class="click" data-inc="${i.id}"><td>${esc(i.code)}</td><td>${esc(i.batch_code || "no batch")}</td><td>${esc(i.description.slice(0, 90))}</td><td>${i.illness ? tag("recalled").replace("recalled<", "illness reported<") : ""}</td></tr>`).join("")}</tbody></table>` : ""}
+  <h2>This week's batches</h2>
+  ${S.batches.length ? `<table><thead><tr><th>Batch</th><th>Product</th><th>Made</th><th>Lots</th><th>Checks</th><th></th><th></th></tr></thead><tbody>${S.batches.map((b) => `<tr>
+    <td>${esc(b.code)}<div class="muted">${esc(b.made_on)}${b.site ? ", " + esc(b.site) : ""}</div></td><td><span class="pname">${esc(b.product)}</span>${b.hold_reason && b.status !== "released" ? `<span class="lic">${esc(b.hold_reason)}</span>` : ""}${b.undeclared_allergens.length ? `<span class="lic">Lot allergen not on the product: ${esc(b.undeclared_allergens.join(", "))}</span>` : ""}</td>
+    <td>${b.qty_made}<div class="muted">${b.qty_wasted} wasted, ${b.qty_donated} given</div></td>
+    <td>${b.lots.map((u) => `<div>${esc(u.item)} <span class="muted">${esc(u.code)}, ${u.qty_used} ${esc(u.unit)}</span></div>`).join("") || `<span class="muted">none yet</span>`}</td>
+    <td class="checks">${Object.entries(CHECKS).map(([k, l]) => `<label><input type="checkbox" data-check="${k}" data-bid="${b.id}" ${(b.checks || {})[k] ? "checked" : ""} ${b.status === "recalled" ? "disabled" : ""}> ${l}</label>`).join("")}</td>
+    <td>${tag(b.status)}</td>
+    <td><div class="row">${b.status !== "recalled" && b.status !== "rejected" ? `<button class="btn" data-act="uselot" data-bid="${b.id}">Add lot</button><button class="btn" data-act="counts" data-bid="${b.id}">Counts</button>` : ""}${b.status === "hold" ? `<button class="btn go" data-act="release" data-bid="${b.id}" ${b.can_release ? "" : "disabled"}>Release</button>` : ""}${b.status === "released" ? `<button class="btn" data-act="hold" data-bid="${b.id}">Hold</button>` : ""}<button class="btn" data-act="tracebatch" data-code="${esc(b.code)}">Trace</button>${b.status !== "recalled" ? `<button class="btn" data-act="recallbatch" data-bid="${b.id}">Recall</button>` : ""}</div></td></tr>`).join("")}</tbody></table>` : `<p class="muted">No batch recorded for this week yet.</p>`}
+  <div class="row" style="margin-top:10px"><button class="btn go" data-act="newbatch">Start a batch</button><button class="btn" data-act="incident">Log a complaint</button></div>
+  <h2>Lots on hand</h2>
+  <div class="row" style="margin-bottom:8px"><button class="btn go" data-act="receive">Receive a delivery</button><button class="btn" data-act="harvest">Log a harvest</button></div>
+  ${S.lots.length ? `<table><thead><tr><th>Our lot</th><th>Item</th><th>From</th><th>Received</th><th>Best by</th><th>Left</th><th></th><th></th></tr></thead><tbody>${S.lots.map((l) => `<tr>
+    <td>${esc(l.code)}</td><td><span class="pname">${esc(l.item)}</span><span class="muted"> ${esc(LOT_KIND[l.kind] || l.kind)}</span></td>
+    <td>${esc(l.supplier)}<div class="muted">${esc(l.supplier_lot || "no supplier lot")}</div></td><td>${esc(l.received_on)}</td><td>${esc(l.best_by || "")}</td>
+    <td>${l.qty_left} ${esc(l.unit)}<div class="muted">in ${l.batches} batch${l.batches === 1 ? "" : "es"}</div></td><td>${tag(l.status)}</td>
+    <td><div class="row"><button class="btn" data-act="tracebatch" data-code="${esc(l.code)}">Trace</button>${l.status !== "recalled" ? `<button class="btn" data-act="lotstatus" data-lid="${l.id}">Status</button><button class="btn" data-act="recalllot" data-lid="${l.id}">Recall</button>` : ""}</div></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Nothing received yet. Start with this week's flour, salt, bags and labels.</p>`}`;
+}
+function bindLots() {
+  const m = $("#main"), rel = S.state.release;
+  const lotForm = (grown) => [
+    { name: "lot_item", label: grown ? "What was harvested" : "Item", placeholder: grown ? "Rosemary" : "Bread flour" },
+    ...(grown ? [] : [{ name: "kind", label: "Kind", type: "select", value: "ingredient", options: Object.entries(LOT_KIND).filter(([k]) => k !== "grown") },
+      { name: "supplier", label: "Supplier" }, { name: "supplier_lot", label: "Lot or date code on the package" }]),
+    { name: "received_on", label: grown ? "Harvest date" : "Received on", type: "date", value: new Date().toLocaleDateString("en-CA", { timeZone: NY }) },
+    { name: "best_by", label: "Best by (if printed)", type: "date" },
+    { name: "qty", label: "Quantity", type: "number", step: "0.001", value: "" }, { name: "unit", label: "Unit", value: grown ? "g" : "kg" },
+    { name: "allergens", label: "Allergens it carries (commas)", placeholder: "wheat, sesame" },
+    { name: "condition_ok", label: grown ? "Clean, dry and sound" : "Package intact, right item, right temperature", type: "checkbox", value: true },
+    { name: "note", label: "Note" }];
+  const saveLot = (v, grown) => api("/api/lot", { ...v, item: v.lot_item, kind: grown ? "grown" : v.kind, best_by: v.best_by || null, allergens: v.allergens.split(",").map((x) => x.trim()).filter(Boolean) });
+  m.onkeydown = (e) => { if (e.target.id === "tracecode" && e.key === "Enter") m.querySelector('[data-act="trace"]').click(); };
+  m.onchange = (e) => {
+    const c = e.target.dataset.check; if (!c) return;
+    const b = S.batches.find((x) => x.id === e.target.dataset.bid);
+    act(() => api("/api/batch", { id: b.id, checks: { ...(b.checks || {}), [c]: e.target.checked } }));
+  };
+  m.onclick = async (e) => {
+    const inc = e.target.closest("tr[data-inc]");
+    if (inc && !e.target.closest("button")) {
+      const v = await ask("Close this complaint", [{ name: "action", label: "What was done", type: "textarea" }], "Close complaint");
+      if (v) act(() => api("/api/incident", { id: inc.dataset.inc, description: "x", action: v.action, status: "closed" }), "Closed");
+      return;
+    }
+    const b = e.target.closest("button[data-act]"); if (!b) return;
+    const a = b.dataset.act, bid = b.dataset.bid, lid = b.dataset.lid;
+    if (a === "trace" || a === "tracebatch") {
+      const code = a === "trace" ? $("#tracecode").value.trim() : b.dataset.code;
+      if (!code) return toast("Type a code first", true);
+      try { const r = await api("/api/trace/report?code=" + encodeURIComponent(code)); S.report = r.markdown; S.tracecode = code; await render(); $("#report").focus(); }
+      catch (err) { toast(err.message, true); }
+    }
+    if (a === "closereport") { S.report = null; render(); }
+    if (a === "copyreport") { try { await navigator.clipboard.writeText(S.report); toast("Report copied"); } catch { toast("Select the report and copy it", true); } }
+    if (a === "receive" || a === "harvest") { const g = a === "harvest"; const v = await ask(g ? "Log a harvest" : "Receive a delivery", lotForm(g), "Save lot"); if (v) act(() => saveLot(v, g), "Lot saved"); }
+    if (a === "lotstatus") { const v = await ask("Lot status", [{ name: "status", label: "Status", type: "select", options: [["accepted", "Accepted"], ["quarantine", "Quarantine (do not use yet)"], ["rejected", "Rejected (holds its batches)"], ["used_up", "Used up"]] }]); if (v) act(() => api("/api/lot/status", { id: lid, status: v.status }), "Saved"); }
+    if (a === "newbatch") {
+      if (!S.prods.length) return toast("Add a product first", true);
+      const v = await ask("Start a batch", [{ name: "product_id", label: "Product", type: "select", options: S.prods.map((p) => [p.id, p.name]) },
+        { name: "made_on", label: "Made on", type: "date", value: new Date().toLocaleDateString("en-CA", { timeZone: NY }) }, { name: "qty_made", label: "How many made", type: "number", value: "" }, { name: "site", label: "Kitchen", value: "Commercial kitchen" }], "Start batch");
+      if (v) act(() => api("/api/batch", { ...v, release_id: rel ? rel.id : null }), "Batch started, on hold until released");
+    }
+    if (a === "uselot") {
+      const ok = S.lots.filter((l) => l.status === "accepted");
+      if (!ok.length) return toast("Receive a lot first", true);
+      const v = await ask("Add a lot to this batch", [{ name: "lot_id", label: "Lot", type: "select", options: ok.map((l) => [l.id, `${l.item}, ${l.code} (${l.qty_left} ${l.unit} left)`]) }, { name: "qty_used", label: "Quantity used", type: "number", step: "0.001", value: "" }], "Add lot");
+      if (v) act(() => api("/api/batch/lot", { batch_id: bid, ...v }), "Lot added");
+    }
+    if (a === "counts") { const x = S.batches.find((y) => y.id === bid); const v = await ask("Batch counts", [{ name: "qty_made", label: "Made", type: "number", value: x.qty_made }, { name: "qty_wasted", label: "Wasted", type: "number", value: x.qty_wasted }, { name: "qty_donated", label: "Given away", type: "number", value: x.qty_donated }, { name: "note", label: "Note", value: x.note }]); if (v) act(() => api("/api/batch", { id: bid, ...v }), "Saved"); }
+    if (a === "release") act(() => api("/api/batch/release", { id: bid }), "Released: its orders can go out");
+    if (a === "hold") { const v = await ask("Put this batch on hold", [{ name: "reason", label: "Why" }, { name: "status", label: "Decision", type: "select", options: [["hold", "Hold for now"], ["rejected", "Reject: not for sale"]] }], "Hold batch"); if (v) act(() => api("/api/batch/hold", { id: bid, ...v }), "Batch held"); }
+    if (a === "recallbatch" || a === "recalllot") {
+      const v = await ask(a === "recalllot" ? "Recall this lot and every batch it went into" : "Recall this batch", [{ html: `<p class="muted">This cannot be undone. Its orders stop at the pickup table and you get the contact list.</p>` }, { name: "reason", label: "Reason" }], "Recall");
+      if (!v) return;
+      try { const kind = a === "recalllot" ? "lot" : "batch", id = lid || bid; await api("/api/recall", { kind, id, reason: v.reason });
+        const code = (kind === "lot" ? S.lots.find((l) => l.id === id) : S.batches.find((x) => x.id === id)).code;
+        S.report = (await api("/api/trace/report?code=" + encodeURIComponent(code) + "&reason=" + encodeURIComponent(v.reason))).markdown; S.tracecode = code; toast("Recalled. The report is open."); await render(); $("#report").focus(); }
+      catch (err) { toast(err.message, true); }
+    }
+    if (a === "incident") {
+      const v = await ask("Log a complaint", [{ name: "batch_id", label: "Batch", type: "select", options: [["", "Not known"], ...S.batches.map((x) => [x.id, `${x.product}, ${x.code}`])] }, { name: "description", label: "What the customer said", type: "textarea" }, { name: "illness", label: "Illness or injury is reported (puts the batch on hold)", type: "checkbox" }], "Log complaint");
+      if (v) act(() => api("/api/incident", { ...v, batch_id: v.batch_id || null }), "Complaint logged");
+    }
+  };
+}
 const VIEWS = { board: [viewBoard, bindBoard], pickup: [viewPickup, bindOrders], orders: [viewOrders, bindOrders], customers: [viewCustomers, bindCustomers],
-  products: [viewProducts, bindProducts], money: [viewMoney, () => {}], content: [viewContent, bindContent], sync: [viewSync, bindSync] };
+  products: [viewProducts, bindProducts], money: [viewMoney, () => {}], lots: [viewLots, bindLots], content: [viewContent, bindContent], sync: [viewSync, bindSync] };
 async function render() {
   try {
     S.state = await api("/api/state");
@@ -442,7 +557,7 @@ async function render() {
     const [v, b] = VIEWS[S.view];
     const m = $("#main");
     m.innerHTML = await v();
-    m.onclick = m.onchange = m.oninput = null;
+    m.onclick = m.onchange = m.oninput = m.onkeydown = null;
     b();
   } catch (e) { $("#main").innerHTML = `<div class="empty"><h1>Something went wrong</h1><p>${esc(e.message)}</p></div>`; }
 }

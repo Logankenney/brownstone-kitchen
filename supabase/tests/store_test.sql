@@ -11,6 +11,8 @@ insert into public.bk_products (id, slug, name, category, price_cents, cost_cent
   ('10000000-0000-0000-0000-000000000002', 'rye-crackers', 'Rye and seed crackers', 'crackers', 900, 220);
 insert into public.bk_products (id, slug, name, category, price_cents, cost_cents, needs_licensed_kitchen) values
   ('10000000-0000-0000-0000-000000000003', 'half-sours', 'Half-sour pickles', 'pickles', 1200, 270, true);
+-- the default is the commercial kitchen (nothing held back); this run sets the apartment switch to check the hold still works when Logan uses it
+insert into public.bk_content (key, body) values ('kitchen.phase', '{"phase":"apartment"}') on conflict (key) do update set body = excluded.body;
 insert into public.bk_releases (id, week_of, title, status, opens_at, closes_at, per_order_limit) values
   ('20000000-0000-0000-0000-000000000001', date_trunc('week', now())::date, 'Week one', 'open', now() - interval '1 hour', now() + interval '2 days', 4);
 insert into public.bk_release_items (id, release_id, product_id, qty_total, per_customer_limit) values
@@ -74,3 +76,26 @@ do $$ declare n int; begin
   raise notice 'PASS staff view, events and stock (1 loaf left)';
 end $$;
 reset role;
+
+-- lot tracing: staff trace a batch to its orders; a customer sees nothing
+reset role;
+insert into public.bk_lots (id, code, item, supplier, supplier_lot) values ('50000000-0000-0000-0000-000000000001', 'L-TEST-FLOUR-01', 'Bread flour', 'Mill', 'M123');
+insert into public.bk_batches (id, code, release_id, product_id, qty_made) values
+  ('60000000-0000-0000-0000-000000000001', 'B-TEST-COUNTRY-1', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 3);
+insert into public.bk_batch_lots (batch_id, lot_id, qty_used, unit) values ('60000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', 1.5, 'kg');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$ declare n int; begin
+  select count(*) into n from public.bk_lots;
+  if n <> 0 then raise exception 'FAIL a customer reads lots'; end if;
+  select count(*) into n from public.bk_trace_batch('60000000-0000-0000-0000-000000000001');
+  if n <> 0 then raise exception 'FAIL a customer traces a batch'; end if;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+do $$ declare n int; begin
+  select count(*) into n from public.bk_trace_batch('60000000-0000-0000-0000-000000000001');
+  if n < 1 then raise exception 'FAIL batch trace found no orders'; end if;
+  raise notice 'PASS lot tracing: batch traced to % order(s), hidden from customers', n;
+end $$;
+reset role;
+

@@ -14,7 +14,7 @@ import threading
 import uuid
 from pathlib import Path
 
-CATEGORIES = ("sourdough", "artisan", "crackers", "pasta", "pickles")
+CATEGORIES = ("sourdough", "artisan", "crackers", "pasta", "pickles", "pantry")
 UNITS = ("each", "loaf", "box", "bag", "jar", "lb", "half_lb")
 ALLERGENS = ("wheat", "milk", "egg", "sesame", "soy", "tree_nut", "peanut", "fish", "shellfish", "mustard")
 RELEASE_STATUS = ("draft", "scheduled", "open", "closed")
@@ -56,6 +56,26 @@ TABLES: dict[str, dict] = {
     "content": {"remote": "bk_content", "stamp": "updated_at", "pk": "key",
                 "cols": ["key", "body", "updated_at"], "json": ["body"], "bool": []},
 }
+TABLES.update({
+    # lot tracing (supabase/migrations/20261215130000_brownstone_lots.sql): staff only, never deleted
+    "lots": {"remote": "bk_lots", "stamp": "updated_at",
+             "cols": ["id", "code", "kind", "item", "supplier", "supplier_lot", "received_on", "best_by", "qty", "unit",
+                      "allergens", "condition_ok", "status", "note", "created_at", "updated_at"],
+             "json": ["allergens"], "bool": ["condition_ok"]},
+    "batches": {"remote": "bk_batches", "stamp": "updated_at",
+                "cols": ["id", "code", "release_id", "product_id", "made_on", "site", "qty_made", "qty_wasted",
+                         "qty_donated", "status", "checks", "hold_reason", "released_at", "released_by", "note",
+                         "created_at", "updated_at"], "json": ["checks"], "bool": []},
+    "batch_lots": {"remote": "bk_batch_lots", "stamp": "updated_at",
+                   "cols": ["id", "batch_id", "lot_id", "qty_used", "unit", "updated_at"], "json": [], "bool": []},
+    "incidents": {"remote": "bk_incidents", "stamp": "updated_at",
+                  "cols": ["id", "code", "batch_id", "order_id", "received_at", "description", "illness", "status",
+                           "action", "closed_at", "created_at", "updated_at"], "json": [], "bool": ["illness"]},
+})
+LOT_KINDS = ("ingredient", "packaging", "label", "grown", "other")
+LOT_STATUS = ("quarantine", "accepted", "rejected", "used_up", "recalled")
+BATCH_STATUS = ("hold", "released", "rejected", "recalled")
+BATCH_CHECKS = ("lots", "label", "allergens", "records")   # every one ticked before a batch can be released
 SERVER_SET = {"orders": ["code"]}          # columns the store fills in; never sent while still a local placeholder
 
 
@@ -124,6 +144,9 @@ class Store:
                 create index if not exists o_release on orders(release_id);
                 create index if not exists o_profile on orders(profile_id);
                 create index if not exists tx_order on transactions(order_id);
+                create index if not exists bl_batch on batch_lots(batch_id);
+                create index if not exists bl_lot on batch_lots(lot_id);
+                create index if not exists b_release on batches(release_id, product_id);
             """)
 
     # ── rows ────────────────────────────────────────────────────────────────

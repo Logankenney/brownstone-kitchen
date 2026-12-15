@@ -28,7 +28,8 @@ from . import paths, report
 from .kitchen import Kitchen, slugify
 from .store import TABLES, Store, newer, now
 
-PULL_ORDER = ["products", "releases", "release_items", "pickup_slots", "profiles", "orders", "transactions", "content"]
+PULL_ORDER = ["products", "releases", "release_items", "pickup_slots", "profiles", "orders", "transactions", "content",
+              "lots", "batches", "batch_lots", "incidents"]
 PRODUCT_PUBLIC = ("id,slug,name,category,description,ingredients,allergens,unit,price_cents,image_path,"
                   "needs_licensed_kitchen,active,sort,created_at,updated_at")
 PROFILE_EDITABLE = ("full_name", "phone", "role", "allergy_note")
@@ -242,6 +243,9 @@ class Syncer:
                 q = (f"{spec['remote']}?select={sel}&{stamp}=gt.{urllib.parse.quote(cursor)}&order={stamp}.asc"
                      f"&limit=1000&offset={page * 1000}")
                 code, d = self.sb.rest("GET", q)
+                if code == 404 and name in ("lots", "batches", "batch_lots", "incidents"):
+                    d = []          # a store that has not had the lot tracing migration yet: the rest still syncs
+                    break
                 if code != 200:
                     raise LinkError(f"reading {spec['remote']} failed ({code}): {(d or {}).get('message') if isinstance(d, dict) else d}")
                 rows += d

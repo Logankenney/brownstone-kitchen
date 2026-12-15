@@ -1,7 +1,7 @@
 // Screen-side types. They map one-to-one onto the shared Supabase schema
 // (brownstone-kitchen/shared/supabase/migrations/20261215110000_brownstone_core.sql, tables bk_*),
 // which the repo thread owns and the Jarvis Windows app also uses.
-export type Category = 'sourdough' | 'artisan' | 'crackers' | 'pasta' | 'pickles'
+export type Category = 'sourdough' | 'artisan' | 'crackers' | 'pasta' | 'pickles' | 'pantry'
 export type Unit = 'each' | 'loaf' | 'box' | 'bag' | 'jar' | 'lb' | 'half_lb'
 export interface Product {
   id: string
@@ -72,8 +72,8 @@ export interface Profile {
 }
 export interface HistoryEntry { date: string; title: string; text: string }
 export interface SiteContent {
-  mode: 'waitlist' | 'store'      // waitlist until the home processor approval arrives
-  phase: 'apartment' | 'shared'   // kitchen.phase: pasta and pickles appear only in 'shared'
+  mode: 'waitlist' | 'store'      // store unless Logan switches the front page to the waitlist
+  phase: 'apartment' | 'shared'   // kitchen.phase: 'shared' (the commercial kitchen) unless Logan sets 'apartment'
   story: string[]                 // paragraphs
   history: HistoryEntry[]
   pickup: string                  // public pickup note (never the street address)

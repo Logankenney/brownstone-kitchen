@@ -154,7 +154,7 @@ function Products() {
     {p && <form className="card" onSubmit={save} noValidate><h2>{p.name || 'New product'}</h2>
       <label className="f">Name<input value={p.name} onChange={e => setP({ ...p, name: e.target.value })} /></label>
       <label className="f">Web name<span className="h">Lowercase letters and dashes, used in links.</span><input value={p.slug} onChange={e => setP({ ...p, slug: e.target.value })} /></label>
-      <label className="f">Kind<select value={p.category} onChange={e => setP({ ...p, category: e.target.value as Category })}>{['sourdough', 'artisan', 'crackers', 'pasta', 'pickles'].map(c => <option key={c}>{c}</option>)}</select></label>
+      <label className="f">Kind<select value={p.category} onChange={e => setP({ ...p, category: e.target.value as Category })}>{['sourdough', 'artisan', 'crackers', 'pasta', 'pickles', 'pantry'].map(c => <option key={c}>{c}</option>)}</select></label>
       <label className="f">Sold by<select value={p.unit} onChange={e => setP({ ...p, unit: e.target.value as Unit })}>{['loaf', 'bag', 'box', 'jar', 'lb', 'half_lb', 'each'].map(c => <option key={c}>{c}</option>)}</select></label>
       <label className="f">One sentence about it<textarea maxLength={300} value={p.description} onChange={e => setP({ ...p, description: e.target.value })} /></label>
       <label className="f">Ingredients<span className="h">One per line, heaviest first, exactly as on the label.</span>
@@ -182,10 +182,9 @@ function SiteText() {
       <fieldset className="slots"><legend>Front page</legend>
         <label className="check"><input type="radio" name="mode" checked={c.mode === 'waitlist'} onChange={() => setC({ ...c, mode: 'waitlist' })} />Waitlist: people join the list, nothing is for sale</label>
         <label className="check"><input type="radio" name="mode" checked={c.mode === 'store'} onChange={() => setC({ ...c, mode: 'store' })} />Store: the open release can be ordered</label></fieldset>
-      <p className="small muted">Keep Waitlist on until the home processor registration is approved. The business plan has no sales or paid preorders before that.</p>
       <fieldset className="slots"><legend>Kitchen</legend>
-        <label className="check"><input type="radio" name="phase" checked={c.phase === 'apartment'} onChange={() => setC({ ...c, phase: 'apartment' })} />Apartment kitchen</label>
-        <label className="check"><input type="radio" name="phase" checked={c.phase === 'shared'} onChange={() => setC({ ...c, phase: 'shared' })} />Shared commercial kitchen (shows products marked for it)</label></fieldset>
+        <label className="check"><input type="radio" name="phase" checked={c.phase === 'apartment'} onChange={() => setC({ ...c, phase: 'apartment' })} />Phase 1: home line only</label>
+        <label className="check"><input type="radio" name="phase" checked={c.phase === 'shared'} onChange={() => setC({ ...c, phase: 'shared' })} />Phase 2 on: home line and commercial kitchen line</label></fieldset>
       <label className="f">Pickup note<span className="h">Public. Never the street address; that goes in the confirmation.</span><textarea value={c.pickup} onChange={e => setC({ ...c, pickup: e.target.value })} /></label>
       <label className="f">Our kitchen page<span className="h">One paragraph per blank line.</span><textarea rows={10} value={c.story.join('\n\n')} onChange={e => setC({ ...c, story: e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) })} /></label>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn" onClick={save}>Save site text</button>{msg && <span className="small" role="status">{msg}</span>}</div>
