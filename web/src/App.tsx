@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { Suspense, createContext, lazy, useContext, useEffect, useState } from 'react'
 import { store } from './lib/store'
 import { isStaff } from './lib/types'
 import type { Profile } from './lib/types'
@@ -8,8 +8,10 @@ import { Account, Join } from './views/Account'
 import { OrderView } from './views/Order'
 import { Archive } from './views/Archive'
 import { Story } from './views/Story'
-import { Kitchen } from './views/Kitchen'
 import { useLive } from './views/ui'
+
+// Staff pages load only when staff open them, so customers never download them.
+const Kitchen = lazy(() => import('./views/Kitchen').then(m => ({ default: m.Kitchen })))
 
 export type BagLines = Record<string, number>
 interface Ctx { bag: BagLines; setQty: (id: string, n: number) => void; clear: () => void; me: Profile | null | undefined; go: (h: string) => void; openBag: () => void }
@@ -50,11 +52,12 @@ export function App() {
       {route === 'order' && <OrderView code={hash.slice(6)} />}
       {route === 'archive' && <Archive />}
       {route === 'story' && <Story />}
-      {route === 'kitchen' && <Kitchen />}
+      {route === 'kitchen' && <Suspense fallback={<div className="wrap page muted">Loading the kitchen…</div>}><Kitchen /></Suspense>}
     </main>
     <footer><div className="wrap">
       <div><span className="mark">Brownstone Kitchen</span><p>Sourdough, artisan bread and crackers, made in small numbers in Harlem. One release a week, picked up Friday through Monday.</p>
-        <p className="small" style={{ opacity: .7 }}>The pickup address comes with your confirmation.</p></div>
+        <p className="small" style={{ opacity: .7 }}>The pickup address comes with your confirmation.</p>
+        <p className="small" style={{ opacity: .7 }}>A <a href="https://mentisveritas.com/" rel="noopener" style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}>Mentis Veritas</a> product.</p></div>
       <div><a href="#week">This week</a><a href="#archive">Past releases</a><a href="#story">Our kitchen</a></div>
       <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">Join the list</a>}</div>
     </div></footer>

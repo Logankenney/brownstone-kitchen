@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
-import { dayWords, listWords } from '../lib/days'
+import { useEffect, useRef, useState } from 'react'
+import { lake, type Film } from '../lib/lake'
+import { allowsDay, dayName, dayOf, dayWords, listWords } from '../lib/days'
 import { useApp } from '../App'
 import { keeps, keepsBySlug, unitWords } from '../content/seed'
 import { media } from '../content/media'
@@ -7,20 +8,34 @@ import { fmtDay, fmtTime, money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { ProductPic, Qty, Ticks, useLive } from './ui'
 
+const LIGHTS = { now: null, dawn: 7.2, noon: 12, dusk: 16.6, night: 22 } as const
+type Light = keyof typeof LIGHTS
+
+/** The lake film with this week's release set over the water. */
 function Hero({ children }: { children: React.ReactNode }) {
-  const vid = useRef<HTMLVideoElement>(null)
-  useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) vid.current?.pause() }, [])
+  const cv = useRef<HTMLCanvasElement>(null), film = useRef<Film>()
+  const [light, setLight] = useState<Light>('now')
+  useEffect(() => { film.current = lake(cv.current!); return () => film.current?.stop() }, [])
+  useEffect(() => { film.current?.setHour(LIGHTS[light]) }, [light])
   return <section className="hero" aria-label="This week">
-    <div className="wrap hero-grid">
-      <div className="frame">
-        <img src={media.table.src} alt={media.table.alt} />
-        {media.tableVideo.src && <video ref={vid} src={media.tableVideo.src} poster={media.table.src} autoPlay muted loop playsInline aria-hidden="true"
-          onError={e => (e.currentTarget.style.display = 'none')} />}
-      </div>
-      <div className="release-head">{children}</div>
+    <div className="film">
+      <canvas ref={cv} role="img" aria-label="A cabin bakery on a dock over a still lake in the pine woods. Its windows are lit, the baker is at the oven, loaves cool on the sill and smoke rises from the chimney." />
+      {media.lakeVideo.src && <video src={media.lakeVideo.src} autoPlay muted loop playsInline aria-hidden="true" onError={e => (e.currentTarget.style.display = 'none')} />}
+    </div>
+    <div className="wrap hero-in"><div className="release-head">{children}</div></div>
+    <div className="lights" role="group" aria-label="Light on the lake">
+      {(Object.keys(LIGHTS) as Light[]).map(l => <button key={l} type="button" aria-pressed={light === l} onClick={() => setLight(l)}>{l === 'now' ? 'Right now' : l[0].toUpperCase() + l.slice(1)}</button>)}
     </div>
   </section>
 }
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
+/** "1 day 14 hours", "5 hours 12 minutes", "12 minutes" */
+function until(iso: string) {
+  const m = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60)
+  return d ? `${plural(d, 'day')} ${plural(h, 'hour')}` : h ? `${plural(h, 'hour')} ${plural(m % 60, 'minute')}` : plural(m, 'minute')
+}
+const toBake = () => document.getElementById('bake')?.scrollIntoView({ behavior: 'smooth' })
 
 function ProductRow({ p, it, buy }: { p: Product; it?: ReleaseItem; buy?: React.ReactNode }) {
   return <article className="row" id={'p-' + p.slug}>
@@ -42,6 +57,9 @@ function ProductRow({ p, it, buy }: { p: Product; it?: ReleaseItem; buy?: React.
 
 export function Week() {
   const { bag, setQty, openBag, me } = useApp()
+  const [day, setDay] = useState<number | null>(null)
+  const [, tick] = useState(0)
+  useEffect(() => { const i = setInterval(() => tick(n => n + 1), 30_000); return () => clearInterval(i) }, [])
   const [data, err] = useLive(async () => ({ r: await store.currentRelease(), ps: await store.products(), c: await store.content() }))
   if (!data) return <div className="wrap page muted" role={err ? 'alert' : undefined}>{err ? `This week’s release didn’t load: ${err}. Refresh the page to try again.` : 'Loading this week’s release…'}</div>
   const { r, ps, c } = data
@@ -53,29 +71,40 @@ export function Week() {
         <div className="facts">
           <span>{c.mode === 'waitlist' ? 'Sourdough and crackers in small weekly releases, picked up Friday through Monday. Join the list and we’ll email you when the first release opens.'
             : 'The next release is being planned. Join the list and we’ll email you when it opens.'}</span>
-          {me?.emailOptIn ? <span className="state">You’re on the list</span> : <a className="btn" href="#join">Join the list</a>}
         </div>
+        <div className="hero-go">{me?.emailOptIn ? <span className="state">You’re on the list</span> : <a className="btn warm" href="#join">Join the list</a>}
+          <button className="btn ghost" onClick={toBake}>See what we bake</button></div>
       </Hero>
-      <div className="wrap"><section className="items" aria-label="What we bake">
+      <div className="wrap"><section className="items" id="bake" aria-label="What we bake">
         {ps.map(p => <ProductRow key={p.id} p={p} />)}
       </section></div>
     </>
   }
 
   const open = r.status === 'open' && Date.now() >= Date.parse(r.opensAt) && Date.now() < Date.parse(r.closesAt)
-  const days = [...new Set(r.slots.map(s => fmtDay(s.start, { weekday: 'long' })))]
+  const days = [...new Set(r.slots.map(s => dayOf(s.start)))]
+  const shown = r.items.filter(it => day == null || allowsDay(it, day))
+  const mine = r.items.filter(it => bag[it.id]), count = mine.reduce((n, it) => n + bag[it.id], 0), total = mine.reduce((n, it) => n + bag[it.id] * it.priceCents, 0)
+  const only = (d: number) => r.items.filter(it => it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)?.name).filter(Boolean)
   return <>
     <Hero>
       <h1><span>Release {r.number}, week of {fmtDay(r.weekOf + 'T12:00:00Z', { month: 'long', day: 'numeric' })}</span>{r.title}</h1>
       <div className="facts">
-        <span className={'state' + (open ? '' : ' off')}>{open ? `Ordering open until ${fmtTime(r.closesAt)}` : r.status === 'scheduled' || Date.now() < Date.parse(r.opensAt) ? `Ordering opens ${fmtTime(r.opensAt)}` : 'Ordering closed'}</span>
-        {days.length > 0 && <span>Pickup {listWords(days)} in Harlem</span>}
+        <span className={'state' + (open ? '' : ' off')}>{open ? `Ordering open until ${fmtTime(r.closesAt)}` : r.status === 'scheduled' || Date.now() < Date.parse(r.opensAt) ? `Ordering opens ${fmtTime(r.opensAt)}` : 'Ordering closed'}
+          {open && <small>{until(r.closesAt)} left</small>}</span>
+        {days.length > 0 && <span>Pickup {listWords(days.map(dayName))} in Harlem</span>}
         {r.story && <span className="muted">{r.story}</span>}
       </div>
+      <div className="hero-go"><button className="btn warm" onClick={toBake}>See this week’s bake</button><a className="btn ghost" href="#story">Our kitchen</a></div>
     </Hero>
     <div className="wrap">
-      <section className="items" aria-label="In this release">
-        {r.items.map(it => { const p = ps.find(x => x.id === it.productId); if (!p) return null
+      {days.length > 1 && <div className="days" id="bake" role="group" aria-label="Show what you can pick up on">
+        <span>Picking up on</span>
+        <button type="button" aria-pressed={day == null} onClick={() => setDay(null)}>Any day</button>
+        {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(d)}>{dayName(d)}{only(d).length > 0 && <small>{only(d).length > 1 ? plural(only(d).length, 'special') : only(d)[0]}</small>}</button>)}
+      </div>}
+      <section className="items" id={days.length > 1 ? undefined : 'bake'} aria-label="In this release">
+        {shown.map(it => { const p = ps.find(x => x.id === it.productId); if (!p) return null
           const left = it.stock - it.sold, q = bag[it.id] ?? 0
           return <ProductRow key={it.id} p={p} it={it} buy={<>
             <Ticks stock={it.stock} sold={it.sold} />
@@ -93,6 +122,15 @@ export function Week() {
           <li><b>Pick up</b>{r.slots.length ? `Come by in your window: ${r.slots.map(slotLabel).join('; ')}.` : 'Come by in your window.'} {c.pickup} Pay when you pick up.</li>
         </ol>
       </section>
+      {c.story[0] && <section className="band hearth" aria-labelledby="slow">
+        <h2 id="slow">Made the slow way</h2>
+        <p className="prose">{c.story[0]}</p>
+        <a className="btn ghost" href="#story">Read about our kitchen</a>
+      </section>}
     </div>
+    {count > 0 && <div className="bagbar" role="status">
+      <span><b>{plural(count, 'item')}</b> in your bag, {money(total)}</span>
+      <button className="btn warm" onClick={openBag}>Review and choose pickup</button>
+    </div>}
   </>
 }

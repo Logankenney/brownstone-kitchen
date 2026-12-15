@@ -135,3 +135,15 @@ Logan 2026-12-15: pickup on Friday, Saturday, Sunday and Monday, with items that
 - A release's windows are whatever its `bk_pickup_slots` rows say; "Start next week's release" copies them forward. The
   kitchen app's new-release defaults are still Friday and Saturday only, and it does not read or set `pickup_days` yet.
 - Sunday and Monday window times in the browser preview are stand-ins until Logan sets them.
+
+## Home page film (web/src/lib/lake.ts)
+
+Logan 2026-12-15: the home page opens on "the most homey and country baking scene in the woods over a lake".
+
+- The film is painted live on a canvas by `lake.ts` (cabin bakery on a dock, baker at the oven, smoke, mirrored water).
+  Nothing is downloaded and nothing from another site is used. The light follows New York time; the buttons under it
+  pick dawn, noon, dusk or night. It pauses off screen and shows one still frame when reduced motion is asked for.
+- A filmed clip saved as `web/src/assets/lake.mp4` plays over the painted scene (`media.lakeVideo`). None exists yet:
+  the Artlist account had no credits or free generations left on 2026-12-15.
+- Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.
+- The Kitchen pages are a separate chunk that only staff download. The footer credits Mentis Veritas (mentisveritas.com).

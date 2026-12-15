@@ -15,4 +15,6 @@ export const media = {
   table: { src: pick('table.png', 'table.jpg') ?? remote.table, alt: 'A round country sourdough, a long seeded loaf and a stack of seeded crackers on grey stone' },
   crumb: { src: pick('crumb.png', 'crumb.jpg') ?? remote.crumb, alt: 'Floured hands tearing open a sourdough loaf by a window' },
   tableVideo: { src: pick('table-video.mp4') ?? remote.tableVideo },
+  // A filmed lake clip, if one is ever saved as src/assets/lake.mp4, plays over the painted scene on the home page.
+  lakeVideo: { src: pick('lake.mp4') },
 }
