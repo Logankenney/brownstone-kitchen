@@ -5,6 +5,7 @@ import { media } from '../content/media'
 import { fmtDay, fmtTime, money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { ProductPic, Qty, Ticks, useLive } from './ui'
+import { track } from '../lib/track'
 
 function Hero({ children }: { children: React.ReactNode }) {
   const vid = useRef<HTMLVideoElement>(null)
@@ -81,6 +82,7 @@ export function Week() {
               <Qty value={q} max={Math.min(it.limitPerCustomer, left)} label={p.name} onChange={n => setQty(it.id, n)} />
               {q > 0 && <button className="btn ghost" onClick={openBag}>View bag</button>}
             </div>}
+            {open && left === 0 && <a className="small" href="#join" onClick={() => track('week', { kind: 'sold_out_tap' })}>Gone this week. Get the next release email</a>}
           </>} /> })}
       </section>
       <section className="band" aria-labelledby="how">

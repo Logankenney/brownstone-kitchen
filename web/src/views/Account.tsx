@@ -6,11 +6,11 @@ import { useLive } from './ui'
 
 export function AuthForm({ start = 'in', join = false }: { start?: 'in' | 'up'; join?: boolean }) {
   const [mode, setMode] = useState<'in' | 'up'>(join ? 'up' : start)
-  const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [name, setName] = useState(''); const [optIn, setOptIn] = useState(false)
+  const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [name, setName] = useState(''); const [optIn, setOptIn] = useState(false); const [zip, setZip] = useState('')
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true)
-    try { mode === 'in' ? await store.signIn(email, pw) : await store.signUp(email, pw, name, optIn) } catch (x: any) { setErr(x.message) } finally { setBusy(false) }
+    try { mode === 'in' ? await store.signIn(email, pw) : await store.signUp(email, pw, name, optIn, zip) } catch (x: any) { setErr(x.message) } finally { setBusy(false) }
   }
   return <form onSubmit={submit} noValidate>
     {!join && <div className="tabs" role="tablist">
@@ -21,6 +21,8 @@ export function AuthForm({ start = 'in', join = false }: { start?: 'in' | 'up'; 
     <label className="f">Email<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
     <label className="f">Password{mode === 'up' && <span className="h">At least 8 characters.</span>}
       <input type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={pw} onChange={e => setPw(e.target.value)} required /></label>
+    {mode === 'up' && <label className="f">ZIP code<span className="h">Optional. Helps us plan pickup spots near you.</span>
+      <input type="text" inputMode="numeric" autoComplete="postal-code" maxLength={5} pattern="[0-9]{5}" value={zip} onChange={e => setZip(e.target.value.replace(/\D/g, ''))} /></label>}
     {mode === 'up' && <label className="check"><input type="checkbox" checked={optIn} onChange={e => setOptIn(e.target.checked)} />Email me when a release opens</label>}
     {err && <div className="err" role="alert">{err}</div>}
     <button className="btn" style={{ marginTop: 8 }} disabled={busy || !email || !pw || (mode === 'up' && !name) || (join && !optIn)}>

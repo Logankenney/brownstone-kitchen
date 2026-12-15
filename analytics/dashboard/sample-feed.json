@@ -1,0 +1,881 @@
+{
+ "schema": "bk-analytics-feed/1",
+ "business": "Brownstone Kitchen",
+ "generated_at": "2027-04-05T10:40:12Z",
+ "timezone": "America/New_York",
+ "day": "2027-04-04",
+ "sample": true,
+ "status": {
+  "site_mode": "store",
+  "kitchen_phase": "apartment",
+  "tracking_since": "2027-01-11",
+  "last_page_view": "2027-04-05T10:31:00Z",
+  "last_email_event": "2027-04-05T09:58:00Z",
+  "social_last_day": {
+   "instagram": "2027-04-04",
+   "facebook": "2027-04-04",
+   "tiktok": "2027-04-04"
+  }
+ },
+ "yesterday": {
+  "from": "2027-04-04",
+  "to": "2027-04-04",
+  "visitors": 85,
+  "untracked_views": 5,
+  "pageviews": 229,
+  "join_page_visitors": 15,
+  "bag_adds": 2,
+  "list_joins": 7,
+  "list_leaves": 1,
+  "accounts_new": 5,
+  "orders": 1,
+  "orders_site": 0,
+  "cancellations": 0,
+  "units": 2,
+  "booked_cents": 2800,
+  "collected_cents": 2632,
+  "no_shows": 0,
+  "email": {
+   "sent": 0,
+   "delivered": 0,
+   "opened": 19,
+   "clicked": 4,
+   "bounced": 0,
+   "complained": 0,
+   "unsubscribed": 0
+  }
+ },
+ "today_so_far": {
+  "from": "2027-04-05",
+  "to": "2027-04-05",
+  "visitors": 12,
+  "untracked_views": 0,
+  "pageviews": 32,
+  "join_page_visitors": 2,
+  "bag_adds": 0,
+  "list_joins": 1,
+  "list_leaves": 1,
+  "accounts_new": 0,
+  "orders": 0,
+  "orders_site": 0,
+  "cancellations": 0,
+  "units": 0,
+  "booked_cents": 0,
+  "collected_cents": 0,
+  "no_shows": 0,
+  "email": {
+   "sent": 0,
+   "delivered": 0,
+   "opened": 3,
+   "clicked": 1,
+   "bounced": 0,
+   "complained": 0,
+   "unsubscribed": 0
+  }
+ },
+ "last_7": {
+  "from": "2027-03-29",
+  "to": "2027-04-04",
+  "visitors": 611,
+  "untracked_views": 36,
+  "pageviews": 1649,
+  "join_page_visitors": 109,
+  "bag_adds": 40,
+  "list_joins": 56,
+  "list_leaves": 4,
+  "accounts_new": 44,
+  "orders": 17,
+  "orders_site": 16,
+  "cancellations": 1,
+  "units": 39,
+  "booked_cents": 51800,
+  "collected_cents": 48692,
+  "no_shows": 0,
+  "email": {
+   "sent": 412,
+   "delivered": 408,
+   "opened": 233,
+   "clicked": 61,
+   "bounced": 4,
+   "complained": 0,
+   "unsubscribed": 3
+  }
+ },
+ "prev_7": {
+  "from": "2027-03-22",
+  "to": "2027-03-28",
+  "visitors": 530,
+  "untracked_views": 31,
+  "pageviews": 1431,
+  "join_page_visitors": 95,
+  "bag_adds": 57,
+  "list_joins": 58,
+  "list_leaves": 4,
+  "accounts_new": 46,
+  "orders": 24,
+  "orders_site": 23,
+  "cancellations": 2,
+  "units": 55,
+  "booked_cents": 75300,
+  "collected_cents": 70782,
+  "no_shows": 1,
+  "email": {
+   "sent": 360,
+   "delivered": 356,
+   "opened": 188,
+   "clicked": 44,
+   "bounced": 3,
+   "complained": 0,
+   "unsubscribed": 2
+  }
+ },
+ "last_28": {
+  "from": "2027-03-08",
+  "to": "2027-04-04",
+  "visitors": 1911,
+  "untracked_views": 114,
+  "pageviews": 5159,
+  "join_page_visitors": 343,
+  "bag_adds": 218,
+  "list_joins": 186,
+  "list_leaves": 13,
+  "accounts_new": 148,
+  "orders": 91,
+  "orders_site": 90,
+  "cancellations": 7,
+  "units": 209,
+  "booked_cents": 267600,
+  "collected_cents": 251544,
+  "no_shows": 4,
+  "email": {
+   "sent": 1530,
+   "delivered": 1514,
+   "opened": 842,
+   "clicked": 203,
+   "bounced": 16,
+   "complained": 1,
+   "unsubscribed": 9
+  }
+ },
+ "list": {
+  "size": 486,
+  "sms_size": 0,
+  "net_7": 52
+ },
+ "series": [
+  {
+   "day": "2027-03-08",
+   "visitors": 74,
+   "list_joins": 9,
+   "orders": 11,
+   "booked_cents": 28600
+  },
+  {
+   "day": "2027-03-09",
+   "visitors": 67,
+   "list_joins": 5,
+   "orders": 7,
+   "booked_cents": 21700
+  },
+  {
+   "day": "2027-03-10",
+   "visitors": 34,
+   "list_joins": 2,
+   "orders": 2,
+   "booked_cents": 5200
+  },
+  {
+   "day": "2027-03-11",
+   "visitors": 36,
+   "list_joins": 5,
+   "orders": 1,
+   "booked_cents": 2600
+  },
+  {
+   "day": "2027-03-12",
+   "visitors": 43,
+   "list_joins": 6,
+   "orders": 0,
+   "booked_cents": 0
+  },
+  {
+   "day": "2027-03-13",
+   "visitors": 39,
+   "list_joins": 2,
+   "orders": 2,
+   "booked_cents": 5600
+  },
+  {
+   "day": "2027-03-14",
+   "visitors": 40,
+   "list_joins": 6,
+   "orders": 2,
+   "booked_cents": 6800
+  },
+  {
+   "day": "2027-03-15",
+   "visitors": 76,
+   "list_joins": 6,
+   "orders": 12,
+   "booked_cents": 33600
+  },
+  {
+   "day": "2027-03-16",
+   "visitors": 85,
+   "list_joins": 8,
+   "orders": 6,
+   "booked_cents": 15600
+  },
+  {
+   "day": "2027-03-17",
+   "visitors": 53,
+   "list_joins": 4,
+   "orders": 2,
+   "booked_cents": 5200
+  },
+  {
+   "day": "2027-03-18",
+   "visitors": 52,
+   "list_joins": 3,
+   "orders": 1,
+   "booked_cents": 2600
+  },
+  {
+   "day": "2027-03-19",
+   "visitors": 48,
+   "list_joins": 4,
+   "orders": 2,
+   "booked_cents": 6800
+  },
+  {
+   "day": "2027-03-20",
+   "visitors": 62,
+   "list_joins": 7,
+   "orders": 1,
+   "booked_cents": 3400
+  },
+  {
+   "day": "2027-03-21",
+   "visitors": 61,
+   "list_joins": 5,
+   "orders": 1,
+   "booked_cents": 2800
+  },
+  {
+   "day": "2027-03-22",
+   "visitors": 93,
+   "list_joins": 12,
+   "orders": 10,
+   "booked_cents": 31000
+  },
+  {
+   "day": "2027-03-23",
+   "visitors": 104,
+   "list_joins": 11,
+   "orders": 6,
+   "booked_cents": 20400
+  },
+  {
+   "day": "2027-03-24",
+   "visitors": 64,
+   "list_joins": 5,
+   "orders": 2,
+   "booked_cents": 5200
+  },
+  {
+   "day": "2027-03-25",
+   "visitors": 73,
+   "list_joins": 7,
+   "orders": 1,
+   "booked_cents": 3100
+  },
+  {
+   "day": "2027-03-26",
+   "visitors": 62,
+   "list_joins": 7,
+   "orders": 1,
+   "booked_cents": 2600
+  },
+  {
+   "day": "2027-03-27",
+   "visitors": 62,
+   "list_joins": 8,
+   "orders": 2,
+   "booked_cents": 6200
+  },
+  {
+   "day": "2027-03-28",
+   "visitors": 72,
+   "list_joins": 8,
+   "orders": 2,
+   "booked_cents": 6800
+  },
+  {
+   "day": "2027-03-29",
+   "visitors": 111,
+   "list_joins": 10,
+   "orders": 10,
+   "booked_cents": 31000
+  },
+  {
+   "day": "2027-03-30",
+   "visitors": 114,
+   "list_joins": 10,
+   "orders": 3,
+   "booked_cents": 9300
+  },
+  {
+   "day": "2027-03-31",
+   "visitors": 80,
+   "list_joins": 9,
+   "orders": 1,
+   "booked_cents": 3100
+  },
+  {
+   "day": "2027-04-01",
+   "visitors": 68,
+   "list_joins": 7,
+   "orders": 1,
+   "booked_cents": 2800
+  },
+  {
+   "day": "2027-04-02",
+   "visitors": 73,
+   "list_joins": 6,
+   "orders": 1,
+   "booked_cents": 2800
+  },
+  {
+   "day": "2027-04-03",
+   "visitors": 80,
+   "list_joins": 7,
+   "orders": 0,
+   "booked_cents": 0
+  },
+  {
+   "day": "2027-04-04",
+   "visitors": 85,
+   "list_joins": 7,
+   "orders": 1,
+   "booked_cents": 2800
+  }
+ ],
+ "sources_7": [
+  {
+   "source": "instagram",
+   "visitors": 139
+  },
+  {
+   "source": "direct",
+   "visitors": 96
+  },
+  {
+   "source": "oven",
+   "visitors": 71
+  },
+  {
+   "source": "google.com",
+   "visitors": 38
+  },
+  {
+   "source": "justproofed",
+   "visitors": 33
+  },
+  {
+   "source": "tiktok",
+   "visitors": 17
+  },
+  {
+   "source": "facebook",
+   "visitors": 9
+  }
+ ],
+ "pages_7": [
+  {
+   "route": "week",
+   "views": 611
+  },
+  {
+   "route": "bag",
+   "views": 188
+  },
+  {
+   "route": "join",
+   "views": 96
+  },
+  {
+   "route": "account",
+   "views": 84
+  },
+  {
+   "route": "story",
+   "views": 61
+  },
+  {
+   "route": "order",
+   "views": 58
+  },
+  {
+   "route": "archive",
+   "views": 33
+  }
+ ],
+ "devices_7": {
+  "mobile": 822,
+  "desktop": 231,
+  "tablet": 78
+ },
+ "campaigns_28": [
+  {
+   "campaign": "justproofed-2027-w12",
+   "sent": 372,
+   "delivered": 369,
+   "opened": 199,
+   "clicked": 52,
+   "bounced": 3,
+   "complained": 0,
+   "unsubscribed": 2
+  },
+  {
+   "campaign": "justproofed-2027-w13",
+   "sent": 412,
+   "delivered": 408,
+   "opened": 233,
+   "clicked": 61,
+   "bounced": 4,
+   "complained": 0,
+   "unsubscribed": 3
+  },
+  {
+   "campaign": "oven-2027-03",
+   "sent": 388,
+   "delivered": 384,
+   "opened": 241,
+   "clicked": 49,
+   "bounced": 4,
+   "complained": 1,
+   "unsubscribed": 3
+  },
+  {
+   "campaign": "order-reserved",
+   "sent": 96,
+   "delivered": 96,
+   "opened": 88,
+   "clicked": 31,
+   "bounced": 0,
+   "complained": 0,
+   "unsubscribed": 0
+  }
+ ],
+ "social": {
+  "instagram": {
+   "day": "2027-04-04",
+   "followers": 1284,
+   "reach": 2210,
+   "views": 5120,
+   "interactions": 318,
+   "posts": 41,
+   "source": "api",
+   "followers_7d_ago": 1197,
+   "saves": 41,
+   "shares": 22
+  },
+  "facebook": {
+   "day": "2027-04-04",
+   "followers": 212,
+   "reach": null,
+   "views": null,
+   "interactions": null,
+   "posts": null,
+   "source": "api",
+   "followers_7d_ago": 205
+  },
+  "tiktok": {
+   "day": "2027-04-04",
+   "followers": 530,
+   "reach": null,
+   "views": null,
+   "interactions": null,
+   "posts": 12,
+   "source": "api",
+   "followers_7d_ago": 471
+  },
+  "x": {
+   "day": "2027-04-03",
+   "followers": 88,
+   "reach": null,
+   "views": null,
+   "interactions": null,
+   "posts": 23,
+   "source": "manual",
+   "followers_7d_ago": 86
+  }
+ },
+ "releases": [
+  {
+   "week_of": "2027-03-29",
+   "title": "Spring rye and the seeded loaf",
+   "status": "open",
+   "opens_at": "2027-03-29T14:00:00Z",
+   "closes_at": "2027-04-01T14:00:00Z",
+   "units_total": 40,
+   "units_reserved": 40,
+   "units_collected": 0,
+   "orders": 17,
+   "no_shows": 0,
+   "booked_cents": 52000,
+   "collected_cents": 0,
+   "sold_out_at": "2027-03-29T16:12:00Z",
+   "items": [
+    {
+     "name": "Country sourdough",
+     "total": 18,
+     "reserved": 18
+    },
+    {
+     "name": "Seeded loaf",
+     "total": 12,
+     "reserved": 12
+    },
+    {
+     "name": "Rye and seed crackers",
+     "total": 10,
+     "reserved": 10
+    }
+   ]
+  },
+  {
+   "week_of": "2027-03-22",
+   "title": "Olive oil focaccia week",
+   "status": "closed",
+   "opens_at": "2027-03-22T14:00:00Z",
+   "closes_at": "2027-03-25T14:00:00Z",
+   "units_total": 36,
+   "units_reserved": 36,
+   "units_collected": 34,
+   "orders": 15,
+   "no_shows": 1,
+   "booked_cents": 46800,
+   "collected_cents": 44200,
+   "sold_out_at": "2027-03-22T19:47:00Z",
+   "items": [
+    {
+     "name": "Country sourdough",
+     "total": 16,
+     "reserved": 16
+    },
+    {
+     "name": "Seeded loaf",
+     "total": 10,
+     "reserved": 10
+    },
+    {
+     "name": "Rye and seed crackers",
+     "total": 10,
+     "reserved": 10
+    }
+   ]
+  },
+  {
+   "week_of": "2027-03-15",
+   "title": "Country loaf and rye crackers",
+   "status": "closed",
+   "opens_at": "2027-03-15T14:00:00Z",
+   "closes_at": "2027-03-18T14:00:00Z",
+   "units_total": 36,
+   "units_reserved": 31,
+   "units_collected": 29,
+   "orders": 13,
+   "no_shows": 1,
+   "booked_cents": 40300,
+   "collected_cents": 37700,
+   "sold_out_at": null,
+   "items": [
+    {
+     "name": "Country sourdough",
+     "total": 16,
+     "reserved": 13
+    },
+    {
+     "name": "Seeded loaf",
+     "total": 10,
+     "reserved": 9
+    },
+    {
+     "name": "Rye and seed crackers",
+     "total": 10,
+     "reserved": 9
+    }
+   ]
+  },
+  {
+   "week_of": "2027-03-08",
+   "title": "The first release",
+   "status": "closed",
+   "opens_at": "2027-03-08T14:00:00Z",
+   "closes_at": "2027-03-11T14:00:00Z",
+   "units_total": 30,
+   "units_reserved": 27,
+   "units_collected": 25,
+   "orders": 11,
+   "no_shows": 1,
+   "booked_cents": 35100,
+   "collected_cents": 32500,
+   "sold_out_at": null,
+   "items": [
+    {
+     "name": "Country sourdough",
+     "total": 13,
+     "reserved": 12
+    },
+    {
+     "name": "Seeded loaf",
+     "total": 9,
+     "reserved": 8
+    },
+    {
+     "name": "Rye and seed crackers",
+     "total": 8,
+     "reserved": 7
+    }
+   ]
+  }
+ ],
+ "customers": {
+  "ordering_28": 64,
+  "returning_28": 29,
+  "ever": 71,
+  "two_plus_releases": 31
+ },
+ "flags": [
+  {
+   "level": "good",
+   "code": "sold_out",
+   "text": "The open release Spring rye and the seeded loaf is sold out."
+  }
+ ],
+ "kpis": {
+  "week_to_date": {
+   "from": "2027-03-29",
+   "to": "2027-04-04",
+   "visitors": 611,
+   "untracked_views": 36,
+   "pageviews": 1649,
+   "join_page_visitors": 109,
+   "bag_adds": 40,
+   "list_joins": 56,
+   "list_leaves": 4,
+   "accounts_new": 44,
+   "orders": 17,
+   "orders_site": 16,
+   "cancellations": 1,
+   "units": 39,
+   "booked_cents": 51800,
+   "collected_cents": 48692,
+   "no_shows": 0,
+   "email": {
+    "sent": 412,
+    "delivered": 408,
+    "opened": 233,
+    "clicked": 61,
+    "bounced": 4,
+    "complained": 0,
+    "unsubscribed": 3
+   }
+  },
+  "signups": {
+   "yesterday": 7,
+   "week_to_date": 56,
+   "total": 512,
+   "by_segment_7": {
+    "uws": 20,
+    "ues": 13,
+    "wh": 11,
+    "harlem": 7,
+    "other_ny": 4,
+    "unknown": 1
+   },
+   "by_segment_all": {
+    "uws": 176,
+    "ues": 118,
+    "wh": 92,
+    "harlem": 71,
+    "other_ny": 49,
+    "out_of_state": 2,
+    "unknown": 4
+   },
+   "by_source_7": {
+    "instagram": 22,
+    "none": 10,
+    "oven": 9,
+    "flyer": 6,
+    "tiktok": 5,
+    "justproofed": 4
+   },
+   "by_source_all": {
+    "instagram": 201,
+    "none": 104,
+    "oven": 71,
+    "flyer": 58,
+    "tiktok": 39,
+    "justproofed": 27,
+    "cafe": 12
+   }
+  },
+  "social_visits": {
+   "yesterday": 31,
+   "last_7": 168
+  },
+  "email_28": [
+   {
+    "campaign": "justproofed-2027-w12",
+    "delivered": 369,
+    "click_rate": 0.1409,
+    "open_rate": 0.5393,
+    "unsub_rate": 0.0054,
+    "complaint_rate": 0.0
+   },
+   {
+    "campaign": "justproofed-2027-w13",
+    "delivered": 408,
+    "click_rate": 0.1495,
+    "open_rate": 0.5711,
+    "unsub_rate": 0.0074,
+    "complaint_rate": 0.0
+   },
+   {
+    "campaign": "oven-2027-03",
+    "delivered": 384,
+    "click_rate": 0.1276,
+    "open_rate": 0.6276,
+    "unsub_rate": 0.0078,
+    "complaint_rate": 0.0026
+   },
+   {
+    "campaign": "order-reserved",
+    "delivered": 96,
+    "click_rate": 0.3229,
+    "open_rate": 0.9167,
+    "unsub_rate": 0.0,
+    "complaint_rate": 0.0
+   }
+  ],
+  "social_engagement_7": {
+   "instagram": {
+    "reach": 14800,
+    "saves": 296,
+    "shares": 158,
+    "rate": 0.0307
+   }
+  },
+  "releases": [
+   {
+    "week_of": "2027-03-29",
+    "title": "Spring rye and the seeded loaf",
+    "opens_at": "2027-03-29T14:00:00Z",
+    "units_total": 40,
+    "units_sold": 40,
+    "sell_through": 1.0,
+    "hours_to_sell_out": 2.2,
+    "orders": 17,
+    "aov_cents": 3058,
+    "first_time_buyers": 5,
+    "list_at_open": 470,
+    "waitlist_conversion": 0.0106,
+    "buyers": 15,
+    "repeat_rate": 0.53,
+    "no_show_rate": 0.0,
+    "unit_costs_known": true,
+    "unit_cost_cents": 7730,
+    "spend_cents": 4000,
+    "contribution_cents": 40270,
+    "sold_out_taps": 2
+   },
+   {
+    "week_of": "2027-03-22",
+    "title": "Olive oil focaccia week",
+    "opens_at": "2027-03-22T14:00:00Z",
+    "units_total": 36,
+    "units_sold": 36,
+    "sell_through": 1.0,
+    "hours_to_sell_out": 5.8,
+    "orders": 15,
+    "aov_cents": 3120,
+    "first_time_buyers": 4,
+    "list_at_open": 412,
+    "waitlist_conversion": 0.0097,
+    "buyers": 14,
+    "repeat_rate": 0.43,
+    "no_show_rate": 0.0667,
+    "unit_costs_known": true,
+    "unit_cost_cents": 6830,
+    "spend_cents": 3500,
+    "contribution_cents": 36470,
+    "sold_out_taps": 6
+   },
+   {
+    "week_of": "2027-03-15",
+    "title": "Country loaf and rye crackers",
+    "opens_at": "2027-03-15T14:00:00Z",
+    "units_total": 36,
+    "units_sold": 31,
+    "sell_through": 0.8611,
+    "hours_to_sell_out": null,
+    "orders": 13,
+    "aov_cents": 3100,
+    "first_time_buyers": 6,
+    "list_at_open": 351,
+    "waitlist_conversion": 0.0171,
+    "buyers": 12,
+    "repeat_rate": 0.33,
+    "no_show_rate": 0.0769,
+    "unit_costs_known": true,
+    "unit_cost_cents": 5853,
+    "spend_cents": 6000,
+    "contribution_cents": 28447,
+    "sold_out_taps": 0
+   },
+   {
+    "week_of": "2027-03-08",
+    "title": "The first release",
+    "opens_at": "2027-03-08T14:00:00Z",
+    "units_total": 30,
+    "units_sold": 27,
+    "sell_through": 0.9,
+    "hours_to_sell_out": null,
+    "orders": 11,
+    "aov_cents": 3190,
+    "first_time_buyers": 11,
+    "list_at_open": 298,
+    "waitlist_conversion": 0.0369,
+    "buyers": 11,
+    "repeat_rate": 0.0,
+    "no_show_rate": 0.0909,
+    "unit_costs_known": true,
+    "unit_cost_cents": 5189,
+    "spend_cents": 9000,
+    "contribution_cents": 20911,
+    "sold_out_taps": 0
+   }
+  ],
+  "month_to_date": {
+   "spend_by_channel": {
+    "instagram": 4000,
+    "flyer": 2500
+   },
+   "first_time_buyers_by_source": {
+    "instagram": 3,
+    "oven": 1,
+    "flyer": 1
+   },
+   "cac_cents": {
+    "instagram": 1333,
+    "flyer": 2500
+   }
+  },
+  "compliance": {
+   "out_of_state_signups_7": 0,
+   "out_of_state_orders_28": 0
+  }
+ }
+}
