@@ -14,9 +14,11 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
   a processor id only. (The business plan wants prepaid drops; that needs a payment processor he hasn't chosen.)
 - Media go in public bucket `bk-media` (`products/<slug>/...`, `releases/<week_of>/...`, `site/...`); `image_path` holds the
   storage path. No source URLs are stored.
-- `bk_content` keys: `site.hero`, `site.about`, `site.story`, `site.history` (array of dated entries), `site.pickup`,
-  `site.faq`, `site.legal` (cottage-food label text per state), and `kitchen.phase` (`{"phase":"apartment"}` or
-  `{"phase":"shared"}`, set from the desktop app).
+- `bk_content` keys the site reads, in these shapes: `site.mode` (`{"mode":"waitlist"}` or `{"mode":"store"}`; missing
+  means waitlist, nothing for sale until the home processor registration is approved), `site.story`
+  (`{"paragraphs":[...]}`), `site.history` (`[{"date","title","text"}]`), `site.pickup` (`{"text"}`, never the street
+  address), and `kitchen.phase` (`{"phase":"apartment"}` or `{"phase":"shared"}`). The desktop app edits all five
+  (Site text and Sync views); `web/supabase-seed.sql` sets their starting values.
 - Licensed-kitchen guard (Dec 15): while `kitchen.phase` is not `shared`, products with `needs_licensed_kitchen`
   (pasta, pickles) are invisible to customers through RLS and `bk_place_order` refuses them. The business plan says a New
   York home processor may not advertise them, so the site should not hard-code them in pages either until the phase flips.

@@ -356,20 +356,31 @@ async function viewMoney() {
 }
 
 // ── Site text ───────────────────────────────────────────────────────────────
-const SITE_KEYS = [["site.hero", "Front page"], ["site.about", "About"], ["site.story", "How we bake"], ["site.history", "History"], ["site.pickup", "Pickup details"], ["site.faq", "Questions"], ["site.legal", "Home kitchen notice"]];
+// The site reads these keys in these shapes (web/src/lib/supa.ts, web/supabase-seed.sql).
 async function viewContent() {
   const c = Object.fromEntries((await api("/api/content")).content.map((x) => [x.key, x.body]));
+  const mode = (c["site.mode"] || {}).mode === "store" ? "store" : "waitlist";
+  const story = ((c["site.story"] || {}).paragraphs || []).join("\n\n");
+  const hist = (Array.isArray(c["site.history"]) ? c["site.history"] : []).map((h) => [h.date, h.title, h.text].join(" | ")).join("\n");
   return `<h1>Site text</h1><p class="muted">What the website says. Changes go to the site on the next sync.</p>
-  ${SITE_KEYS.map(([k, l]) => { const b = c[k] || {}; return `<h2>${l}</h2><div class="grid2" data-key="${k}">
-    <label class="f"><span>Heading</span><input type="text" data-h value="${esc(b.heading || "")}"></label><div></div>
-    <label class="f" style="grid-column:1/-1"><span>Text</span><textarea data-b>${esc(b.text || "")}</textarea></label></div>
-    <button class="btn" data-savekey="${k}" style="margin-top:8px">Save ${l.toLowerCase()}</button>`; }).join("")}`;
+  <h2>Selling or waitlist</h2><div class="row"><select id="sitemode"><option value="waitlist" ${mode === "waitlist" ? "selected" : ""}>Waitlist: nothing for sale, people join the list</option><option value="store" ${mode === "store" ? "selected" : ""}>Store: this week's release is for sale</option></select><button class="btn" data-save="mode">Save</button></div>
+  <p class="muted">Keep the waitlist until the home processor registration is approved.</p>
+  <h2>Pickup note</h2><label class="f"><span>Shown on the site; never the street address</span><input type="text" id="pickup" value="${esc((c["site.pickup"] || {}).text || "")}"></label><button class="btn" data-save="pickup" style="margin-top:8px">Save pickup note</button>
+  <h2>How we bake</h2><label class="f"><span>Paragraphs, with a blank line between them</span><textarea id="story" rows="8">${esc(story)}</textarea></label><button class="btn" data-save="story" style="margin-top:8px">Save story</button>
+  <h2>History</h2><label class="f"><span>One line each: date | title | text</span><textarea id="history" rows="6">${esc(hist)}</textarea></label><button class="btn" data-save="history" style="margin-top:8px">Save history</button>`;
 }
 function bindContent() {
   $("#main").onclick = (e) => {
-    const k = e.target.dataset.savekey; if (!k) return;
-    const box = $(`[data-key="${k}"]`);
-    act(() => api("/api/content", { key: k, body: { heading: $("[data-h]", box).value, text: $("[data-b]", box).value } }), "Saved");
+    const w = e.target.dataset.save; if (!w) return;
+    const put = (key, body) => act(() => api("/api/content", { key, body }), "Saved");
+    if (w === "mode") {
+      const to = $("#sitemode").value;
+      if (to === "store") return ask("Open the store?", [{ html: "<p>This week's release goes on sale on the site. The business plan keeps sales off until the home processor registration is approved.</p>" }], "Open the store").then((ok) => ok ? put("site.mode", { mode: "store" }) : render());
+      return put("site.mode", { mode: "waitlist" });
+    }
+    if (w === "pickup") return put("site.pickup", { text: $("#pickup").value.trim() });
+    if (w === "story") return put("site.story", { paragraphs: $("#story").value.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean) });
+    if (w === "history") return put("site.history", $("#history").value.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((x) => x[0] && x[1]).map(([date, title, ...rest]) => ({ date, title, text: rest.join(" | ") })));
   };
 }
 
