@@ -10,6 +10,7 @@ import { Archive } from './views/Archive'
 import { Story } from './views/Story'
 import { Kitchen } from './views/Kitchen'
 import { useLive } from './views/ui'
+import { track } from './lib/track'
 
 export type BagLines = Record<string, number>
 interface Ctx { bag: BagLines; setQty: (id: string, n: number) => void; clear: () => void; me: Profile | null | undefined; go: (h: string) => void; openBag: () => void }
@@ -25,9 +26,11 @@ export function App() {
   const [me] = useLive(() => store.me())
   useEffect(() => { const f = () => { setHash(location.hash.slice(1)); window.scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { try { localStorage.setItem('bk.bag2', JSON.stringify(bag)) } catch { /* ignore */ } }, [bag])
+  // one count per page shown, once we know whether this is a staff account (staff are not counted)
+  useEffect(() => { if (me !== undefined) track(hash, { staff: isStaff(me) }) }, [hash, me === undefined])
   const ctx: Ctx = {
     bag, me, openBag: () => setDrawer(true),
-    setQty: (id, n) => setBag(b => { const c = { ...b }; if (n > 0) c[id] = n; else delete c[id]; return c }),
+    setQty: (id, n) => { if (n > (bag[id] ?? 0)) track('week', { kind: 'bag_add', staff: isStaff(me) }); setBag(b => { const c = { ...b }; if (n > 0) c[id] = n; else delete c[id]; return c }) },
     clear: () => setBag({}),
     go: h => { setDrawer(false); location.hash = h },
   }

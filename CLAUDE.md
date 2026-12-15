@@ -11,6 +11,7 @@ how the project is laid out, how to run and test each part, and the rules that h
 | `web/` | Website and store: this week's release, bag and reserve a pickup window, accounts, order tracking, history, Kitchen pages for staff | React 18, TypeScript, Vite, Supabase JS |
 | `supabase/` | The store everyone shares: schema, row-level security, order rules, tests | Postgres (Supabase) |
 | `apps/desktop/` | Windows kitchen app: release board, pickup, orders, customers, products, money, site text, sync | Python 3 standard library, pywebview, PyInstaller |
+| `analytics/` | Cookieless visit counts, sign-ups by neighbourhood and source, release and email results, social numbers, an hourly totals-only feed, a dashboard and the daily report's prompt. Its migration runs after `supabase/`; see `analytics/README.md` | Postgres, Supabase edge functions (Deno), static HTML |
 | `docs/` | Data contract, deployment steps, startup protocol mapping, business plan copy | Markdown |
 | `.github/workflows/checks.yml` | Desktop tests on Ubuntu and Windows, store tests, Windows build artifact. No deploy step | GitHub Actions |
 
@@ -61,6 +62,10 @@ python -m unittest discover -s apps/desktop/tests -v
 python -m brownstone demo        # from apps/desktop: opens with sample data
 python -m brownstone selftest
 # Windows build: apps/desktop/packaging/build-windows.ps1 (tests, PyInstaller, then the exe's selftest)
+
+# Analytics
+node --test analytics/tests/functions.test.ts
+(cd analytics/supabase/tests && bash run_local.sh ../../../supabase)   # 9 checks, as a non-root user
 
 # Website
 cd web && npm ci
