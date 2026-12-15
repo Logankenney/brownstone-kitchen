@@ -8,6 +8,7 @@
   --on-dill:light-dark(#f4f4f1,#14100d);--crust:light-dark(#8a4f27,#e0a777);
   --w:1240px;--g:clamp(16px,4vw,40px);
   --lake:#0e1c22;--flour:#f6f2e7;--ember:#f2a541;
+  --loaf:light-dark(#c08238,#e3a55e);--plank:light-dark(#76523a,#8d6a4b);--sauce:light-dark(#b23f2c,#d8634c);--pasta:light-dark(#dcab45,#ecc76c);--kraft:light-dark(#b28d62,#c9a57a);--icing:light-dark(#fff8e8,#fbf1dc);
   --sans:'Archivo',system-ui,sans-serif;--serif:'Fraunces Variable',Georgia,serif;--display:'Fraunces Variable',Georgia,serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -86,28 +87,50 @@ nav.main a:hover{color:var(--ink)}
 .band.hearth{display:grid;gap:18px;justify-items:start}
 .band.hearth h2{margin:0}
 
-/* product rows: the signature is the full ingredient list with its count */
+/* product rows: the full ingredient list, the rack of what is left, and a garland between items */
 .items{padding:12px 0 40px}
-.row{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,260px);gap:clamp(18px,3vw,40px);padding:32px 0;border-bottom:1px solid var(--line);align-items:start}
-.row:last-child{border-bottom:0}
+.row{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,260px);gap:clamp(18px,3vw,40px);padding:32px 0;align-items:start}
 .pic{aspect-ratio:4/5;overflow:hidden;border-radius:4px;background:var(--paper);position:relative}
 .pic img{width:100%;height:100%;object-fit:cover}
 .pic svg{width:100%;height:100%}
 .row h2{font-size:clamp(30px,3.8vw,50px);font-weight:480;margin-bottom:10px}
 .row .note{font-family:var(--serif);font-size:17px;line-height:1.65;max-width:52ch}
-.ingr{display:flex;gap:18px;align-items:flex-start;margin:18px 0 6px}
-.ingr .n{font-family:var(--display);font-variation-settings:'SOFT' 100;font-weight:250;font-size:clamp(84px,9vw,128px);line-height:.78;color:var(--dill)}
-.ingr ul{list-style:none;margin:0;padding:4px 0 0;font-size:17px;line-height:1.55}
+.ingr{margin:18px 0 6px}
+.ingr ul{list-style:none;margin:0;padding:2px 0 0;font-family:var(--serif);font-size:19px;line-height:1.5;display:flex;flex-wrap:wrap;column-gap:.35em}
 .ingr li::after{content:','}.ingr li:last-child::after{content:''}
 .ingr .lbl{font-size:14px;color:var(--ink2);margin-bottom:2px}
 .buy{display:grid;gap:14px;align-content:start}
 .price{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:32px;font-weight:520}
 .price small{display:block;font-family:var(--sans);font-size:14px;font-weight:400;letter-spacing:0;color:var(--ink2)}
 .buy>.qty,.buy>.chip{justify-self:start}
-.ticks{display:flex;flex-wrap:wrap;gap:3px;max-width:240px}
-.ticks i{width:5px;height:18px;border-radius:1px;background:var(--ink)}
-.ticks i.s{background:none;box-shadow:inset 0 0 0 1px var(--line)}
-.left{font-size:14px;color:var(--ink2)}.left.low{color:var(--crust);font-weight:600}
+/* the rack: one little drawing for each one left, crumbs where one was taken, on a wooden shelf a row at a time */
+.rack{--h:calc(var(--w) * 22 / 24);display:grid;grid-template-columns:repeat(var(--cols),var(--w));grid-auto-rows:var(--h);gap:13px 3px;width:max-content;max-width:100%;padding:0 6px 5px;margin-bottom:10px;
+  background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--h) + .5px),var(--plank) calc(var(--h) + .5px) calc(var(--h) + 4.5px),transparent calc(var(--h) + 4.5px) calc(var(--h) + 13px))}
+.rack svg{width:var(--w);height:var(--h);display:block}
+.crumbs{fill:var(--ink2);opacity:.55}
+.left{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:20px;font-weight:520;line-height:1.2}
+.nudge{font-size:14px;color:var(--ink2);margin-top:3px;max-width:26ch}
+.rackbox.low .left{color:var(--crust)}.rackbox.low .nudge{color:var(--ink);font-weight:600}
+.rackbox.low .mini{animation:hop 1.1s ease-in-out infinite alternate}.rackbox.low .mini:nth-child(2n){animation-delay:-.55s}
+.rackbox.gone .left{color:var(--ink2)}
+@keyframes hop{from{transform:none}to{transform:translateY(-2.5px) rotate(-4deg)}}
+.soon{display:grid;gap:4px;padding:14px 16px;border:1.5px dashed var(--line);border-radius:14px;font-size:14px;color:var(--ink2);max-width:260px}
+.soon b{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:20px;font-weight:520;color:var(--ink)}
+fieldset.dividers{display:grid;grid-template-columns:minmax(0,1fr)}fieldset.dividers label{align-items:flex-start}fieldset.dividers label>span{display:block;min-width:0;flex:1}
+fieldset.dividers .garland{margin-top:2px}
+/* the divider between items: a garland from the divider repository, drifting one way then the other */
+.garland{overflow:hidden;height:44px;display:flex;align-items:center;content-visibility:auto;contain-intrinsic-size:auto 44px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.items>.garland:last-child{display:none}
+.run{display:flex;flex:none;width:max-content;animation:drift 120s linear infinite}
+.run>div{display:flex;flex:none;gap:38px;padding-right:38px}
+.items>.garland:nth-of-type(even) .run{animation-direction:reverse}
+.garland .mini{flex:none;width:30px;height:27.5px;transform-origin:50% 90%;animation:rock 3.4s ease-in-out infinite alternate}
+.garland .mini:nth-child(3n){animation-delay:-1.1s}.garland .mini:nth-child(3n+1){animation-delay:-2.3s}
+.garland .mini.spin{transform-origin:50% 52%;animation:spin 16s linear infinite}
+@keyframes drift{to{transform:translateX(-50%)}}
+@keyframes rock{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
 .qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--paper)}
 .qty button{width:44px;height:44px;border:0;background:none;cursor:pointer;font-size:20px;border-radius:999px}
 .qty button:disabled{opacity:.35;cursor:default}
@@ -116,7 +139,7 @@ nav.main a:hover{color:var(--ink)}
 .btn.ghost{background:none;color:var(--ink);border:1px solid var(--ink)}
 .btn.quiet{background:none;color:var(--ink2);padding:0 8px;min-height:44px;text-decoration:underline}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.row.coming{opacity:.78}
+.row.coming .pic,.row.coming h2,.row.coming .note,.row.coming .ingr,.row.coming .price{opacity:.62}
 .row.coming .pic img{filter:grayscale(.6)}
 @media(max-width:900px){.row{grid-template-columns:minmax(0,180px) minmax(0,1fr)}.buy{grid-column:1/-1}}
 @media(max-width:560px){.row{grid-template-columns:1fr}.pic{aspect-ratio:16/10}}

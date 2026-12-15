@@ -13,8 +13,6 @@ export const seedProducts: Product[] = [
     ['bread flour', 'water', 'whole wheat flour', 'sunflower seeds', 'sesame seeds', 'flax seeds', 'pumpkin seeds', 'sea salt'], ['wheat', 'sesame'], 'loaf', 1600, 20),
   P('sea-salt-focaccia', 'Olive oil focaccia', 'artisan', 'Baked in cold-pressed olive oil, finished with flaky salt and dried rosemary.',
     ['bread flour', 'water', 'extra virgin olive oil', 'flaky sea salt', 'dried rosemary'], ['wheat'], 'each', 1800, 30),
-  P('cinnamon-babka', 'Brown butter cinnamon babka', 'artisan', 'Brioche dough, browned butter and a cinnamon sugar swirl, twisted and baked slow.',
-    ['flour', 'butter', 'eggs', 'milk', 'sugar', 'cinnamon', 'yeast', 'sea salt'], ['wheat', 'milk', 'egg'], 'loaf', 2000, 40),
   P('olive-oil-crackers', 'Sea salt sourdough crackers', 'crackers', 'Rolled thin from the week’s starter and baked until they snap.',
     ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'sea salt'], ['wheat'], 'bag', 900, 50),
   P('pasta-night-kit', 'Pasta night kit', 'pantry', 'Bronze-cut dried pasta, a dried garlic, chili and lemon blend, and a card with the method. Serves four.',
@@ -32,7 +30,7 @@ export const seedProducts: Product[] = [
     ['00 flour', 'eggs', 'ricotta', 'butter', 'sage', 'sea salt'], ['wheat', 'egg', 'milk'], 'box', 1600, 110, true),
   P('garlic-dill-pickles', 'Garlic dill pickles', 'pickles', 'Cucumbers with our own dill and chilies.',
     ['cucumbers', 'water', 'vinegar', 'sea salt', 'garlic', 'dill', 'chili'], [], 'jar', 1200, 120, true),
-  // PLACEHOLDERS, not Logan's recipes: giardiniera, Sunday sauce and the Margherita pizza were added on 2026-12-15 with stand-in
+  // PLACEHOLDERS, not Logan's recipes: giardiniera, Sunday sauce, the Margherita pizza and the two pinwheels were added on 2026-12-15 with stand-in
   // ingredients, allergens and prices so the preview could show them. Confirm each before the seed is run on the live store.
   // Sunday sauce sits in category 'pasta' because the store has no sauce category yet.
   // Until confirmed they are listed in unconfirmedSlugs below, so supabase-seed.sql adds them switched off (active = false).
@@ -42,11 +40,18 @@ export const seedProducts: Product[] = [
     ['tomatoes', 'extra virgin olive oil', 'onion', 'garlic', 'basil', 'sea salt'], [], 'jar', 1400, 140, true, [0]),   // a Sunday sauce is made for Sunday
   P('margherita-pizza', 'Monday Margherita pizza', 'artisan', 'A Margherita pizza with tomato, fresh buffalo mozzarella and basil.',
     ['bread flour', 'water', 'extra virgin olive oil', 'tomatoes', 'fresh buffalo mozzarella', 'fresh basil', 'flaky sea salt'], ['wheat', 'milk'], 'each', 2200, 150, true, [1]),   // and the Monday pizza for Monday
+  // Pinwheels (Logan 2026-12-15). The seasonal one is made for Saturday; the special is a limited run that is listed before it is
+  // on sale (a release item with 0 made shows as "Not on the rack yet"). Both sit on the commercial line until Logan says what
+  // goes in them: a seasonal filling is likely fresh, which the home kitchen cannot make.
+  P('saturday-pinwheel', 'Saturday seasonal pinwheel', 'artisan', 'A soft spiral of slow dough rolled around what the season is giving. The filling changes with the market and is named on the label each Saturday.',
+    ['bread flour', 'butter', 'milk', 'sugar', 'sea salt', 'the week’s seasonal filling'], ['wheat', 'milk'], 'each', 600, 40, true, [6]),
+  P('special-pinwheel', 'Special pinwheel', 'artisan', 'A limited pinwheel, made a few at a time when something special turns up.',
+    ['bread flour', 'butter', 'milk', 'sugar', 'sea salt', 'the special filling'], ['wheat', 'milk'], 'each', 800, 45, true),
 ]
 
 // Products whose recipe, allergens and price Logan has not confirmed. The preview shows them; the database seed adds them
 // switched off, so they cannot appear on the live store until he turns each one on in the Kitchen page. Remove a slug once confirmed.
-export const unconfirmedSlugs = ['giardiniera', 'sunday-sauce', 'margherita-pizza']
+export const unconfirmedSlugs = ['giardiniera', 'sunday-sauce', 'margherita-pizza', 'saturday-pinwheel', 'special-pinwheel']
 
 // which part of the generated flat-lay photo shows each product (0 = left edge, 1 = right edge)
 export const photoCrop: Record<string, number> = {
@@ -68,6 +73,7 @@ export const keepsBySlug: Record<string, string> = {
 }
 
 export const seedContent: SiteContent = {
+  divider: 'pantry',   // the garland between items; themes live in content/dividers.tsx
   mode: 'store', phase: 'apartment',   // Phase 1: selling is on, the home line only; switch to 'shared' when the commercial kitchen starts producing
   story: [
     'Brownstone Kitchen starts in an apartment kitchen in Harlem, with one oven and a starter fed twice a day.',
@@ -109,8 +115,9 @@ export function previewReleases(now = new Date()): Release[] {
   return [
     { id: 'rel-preview-2', number: 2, title: 'First bake', weekOf: monday, story: 'Bread and crackers, plus fresh pasta, sauce, pickles and a Margherita pizza from the commercial kitchen.',
       status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
-      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('seeded-whole-grain', 10, 0, 2, 2), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('cinnamon-babka', 16, 0, 3, 5),
-        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10), item('margherita-pizza', 8, 0, 2, 11)],   // day specials: Sunday only, Monday only
+      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('seeded-whole-grain', 10, 0, 2, 2), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('saturday-pinwheel', 12, 0, 2, 5),
+        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10), item('margherita-pizza', 8, 0, 2, 11),   // day specials: Saturday only, Sunday only, Monday only
+        item('special-pinwheel', 0, 0, 2, 12)],   // listed, none made yet: shows as not on the rack
       slots: slots(pickupFri, 'p2') },
     { id: 'rel-preview-1', number: 1, title: 'Test bake for neighbors', weekOf: addDays(monday, -7), story: 'A small test run to set oven times and portions.',
       status: 'closed', opensAt: nyIso(addDays(monday, -8), 19), closesAt: nyIso(addDays(monday, -6), 22),

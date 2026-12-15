@@ -80,6 +80,7 @@ export interface SiteContent {
   story: string[]                 // paragraphs
   history: HistoryEntry[]
   pickup: string                  // public pickup note (never the street address)
+  divider?: string                // site.divider: which garland from content/dividers.tsx runs between items
 }
 export interface ActivityEvent { seq: number; at: string; entity: string; entityId: string; action: string; data: unknown }
 export const isStaff = (p: Profile | null | undefined) => p?.role === 'staff' || p?.role === 'owner'

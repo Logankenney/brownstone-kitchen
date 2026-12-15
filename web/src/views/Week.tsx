@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { lake, type Film } from '../lib/lake'
 import { allowsDay, dayName, dayOf, dayWords, listWords } from '../lib/days'
+import { Garland } from './ui'
 import { useApp } from '../App'
 import { keeps, keepsBySlug, unitWords } from '../content/seed'
 import { media } from '../content/media'
@@ -37,22 +38,22 @@ function until(iso: string) {
 }
 const toBake = () => document.getElementById('bake')?.scrollIntoView({ behavior: 'smooth' })
 
-function ProductRow({ p, it, buy }: { p: Product; it?: ReleaseItem; buy?: React.ReactNode }) {
-  return <article className="row" id={'p-' + p.slug}>
+function ProductRow({ p, it, buy, divider }: { p: Product; it?: ReleaseItem; buy?: React.ReactNode; divider?: string }) {
+  const soon = it?.stock === 0   // on the page, not yet on the rack
+  return <><article className={'row' + (soon ? ' coming' : '')} id={'p-' + p.slug}>
     <ProductPic p={p} />
     <div>
       <h2>{p.name}</h2>
       <p className="note">{p.description}</p>
-      <div className="ingr"><span className="n" aria-hidden="true">{p.ingredients.length}</span>
-        <div><div className="lbl">{p.ingredients.length} ingredients, and that’s all</div><ul>{p.ingredients.map(x => <li key={x}>{x}</li>)}</ul></div></div>
+      <div className="ingr"><div className="lbl">{p.ingredients.length} ingredients, and that’s all</div><ul>{p.ingredients.map(x => <li key={x}>{x}</li>)}</ul></div>
       <p className="small muted">{unitWords[p.unit]}. {keepsBySlug[p.slug] ?? keeps[p.category]}{p.allergens.length ? ` Contains ${p.allergens.join(', ')}.` : ''}</p>
     </div>
     <div className="buy">
-      <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && <small>up to {it.limitPerCustomer} per person</small>}</div>
+      <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && !soon && <small>up to {it.limitPerCustomer} per person</small>}</div>
       {(it ?? p).pickupDays?.length ? <span className="chip">{dayWords((it ?? p).pickupDays!)} pickup only</span> : null}
       {buy}
     </div>
-  </article>
+  </article><Garland theme={divider} /></>
 }
 
 export function Week() {
@@ -76,7 +77,7 @@ export function Week() {
           <button className="btn ghost" onClick={toBake}>See what we bake</button></div>
       </Hero>
       <div className="wrap"><section className="items" id="bake" aria-label="What we bake">
-        {ps.map(p => <ProductRow key={p.id} p={p} />)}
+        {ps.map(p => <ProductRow key={p.id} p={p} divider={c.divider} />)}
       </section></div>
     </>
   }
@@ -106,8 +107,11 @@ export function Week() {
       <section className="items" id={days.length > 1 ? undefined : 'bake'} aria-label="In this release">
         {shown.map(it => { const p = ps.find(x => x.id === it.productId); if (!p) return null
           const left = it.stock - it.sold, q = bag[it.id] ?? 0
-          return <ProductRow key={it.id} p={p} it={it} buy={<>
-            <Ticks stock={it.stock} sold={it.sold} />
+          // nothing made for it yet: listed so people know it is coming, with no rack and nothing to add to the bag
+          if (!it.stock) return <ProductRow key={it.id} p={p} it={it} divider={c.divider} buy={<div className="soon"><b>Not on the rack yet</b>
+            <span>{me?.emailOptIn ? 'You’re on the list, so you’ll hear the day it comes out of the oven.' : <><a href="#join">Join the list</a> and we’ll tell you the day it comes out of the oven.</>}</span></div>} />
+          return <ProductRow key={it.id} p={p} it={it} divider={c.divider} buy={<>
+            <Ticks stock={it.stock} sold={it.sold} p={p} open={open} />
             {open && left > 0 && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <Qty value={q} max={Math.min(it.limitPerCustomer, left)} label={p.name} onChange={n => setQty(it.id, n)} />
               {q > 0 && <button className="btn ghost" onClick={openBag}>View bag</button>}

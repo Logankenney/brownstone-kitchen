@@ -129,8 +129,8 @@ for others", with a compliant soft rollout. Selling is on from the start (`site.
 Logan 2026-12-15: pickup on Friday, Saturday, Sunday and Monday, with items that vary by day and day-only specials.
 
 - The day belongs to the product: `bk_products.pickup_days` (New York time, 0 = Sunday ... 6 = Saturday; null = any day).
-  Logan 2026-12-15: "a sunday sauce is only available on sunday". The seed sets Sunday sauce to Sunday and the Margherita
-  pizza to Monday, so they hold in every release without anyone ticking a box. Set it on the Kitchen page's Products tab.
+  Logan 2026-12-15: "a sunday sauce is only available on sunday". The seed sets Sunday sauce to Sunday, the Margherita
+  pizza to Monday and the seasonal pinwheel to Saturday, so they hold in every release without anyone ticking a box. Set it on the Kitchen page's Products tab.
 - `bk_release_items.pickup_days` is a per-week override; null means the product's own days. The release editor sets it.
 - One order has one pickup window. Checkout offers only windows that suit every item in the bag, and the database refuses
   a line whose window is on another day (trigger `bk_check_pickup_day`; staff are not held to it).
@@ -147,5 +147,13 @@ Logan 2026-12-15: the home page opens on "the most homey and country baking scen
   pick dawn, noon, dusk or night. It pauses off screen and shows one still frame when reduced motion is asked for.
 - A filmed clip saved as `web/src/assets/lake.mp4` plays over the painted scene (`media.lakeVideo`). None exists yet:
   the Artlist account had no credits or free generations left on 2026-12-15.
+- Under the film each item shows a rack (`Ticks` in `web/src/views/ui.tsx`): one little loaf, jar or bag for each one left on a
+  wooden shelf, crumbs where one was taken, and a line that is hopeful and urgent. Logan 2026-12-15: no big ingredient-count number.
+- The divider between items is a moving garland. Its themes are the divider repository, `web/src/content/dividers.tsx` (pantry,
+  bake day, by the lake, kitchen garden, holiday): add a theme there and it shows in the Kitchen page's Site text tab, where
+  Logan picks the one in use (`bk_content` key `site.divider` = `{"theme":"pantry"}`). Every drawing is made in that file.
+- A release item with 0 made is listed as "Not on the rack yet" and cannot be ordered (the Special pinwheel starts this way).
+- Logan 2026-12-15: the babka is off the menu; the Saturday seasonal pinwheel (Saturday pickup only) and the Special pinwheel are
+  on the commercial line with stand-in recipes and prices until he confirms them. The business plan still lists the babka.
 - Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.
 - The Kitchen pages are a separate chunk that only staff download. The footer credits Mentis Veritas (mentisveritas.com).
