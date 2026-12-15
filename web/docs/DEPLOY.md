@@ -14,10 +14,13 @@ Nothing here has been created. These are the steps, in order, with what each one
 6. **Domain**: point it at Render and add it to the Supabase redirect list.
 7. **Stay in waitlist mode** until the home processor registration is approved. Switch to store on Kitchen → Site text.
 
+## Order emails (built)
+
+Reserved, ready and cancelled emails, with the pickup address kept in the function's secret store: `supabase/functions/bk-order-email`,
+switched on by `supabase/order-email-trigger.sql`. `bash scripts/go-live.sh email` sets both up. The short version of every step is in `docs/GO-LIVE.md`.
+
 ## Still to build before launch
 
-- **Order confirmation email with the pickup address.** The database has no sender. The Jarvis Windows app (which reads `bk_events`)
-  or a small Supabase function can send it; the address must live there, not in this site.
 - **Online card prepay.** Not built; the plan wants prepaid drops later. It needs a payment processor account you choose.
 - **Photos per product.** Upload to the `bk-media` bucket and set each product's photo path; until then the site uses crops of the generated flat lay.
 

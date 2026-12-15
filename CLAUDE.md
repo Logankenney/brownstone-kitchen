@@ -78,7 +78,7 @@ site URL and redirect URLs; set an SMTP sender before real customers sign up (th
 Supabase team); make Logan's owner account (`update bk_profiles set role = 'owner' where email = ...`); host the
 static site (blueprint `web/render.yaml`) with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only; point the
 domain; stay in waitlist mode until the registration is approved. Still to build: the order confirmation email
-with the pickup address, online card prepay, product photos.
+with the pickup address is built but not deployed: `web/supabase/functions/bk-order-email/` (sends reserved, ready and cancelled emails through Resend) and `web/supabase/order-email-trigger.sql` (runs after the shared migration; does nothing until its two Vault secrets exist; the pickup address lives only in the function's secrets). `web/scripts/go-live.sh` walks the go-live steps and `web/scripts/check-live.mjs` checks a live site; see `web/docs/GO-LIVE.md`. Still to build: online card prepay, product photos.
 
 ## Media
 

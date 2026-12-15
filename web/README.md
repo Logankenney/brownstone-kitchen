@@ -35,6 +35,8 @@ Preview kitchen sign-in: `kitchen@brownstone.test` / `bake-demo`.
 2. Put the project URL and anon key in `.env` (see `.env.example`) or in the host's settings.
 3. Make your own account on the site, then set your role in SQL: `update bk_profiles set role = 'owner' where email = '<your email>';`
 
+**Going live: `docs/GO-LIVE.md`** (accounts to make, then `scripts/go-live.sh` step by step, plus a prompt for Claude Code). Order emails: `supabase/functions/bk-order-email`.
+
 Full steps, including the email setting Supabase needs before customers can sign up: `docs/DEPLOY.md`. Costs: `docs/COSTS.md`. Jarvis: `docs/JARVIS_SYNC.md`.
 
 ## Legal guard rails built in
