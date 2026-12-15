@@ -7,7 +7,7 @@ const ASPECT = 1280 / 542   // the flat-lay photo
 const BOX = 4 / 5           // product frame
 
 type ShapeKey = 'boule' | 'batard' | 'slab' | 'crackers' | 'pasta' | 'jar'
-const shapeFor = (p: Product): ShapeKey => p.category === 'crackers' ? 'crackers' : p.category === 'pasta' ? 'pasta' : p.category === 'pickles' ? 'jar'
+const shapeFor = (p: Product): ShapeKey => p.unit === 'jar' ? 'jar' : p.category === 'crackers' ? 'crackers' : p.category === 'pasta' ? 'pasta' : p.category === 'pickles' ? 'jar'
   : p.category === 'artisan' ? 'slab' : /rye|seed|grain/.test(p.slug) ? 'batard' : 'boule'
 
 /** The product's own photo if the kitchen uploaded one, else its crop of the generated flat lay, else a line drawing. */

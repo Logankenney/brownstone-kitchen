@@ -6,7 +6,7 @@ import { previewReleases, seedContent, seedProducts } from '../content/seed'
 
 const KEY = 'bk.v2'
 type User = Profile & { hash: string }
-interface Db { products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; events: ActivityEvent[]; content: SiteContent; seq: number }
+interface Db { previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; events: ActivityEvent[]; content: SiteContent; seq: number }
 
 let db: Db | null = null
 const listeners = new Set<() => void>()
@@ -14,12 +14,21 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
-    content: { ...clone(seedContent), mode: 'store' },   // the preview shows the store working; the live site starts on the waitlist
+    content: { ...clone(seedContent), mode: 'store', phase: 'shared' },   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
+    previewLines: 3,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
   if (db) return db
   try { const raw = localStorage.getItem(KEY); db = raw ? JSON.parse(raw) : fresh() } catch { db = fresh() }
+  // a preview saved before the commercial line items were added: turn the commercial line on once and add the new items, keeping its orders
+  if (db && (db.previewLines ?? 1) < 3) {
+    const f = fresh(); db.content.phase = 'shared'; db.previewLines = 3
+    for (const p of f.products) if (!db.products.some(x => x.id === p.id)) db.products.push(p)
+    const cur = db.releases.find(r => r.id === 'rel-preview-2'), src = f.releases.find(r => r.id === 'rel-preview-2')
+    if (cur && src) { for (const i of src.items) if (!cur.items.some(x => x.id === i.id)) cur.items.push(i); cur.story = src.story }
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
   return db!
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* private mode: memory only */ } listeners.forEach(f => f()) }

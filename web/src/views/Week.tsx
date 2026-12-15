@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useApp } from '../App'
-import { keeps, unitWords } from '../content/seed'
+import { keeps, keepsBySlug, unitWords } from '../content/seed'
 import { media } from '../content/media'
 import { fmtDay, fmtTime, money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
@@ -29,7 +29,7 @@ function ProductRow({ p, it, buy }: { p: Product; it?: ReleaseItem; buy?: React.
       <p className="note">{p.description}</p>
       <div className="ingr"><span className="n" aria-hidden="true">{p.ingredients.length}</span>
         <div><div className="lbl">{p.ingredients.length} ingredients, and that’s all</div><ul>{p.ingredients.map(x => <li key={x}>{x}</li>)}</ul></div></div>
-      <p className="small muted">{unitWords[p.unit]}. {keeps[p.category]}{p.allergens.length ? ` Contains ${p.allergens.join(', ')}.` : ''}</p>
+      <p className="small muted">{unitWords[p.unit]}. {keepsBySlug[p.slug] ?? keeps[p.category]}{p.allergens.length ? ` Contains ${p.allergens.join(', ')}.` : ''}</p>
     </div>
     <div className="buy">
       <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && <small>up to {it.limitPerCustomer} per person</small>}</div>
