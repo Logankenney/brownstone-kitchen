@@ -18,7 +18,9 @@ export interface Product {
   active: boolean
   sort: number
 }
-export interface ReleaseItem { id: string; productId: string; stock: number; sold: number; limitPerCustomer: number; priceCents: number; sort: number }
+export interface ReleaseItem { id: string; productId: string; stock: number; sold: number; limitPerCustomer: number; priceCents: number; sort: number
+  pickupDays?: number[] | null   // days of the week it can be picked up (0 = Sunday ... 6 = Saturday, New York); none = any pickup day
+}
 export interface PickupSlot { id: string; start: string; end: string; capacity: number; booked: number }
 export type ReleaseStatus = 'draft' | 'scheduled' | 'open' | 'closed'
 export interface Release {

@@ -53,7 +53,7 @@ export function App() {
       {route === 'kitchen' && <Kitchen />}
     </main>
     <footer><div className="wrap">
-      <div><span className="mark">Brownstone Kitchen</span><p>Sourdough, artisan bread and crackers, made in small numbers in Harlem. One release a week, picked up Friday evening or Saturday morning.</p>
+      <div><span className="mark">Brownstone Kitchen</span><p>Sourdough, artisan bread and crackers, made in small numbers in Harlem. One release a week, picked up Friday through Monday.</p>
         <p className="small" style={{ opacity: .7 }}>The pickup address comes with your confirmation.</p></div>
       <div><a href="#week">This week</a><a href="#archive">Past releases</a><a href="#story">Our kitchen</a></div>
       <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">Join the list</a>}</div>

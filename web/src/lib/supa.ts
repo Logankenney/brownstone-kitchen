@@ -35,7 +35,7 @@ export function supabaseStore(url: string, key: string): DataStore {
       return all.map((r): Release => ({ id: r.id, number: byWeek.indexOf(r.id) + 1 || byWeek.length + 1, title: r.title, weekOf: r.week_of, story: r.story, status: r.status,
         opensAt: r.opens_at, closesAt: r.closes_at, perOrderLimit: r.per_order_limit,
         items: ok(items).filter((i: any) => i.release_id === r.id).sort((a: any, b: any) => a.sort - b.sort).map((i: any) => { const s: any = st.get(i.id)
-          return { id: i.id, productId: i.product_id, stock: i.qty_total, sold: s?.qty_reserved ?? 0, limitPerCustomer: i.per_customer_limit, priceCents: s?.price_cents ?? i.price_cents ?? 0, sort: i.sort } }),
+          return { id: i.id, productId: i.product_id, stock: i.qty_total, sold: s?.qty_reserved ?? 0, limitPerCustomer: i.per_customer_limit, priceCents: s?.price_cents ?? i.price_cents ?? 0, sort: i.sort, pickupDays: i.pickup_days?.length ? i.pickup_days : null } }),
         slots: ok(slots).filter((s: any) => s.release_id === r.id).map((s: any) => ({ id: s.id, start: s.starts_at, end: s.ends_at, capacity: s.capacity, booked: ld.get(s.id) ?? 0 })) }))
     },
     async currentRelease() {
@@ -80,7 +80,7 @@ export function supabaseStore(url: string, key: string): DataStore {
     async cancelOrder(id) { const r = ok(await sb.rpc('bk_cancel_my_order', { p_order: id })) as any; ping(); return (await store.order(r.code))! },
     async saveRelease(r) {
       ok(await sb.from('bk_releases').upsert({ id: r.id, week_of: r.weekOf, title: r.title, story: r.story, status: r.status, opens_at: r.opensAt, closes_at: r.closesAt, per_order_limit: r.perOrderLimit }))
-      if (r.items.length) ok(await sb.from('bk_release_items').upsert(r.items.map(i => ({ id: i.id, release_id: r.id, product_id: i.productId, qty_total: i.stock, per_customer_limit: i.limitPerCustomer, price_cents: i.priceCents, sort: i.sort }))))
+      if (r.items.length) ok(await sb.from('bk_release_items').upsert(r.items.map(i => ({ id: i.id, release_id: r.id, product_id: i.productId, qty_total: i.stock, per_customer_limit: i.limitPerCustomer, price_cents: i.priceCents, sort: i.sort, pickup_days: i.pickupDays?.length ? i.pickupDays : null }))))
       if (r.slots.length) ok(await sb.from('bk_pickup_slots').upsert(r.slots.map(s => ({ id: s.id, release_id: r.id, starts_at: s.start, ends_at: s.end, capacity: s.capacity }))))
       ping()
     },

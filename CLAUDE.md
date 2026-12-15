@@ -53,7 +53,7 @@ Full field list: `docs/data-contract.md`.
 ## Run, test, build
 
 ```bash
-# Store: a throwaway local Postgres runs the schema and 9 checks (needs postgres installed)
+# Store: a throwaway local Postgres runs the schema and 10 checks (needs postgres installed)
 supabase/tests/run_local.sh
 
 # Windows kitchen app (Python 3.11+)
@@ -123,3 +123,15 @@ for others", with a compliant soft rollout. Selling is on from the start (`site.
 - Trace any code (our lot, a supplier's lot number, a batch, an order) in the app's Lots and trace page; the combined
   report is `tracereport.py`. It holds customer contact details: never log it, send it to ML or file it to Jarvis.
 - Staff only in the store (RLS); `bk_trace_batch(uuid)` gives the forward trace in SQL.
+
+## Pickup days and day specials (supabase/migrations/20261215150000_brownstone_pickup_days.sql, web/src/lib/days.ts)
+
+Logan 2026-12-15: pickup on Friday, Saturday, Sunday and Monday, with items that vary by day and day-only specials.
+
+- `bk_release_items.pickup_days` ties a release item to days of the week (New York time, 0 = Sunday ... 6 = Saturday);
+  null means any pickup day of the release. Set it per item in the Kitchen page's release editor.
+- One order has one pickup window. Checkout offers only windows that suit every item in the bag, and the database refuses
+  a line whose window is on another day (trigger `bk_check_pickup_day`; staff are not held to it).
+- A release's windows are whatever its `bk_pickup_slots` rows say; "Start next week's release" copies them forward. The
+  kitchen app's new-release defaults are still Friday and Saturday only, and it does not read or set `pickup_days` yet.
+- Sunday and Monday window times in the browser preview are stand-ins until Logan sets them.

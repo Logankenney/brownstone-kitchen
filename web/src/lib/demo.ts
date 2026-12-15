@@ -3,6 +3,7 @@
 import type { ActivityEvent, DataStore, Order, OrderStatus, Product, Profile, Release, SiteContent } from './types'
 import { isStaff } from './types'
 import { previewReleases, seedContent, seedProducts } from '../content/seed'
+import { dayOf, wrongDay } from './days'
 
 const KEY = 'bk.v2'
 type User = Profile & { hash: string }
@@ -15,21 +16,25 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
     content: { ...clone(seedContent), mode: 'store', phase: 'shared' },   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
-    previewLines: 4,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
+    previewLines: 5,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
   if (db) return db
   try { const raw = localStorage.getItem(KEY); db = raw ? JSON.parse(raw) : fresh() } catch { db = fresh() }
-  // a preview saved before the commercial line items were added: turn the commercial line on once and add the new items, keeping its orders
-  if (db && (db.previewLines ?? 1) < 4) {
-    const f = fresh(); db.content.phase = 'shared'; db.previewLines = 4
+  // a preview saved by an earlier build: turn the commercial line on once, add the new items, pickup days and windows, keep its orders
+  if (db && (db.previewLines ?? 1) < 5) {
+    const f = fresh(); db.content.phase = 'shared'; db.previewLines = 5
     // the Margherita was first listed as a focaccia; it is a pizza
     db.products = db.products.filter(x => x.id !== 'p-focaccia-margherita')
     for (const r of db.releases) r.items = r.items.filter(i => i.productId !== 'p-focaccia-margherita')
     for (const p of f.products) if (!db.products.some(x => x.id === p.id)) db.products.push(p)
     const cur = db.releases.find(r => r.id === 'rel-preview-2'), src = f.releases.find(r => r.id === 'rel-preview-2')
-    if (cur && src) { for (const i of src.items) if (!cur.items.some(x => x.id === i.id)) cur.items.push(i); cur.story = src.story }
+    if (cur && src) {
+      for (const i of src.items) { const have = cur.items.find(x => x.id === i.id); if (have) have.pickupDays = i.pickupDays ?? null; else cur.items.push(i) }
+      for (const sl of src.slots) if (!cur.slots.some(x => x.id === sl.id)) cur.slots.push(sl)   // Sunday and Monday windows
+      cur.story = src.story
+    }
     try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
   }
   return db!
@@ -99,6 +104,7 @@ export const demoStore: DataStore = {
       const it = r.items.find(i => i.id === l.releaseItemId); const p = it && d.products.find(x => x.id === it.productId)
       if (!it || !p) throw new Error('An item is not in this release.')
       if (p.needsLicensedKitchen && d.content.phase !== 'shared') throw new Error(`${p.name} is not available yet.`)
+      if (it.pickupDays?.length && !it.pickupDays.includes(dayOf(s.start))) throw new Error(wrongDay(p.name, it.pickupDays))
       if (!(l.qty >= 1)) throw new Error('Quantities start at 1.')
       const mine = d.orders.filter(o => o.profileId === u.id && o.status !== 'cancelled').flatMap(o => o.lines).filter(x => x.releaseItemId === it.id).reduce((a, x) => a + x.qty, 0)
       if (mine + l.qty > it.limitPerCustomer) throw new Error(`${p.name} is limited to ${it.limitPerCustomer} per person this week.`)

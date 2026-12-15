@@ -79,7 +79,7 @@ export const seedContent: SiteContent = {
   pickup: 'The pickup address comes with your order confirmation.',
 }
 
-// ---- dates for the browser preview: an open release this week, pickup Friday and Saturday ----
+// ---- dates for the browser preview: an open release this week, pickup Friday to Monday ----
 function nyIso(day: string, h: number, m = 0) {
   const guess = new Date(`${day}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`)
   const ny = new Date(guess.toLocaleString('en-US', { timeZone: 'America/New_York' }))
@@ -98,18 +98,23 @@ export function previewReleases(now = new Date()): Release[] {
     { id: `${tag}-f2`, start: nyIso(fri, 17, 30), end: nyIso(fri, 19), capacity: 10, booked: 0 },
     { id: `${tag}-s1`, start: nyIso(addDays(fri, 1), 10), end: nyIso(addDays(fri, 1), 11, 30), capacity: 10, booked: 0 },
     { id: `${tag}-s2`, start: nyIso(addDays(fri, 1), 11, 30), end: nyIso(addDays(fri, 1), 13), capacity: 10, booked: 0 },
+    // Sunday and Monday windows: the days are Logan's, the times are stand-ins until he sets them
+    { id: `${tag}-u1`, start: nyIso(addDays(fri, 2), 11, 30), end: nyIso(addDays(fri, 2), 13), capacity: 10, booked: 0 },
+    { id: `${tag}-u2`, start: nyIso(addDays(fri, 2), 13), end: nyIso(addDays(fri, 2), 14, 30), capacity: 10, booked: 0 },
+    { id: `${tag}-m1`, start: nyIso(addDays(fri, 3), 17), end: nyIso(addDays(fri, 3), 18, 30), capacity: 10, booked: 0 },
+    { id: `${tag}-m2`, start: nyIso(addDays(fri, 3), 18, 30), end: nyIso(addDays(fri, 3), 20), capacity: 10, booked: 0 },
   ]
-  const item = (slug: string, stock: number, sold: number, lim = 2, sort = 0) => ({ id: `ri-${slug}-${sort}`, productId: 'p-' + slug, stock, sold, limitPerCustomer: lim, priceCents: seedProducts.find(p => p.slug === slug)!.priceCents, sort })
+  const item = (slug: string, stock: number, sold: number, lim = 2, sort = 0, pickupDays: number[] | null = null) => ({ id: `ri-${slug}-${sort}`, productId: 'p-' + slug, stock, sold, limitPerCustomer: lim, priceCents: seedProducts.find(p => p.slug === slug)!.priceCents, sort, pickupDays })
   const prevFri = addDays(pickupFri, -7)
   return [
     { id: 'rel-preview-2', number: 2, title: 'First bake', weekOf: monday, story: 'Bread and crackers, plus fresh pasta, sauce, pickles and a Margherita pizza from the commercial kitchen.',
       status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
       perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('seeded-whole-grain', 10, 0, 2, 2), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('cinnamon-babka', 16, 0, 3, 5),
-        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10), item('margherita-pizza', 8, 0, 2, 11)],
+        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10, [0]), item('margherita-pizza', 8, 0, 2, 11, [1])],   // day specials: Sunday only, Monday only
       slots: slots(pickupFri, 'p2') },
     { id: 'rel-preview-1', number: 1, title: 'Test bake for neighbors', weekOf: addDays(monday, -7), story: 'A small test run to set oven times and portions.',
       status: 'closed', opensAt: nyIso(addDays(monday, -8), 19), closesAt: nyIso(addDays(monday, -6), 22),
       perOrderLimit: 6, items: [item('country-sourdough', 8, 8, 2, 1), item('olive-oil-crackers', 12, 11, 3, 2)],
-      slots: slots(prevFri, 'p1').slice(2) },
+      slots: slots(prevFri, 'p1').slice(2, 4) },
   ]
 }

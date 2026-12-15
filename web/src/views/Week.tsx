@@ -5,6 +5,7 @@ import { media } from '../content/media'
 import { fmtDay, fmtTime, money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { ProductPic, Qty, Ticks, useLive } from './ui'
+import { dayWords, listWords } from '../lib/days'
 
 function Hero({ children }: { children: React.ReactNode }) {
   const vid = useRef<HTMLVideoElement>(null)
@@ -33,6 +34,7 @@ function ProductRow({ p, it, buy }: { p: Product; it?: ReleaseItem; buy?: React.
     </div>
     <div className="buy">
       <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && <small>up to {it.limitPerCustomer} per person</small>}</div>
+      {it?.pickupDays?.length ? <span className="chip">{dayWords(it.pickupDays)} pickup only</span> : null}
       {buy}
     </div>
   </article>
@@ -49,7 +51,7 @@ export function Week() {
       <Hero>
         <h1><span>{c.mode === 'waitlist' ? 'Opening soon' : 'Between releases'}</span>Bread, made slowly in Harlem</h1>
         <div className="facts">
-          <span>{c.mode === 'waitlist' ? 'Sourdough and crackers in small weekly releases, picked up on Friday or Saturday. Join the list and we’ll email you when the first release opens.'
+          <span>{c.mode === 'waitlist' ? 'Sourdough and crackers in small weekly releases, picked up Friday through Monday. Join the list and we’ll email you when the first release opens.'
             : 'The next release is being planned. Join the list and we’ll email you when it opens.'}</span>
           {me?.emailOptIn ? <span className="state">You’re on the list</span> : <a className="btn" href="#join">Join the list</a>}
         </div>
@@ -67,7 +69,7 @@ export function Week() {
       <h1><span>Release {r.number}, week of {fmtDay(r.weekOf + 'T12:00:00Z', { month: 'long', day: 'numeric' })}</span>{r.title}</h1>
       <div className="facts">
         <span className={'state' + (open ? '' : ' off')}>{open ? `Ordering open until ${fmtTime(r.closesAt)}` : r.status === 'scheduled' || Date.now() < Date.parse(r.opensAt) ? `Ordering opens ${fmtTime(r.opensAt)}` : 'Ordering closed'}</span>
-        {days.length > 0 && <span>Pickup {days.join(' or ')} in Harlem</span>}
+        {days.length > 0 && <span>Pickup {listWords(days)} in Harlem</span>}
         {r.story && <span className="muted">{r.story}</span>}
       </div>
     </Hero>

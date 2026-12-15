@@ -5,6 +5,7 @@ import { fmtTime, money, payWords, slotLabel, statusWords, store } from '../lib/
 import { isStaff } from '../lib/types'
 import type { Category, HistoryEntry, Order, OrderStatus, Product, Release, SiteContent, Unit } from '../lib/types'
 import { useLive } from './ui'
+import { dayName, dayOf, dayWords } from '../lib/days'
 
 const newId = () => crypto.randomUUID()
 const dollars = (c: number) => (c / 100).toFixed(2)
@@ -97,7 +98,15 @@ function Releases() {
   useEffect(() => { if (d && !r) { const first = d.rs.find(x => x.id === pick) ?? d.rs[0]; if (first) setR(structuredCloneSafe(first)) } }, [d, pick])
   if (!d) return <p className="muted">{err || 'Loading…'}</p>
   const startNext = () => { const base = d.rs[0]; if (!base) return; const n = nextWeekFrom(base, d.ps); setR(n); setPick(n.id); setMsg('Draft made from the latest release. Check it, then save.') }
-  const save = async () => { if (!r) return; setMsg(''); try { await store.saveRelease(r); setMsg(`Release ${r.number} saved.`) } catch (x: any) { setMsg(x.message) } }
+  // the days this release has pickup windows on, plus any day an item is still tied to (so it can be unticked)
+  const windowDays = r ? [...new Set(r.slots.map(s => dayOf(s.start)))] : []
+  const slotDays = r ? [...new Set([...windowDays, ...r.items.flatMap(i => i.pickupDays ?? [])])] : []
+  const save = async () => {
+    if (!r) return; setMsg('')
+    const stuck = r.items.find(i => i.stock > 0 && i.pickupDays?.length && !i.pickupDays.some(x => windowDays.includes(x)))
+    if (stuck) { setMsg(`${d.ps.find(p => p.id === stuck.productId)?.name ?? 'An item'} is set for ${dayWords(stuck.pickupDays!)} pickup, but this release has no window on that day. Add a window or untick the day.`); return }
+    try { await store.saveRelease(r); setMsg(`Release ${r.number} saved.`) } catch (x: any) { setMsg(x.message) }
+  }
   const allowed = d.ps.filter(p => p.active && (!p.needsLicensedKitchen || d.c.phase === 'shared'))
   return <div className="cols">
     <div className="card"><h2>Releases</h2>
@@ -115,13 +124,15 @@ function Releases() {
       <label className="f">Ordering closes<input type="datetime-local" value={local(r.closesAt)} onChange={e => setR({ ...r, closesAt: fromLocal(e.target.value) })} /></label>
       <label className="f">Most items in one order<input type="number" min={1} value={r.perOrderLimit} onChange={e => setR({ ...r, perOrderLimit: +e.target.value })} /></label>
       <h3>What’s in it</h3>
-      <table className="k"><thead><tr><th>Item</th><th>Made</th><th>Each person</th><th>Price $</th></tr></thead><tbody>{r.items.map((i, n) => { const p = d.ps.find(x => x.id === i.productId)
+      <table className="k"><thead><tr><th>Item</th><th>Made</th><th>Each person</th><th>Price $</th><th>Pickup days</th></tr></thead><tbody>{r.items.map((i, n) => { const p = d.ps.find(x => x.id === i.productId)
         const up = (c: Partial<typeof i>) => setR({ ...r, items: r.items.map((x, k) => k === n ? { ...x, ...c } : x) })
         return <tr key={i.id}><td>{p?.name}<div className="small muted">{i.sold} reserved</div></td>
           <td><input type="number" min={i.sold} aria-label={`How many ${p?.name} made`} value={i.stock} onChange={e => up({ stock: +e.target.value })} style={{ width: 70 }} /></td>
           <td><input type="number" min={1} aria-label={`Limit per person for ${p?.name}`} value={i.limitPerCustomer} onChange={e => up({ limitPerCustomer: +e.target.value })} style={{ width: 60 }} /></td>
-          <td><input inputMode="decimal" aria-label={`Price of ${p?.name}`} value={dollars(i.priceCents)} onChange={e => up({ priceCents: cents(e.target.value) })} style={{ width: 80 }} /></td></tr> })}</tbody></table>
-      <p className="small muted">Set Made to 0 to leave an item out this week.</p>
+          <td><input inputMode="decimal" aria-label={`Price of ${p?.name}`} value={dollars(i.priceCents)} onChange={e => up({ priceCents: cents(e.target.value) })} style={{ width: 80 }} /></td>
+          <td><div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, max-content)', gap: '2px 12px' }}>{slotDays.map(dn => <label key={dn} className="check" style={{ margin: 0 }}><input type="checkbox" aria-label={`${p?.name} on ${dayName(dn)}`}
+            checked={!!i.pickupDays?.includes(dn)} onChange={e => { const next = e.target.checked ? [...(i.pickupDays ?? []), dn] : (i.pickupDays ?? []).filter(x => x !== dn); up({ pickupDays: next.length ? next : null }) }} />{dayName(dn).slice(0, 3)}</label>)}</div></td></tr> })}</tbody></table>
+      <p className="small muted">Set Made to 0 to leave an item out this week. Tick pickup days to make an item a day special (the sauce on Sunday, the pizza on Monday); leave them all unticked and it can go in any window.</p>
       <label className="f">Add an item<select value="" onChange={e => { const p = d.ps.find(x => x.id === e.target.value); if (p) setR({ ...r, items: [...r.items, { id: newId(), productId: p.id, stock: 12, sold: 0, limitPerCustomer: 2, priceCents: p.priceCents, sort: r.items.length }] }) }}>
         <option value="">Choose a product</option>{allowed.filter(p => !r.items.some(i => i.productId === p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <h3>Pickup windows</h3>

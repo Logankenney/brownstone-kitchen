@@ -99,3 +99,35 @@ do $$ declare n int; begin
 end $$;
 reset role;
 
+
+-- pickup-day items: an item tied to Sunday cannot go into a Saturday order; the same order with the Sunday window goes through
+insert into public.bk_releases (id, week_of, title, status, opens_at, closes_at, per_order_limit) values
+  ('20000000-0000-0000-0000-000000000002', date_trunc('week', now())::date + 7, 'Week two', 'open', now() - interval '1 hour', now() + interval '2 days', 6);
+insert into public.bk_release_items (id, release_id, product_id, qty_total, per_customer_limit, pickup_days) values
+  ('30000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002', 5, 2, '{0}'),
+  ('30000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', 5, 2, null);
+insert into public.bk_pickup_slots (id, release_id, starts_at, ends_at, capacity) values
+  ('40000000-0000-0000-0000-000000000011', '20000000-0000-0000-0000-000000000002',
+   (date_trunc('week', now() at time zone 'America/New_York') + interval '12 days 10 hours') at time zone 'America/New_York',
+   (date_trunc('week', now() at time zone 'America/New_York') + interval '12 days 12 hours') at time zone 'America/New_York', 10),   -- a Saturday
+  ('40000000-0000-0000-0000-000000000012', '20000000-0000-0000-0000-000000000002',
+   (date_trunc('week', now() at time zone 'America/New_York') + interval '13 days 12 hours') at time zone 'America/New_York',
+   (date_trunc('week', now() at time zone 'America/New_York') + interval '13 days 14 hours') at time zone 'America/New_York', 10);   -- a Sunday
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+do $$ declare o public.bk_orders; n int; msg text; begin
+  begin
+    perform public.bk_place_order('20000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000011',
+      '[{"release_item_id":"30000000-0000-0000-0000-000000000004","qty":1},{"release_item_id":"30000000-0000-0000-0000-000000000005","qty":1}]');
+    raise exception 'FAIL a Sunday item went into a Saturday order';
+  exception when sqlstate 'P0001' then msg := sqlerrm; end;
+  if msg not like '%picked up on Sunday only' then raise exception 'FAIL wrong refusal: %', msg; end if;
+  select count(*) into n from public.bk_orders where release_id = '20000000-0000-0000-0000-000000000002';
+  if n <> 0 then raise exception 'FAIL the refused order left a row behind'; end if;
+  o := public.bk_place_order('20000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000012',
+      '[{"release_item_id":"30000000-0000-0000-0000-000000000004","qty":1},{"release_item_id":"30000000-0000-0000-0000-000000000005","qty":1}]');
+  o := public.bk_place_order('20000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000011',
+      '[{"release_item_id":"30000000-0000-0000-0000-000000000005","qty":1}]');
+  raise notice 'PASS pickup days: %; same items on the Sunday window ordered, any-day item on Saturday ordered', msg;
+end $$;
+reset role;
