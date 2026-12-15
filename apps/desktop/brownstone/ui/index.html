@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="bk-key" content="__BK_KEY__">
+<title>Brownstone Kitchen</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Sections">
+    <div class="mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 36V14l14-9 14 9v22" /><path d="M14 36V24h12v12" /><path d="M11 18h18" /></svg>
+      <span>Brownstone<br>Kitchen</span></div>
+    <button data-view="board" class="on">This week</button>
+    <button data-view="pickup">Pickup sheet</button>
+    <button data-view="orders">Orders</button>
+    <button data-view="customers">Customers</button>
+    <button data-view="products">Products</button>
+    <button data-view="lots">Lots and trace</button>
+    <button data-view="money">Money</button>
+    <button data-view="content">Site text</button>
+    <div class="grow"></div>
+    <button data-view="sync" class="syncbtn"><span id="syncdot" class="dot"></span><span id="synctext">Sync</span></button>
+  </nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"><form method="dialog" id="dlgform"></form></dialog>
+<script src="/app.js"></script>
+</body>
+</html>

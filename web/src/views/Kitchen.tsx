@@ -1,0 +1,214 @@
+import { useEffect, useState } from 'react'
+import { useApp } from '../App'
+import { resetDemo } from '../lib/demo'
+import { fmtTime, money, payWords, slotLabel, statusWords, store } from '../lib/store'
+import { isStaff } from '../lib/types'
+import type { Category, HistoryEntry, Order, OrderStatus, Product, Release, SiteContent, Unit } from '../lib/types'
+import { useLive } from './ui'
+
+const newId = () => crypto.randomUUID()
+const dollars = (c: number) => (c / 100).toFixed(2)
+const cents = (s: string) => Math.round(parseFloat(s || '0') * 100)
+// datetime-local in New York time <-> ISO
+const local = (iso: string) => { const d = new Date(iso); const p = (t: string) => d.toLocaleString('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', [t]: t === 'year' ? 'numeric' : '2-digit' } as any)
+  return `${p('year')}-${p('month')}-${p('day')}T${p('hour').padStart(2, '0')}:${p('minute').padStart(2, '0')}` }
+const fromLocal = (v: string) => { const guess = new Date(v + 'Z'); const off = guess.getTime() - Date.parse(local(guess.toISOString()) + 'Z'); return new Date(guess.getTime() + off).toISOString() }
+
+export function Kitchen() {
+  const { me } = useApp()
+  const [tab, setTab] = useState<'orders' | 'release' | 'products' | 'site' | 'activity'>('orders')
+  if (me === undefined) return <div className="wrap page muted">Loading…</div>
+  if (!isStaff(me)) return <div className="wrap page"><h1>Kitchen</h1><p className="muted">This page is for the kitchen team. Sign in with a kitchen account on <a href="#account">the sign-in page</a>.</p></div>
+  return <div className="wrap page">
+    <h1>Kitchen</h1>
+    <div className="tabs" role="tablist">
+      {([['orders', 'Orders and prep'], ['release', 'Releases'], ['products', 'Products'], ['site', 'Site text'], ['activity', 'Jarvis activity']] as const).map(([k, l]) =>
+        <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+    </div>
+    {tab === 'orders' && <Orders />}{tab === 'release' && <Releases />}{tab === 'products' && <Products />}{tab === 'site' && <SiteText />}{tab === 'activity' && <Activity />}
+  </div>
+}
+
+function Orders() {
+  const [d, err] = useLive(async () => { const r = await store.currentRelease(); return { r, os: r ? await store.allOrders(r.id) : [], ps: await store.products() } })
+  const [msg, setMsg] = useState('')
+  if (!d) return <p className="muted">{err || 'Loading…'}</p>
+  if (!d.r) return <p className="muted">No release yet. Make one on the Releases tab.</p>
+  const r = d.r, live = d.os.filter(o => o.status !== 'cancelled' && o.status !== 'no_show')
+  const booked = live.reduce((s, o) => s + o.totalCents, 0), taken = d.os.flatMap(o => o.transactions).reduce((s, t) => s + (t.kind === 'refund' ? -t.amountCents : t.amountCents), 0)
+  const prep = r.items.map(i => ({ p: d.ps.find(p => p.id === i.productId), i,
+    qty: live.filter(o => o.status !== 'picked_up').reduce((s, o) => s + o.lines.filter(l => l.releaseItemId === i.id).reduce((a, l) => a + l.qty, 0), 0) })).filter(x => x.p)
+  const act = async (o: Order, f: () => Promise<void>, done: string) => { setMsg(''); try { await f(); setMsg(`${o.code}: ${done}.`) } catch (x: any) { setMsg(x.message) } }
+  const to = (o: Order, s: OrderStatus) => act(o, () => store.setStatus(o.id, s), statusWords[s].toLowerCase())
+  const csv = () => {
+    const rows = [['code', 'name', 'email', 'pickup', 'items', 'total', 'payment', 'status', 'allergy note'], ...d.os.map(o => [o.code, o.customerName, o.customerEmail,
+      r.slots.find(s => s.id === o.slotId) ? slotLabel(r.slots.find(s => s.id === o.slotId)!) : '', o.lines.map(l => `${l.qty}x ${l.name}`).join('; '), dollars(o.totalCents), payWords[o.paymentStatus], statusWords[o.status], o.allergyNote ?? ''])]
+    navigator.clipboard?.writeText(rows.map(x => x.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')).then(() => setMsg('Orders copied as CSV.'), () => setMsg('The browser blocked copying.'))
+  }
+  return <>
+    <div className="kpis">
+      <div><b>{live.length}</b>orders</div><div><b>{money(booked)}</b>booked</div><div><b>{money(taken)}</b>taken so far</div>
+      <div><b>{r.items.reduce((s, i) => s + Math.max(0, i.stock - i.sold), 0)}</b>items left</div>
+    </div>
+    <div className="cols">
+      <div className="card"><h2>Orders for Release {r.number}</h2>
+        {msg && <p className="small" role="status">{msg}</p>}
+        {!d.os.length ? <p className="muted">No orders yet.</p> : <div style={{ overflowX: 'auto' }}><table className="k"><thead><tr><th>Order</th><th>Pickup</th><th>Items</th><th>Total</th><th>Status</th><th /></tr></thead>
+          <tbody>{d.os.map(o => { const s = r.slots.find(x => x.id === o.slotId); return <tr key={o.id}>
+            <td><a href={'#order-' + o.code}><b>{o.code}</b></a><div className="small muted">{o.customerName}</div>
+              {o.allergyNote && <div className="small"><b>Allergy:</b> {o.allergyNote}</div>}{o.note && <div className="small">“{o.note}”</div>}</td>
+            <td className="small">{s ? slotLabel(s) : '—'}</td>
+            <td className="small">{o.lines.map(l => `${l.qty} × ${l.name}`).join(', ')}</td>
+            <td>{money(o.totalCents)}<div className="small muted">{payWords[o.paymentStatus]}</div></td>
+            <td><span className={'chip' + (o.status === 'ready' ? ' g' : '')}>{statusWords[o.status]}</span></td>
+            <td style={{ display: 'grid', gap: 6 }}>
+              {o.status === 'confirmed' && <button className="btn quiet" onClick={() => to(o, 'ready')}>Mark ready</button>}
+              {(o.status === 'ready' || o.status === 'confirmed') && <button className="btn quiet" onClick={() => to(o, 'picked_up')}>Picked up</button>}
+              {o.paymentStatus === 'pay_at_pickup' && o.status !== 'cancelled' && <>
+                <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'card', o.totalCents), `${money(o.totalCents)} card payment recorded`)}>Paid by card</button>
+                <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'cash', o.totalCents), `${money(o.totalCents)} cash payment recorded`)}>Paid in cash</button></>}
+              {o.status === 'ready' && <button className="btn quiet" onClick={() => to(o, 'no_show')}>Not collected</button>}
+              {o.status === 'confirmed' && <button className="btn quiet" onClick={() => to(o, 'cancelled')}>Cancel</button>}
+            </td></tr> })}</tbody></table></div>}
+        {d.os.length > 0 && <button className="btn ghost" style={{ marginTop: 14 }} onClick={csv}>Copy orders as CSV</button>}
+      </div>
+      <div className="card"><h2>Prep list</h2><p className="small muted">Still to hand over, from orders not yet picked up.</p>
+        <table className="k"><tbody>{prep.map(x => <tr key={x.i.id}><td>{x.p!.name}</td><td style={{ textAlign: 'right' }}><b>{x.qty}</b></td><td className="small muted">of {x.i.stock}</td></tr>)}</tbody></table>
+        <h2 style={{ marginTop: 22 }}>Pickup windows</h2>
+        <table className="k"><tbody>{r.slots.map(s => <tr key={s.id}><td>{slotLabel(s)}</td><td style={{ textAlign: 'right' }}>{s.booked} of {s.capacity}</td></tr>)}</tbody></table>
+      </div>
+    </div>
+  </>
+}
+
+function nextWeekFrom(r: Release, ps: Product[]): Release {
+  const wk = 7 * 864e5, add = (iso: string) => new Date(Date.parse(iso) + wk).toISOString()
+  return { ...r, id: newId(), number: r.number + 1, title: 'Next bake', story: '', status: 'draft',
+    weekOf: new Date(Date.parse(r.weekOf + 'T12:00:00Z') + wk).toISOString().slice(0, 10), opensAt: add(r.opensAt), closesAt: add(r.closesAt),
+    items: r.items.filter(i => ps.find(p => p.id === i.productId)?.active).map(i => ({ ...i, id: newId(), sold: 0 })),
+    slots: r.slots.map(s => ({ ...s, id: newId(), start: add(s.start), end: add(s.end), booked: 0 })) }
+}
+
+function Releases() {
+  const [d, err] = useLive(async () => ({ rs: await store.releases(), ps: await store.products(), c: await store.content() }))
+  const [pick, setPick] = useState<string | null>(null)
+  const [r, setR] = useState<Release | null>(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => { if (d && !r) { const first = d.rs.find(x => x.id === pick) ?? d.rs[0]; if (first) setR(structuredCloneSafe(first)) } }, [d, pick])
+  if (!d) return <p className="muted">{err || 'Loading…'}</p>
+  const startNext = () => { const base = d.rs[0]; if (!base) return; const n = nextWeekFrom(base, d.ps); setR(n); setPick(n.id); setMsg('Draft made from the latest release. Check it, then save.') }
+  const save = async () => { if (!r) return; setMsg(''); try { await store.saveRelease(r); setMsg(`Release ${r.number} saved.`) } catch (x: any) { setMsg(x.message) } }
+  const allowed = d.ps.filter(p => p.active && (!p.needsLicensedKitchen || d.c.phase === 'shared'))
+  return <div className="cols">
+    <div className="card"><h2>Releases</h2>
+      <ul className="hist">{d.rs.map(x => <li key={x.id}><div><button className="btn quiet" onClick={() => { setPick(x.id); setR(structuredCloneSafe(x)); setMsg('') }}>Release {x.number}: {x.title}</button>
+        <div className="small muted">Week of {x.weekOf}. {x.status}.</div></div></li>)}</ul>
+      <button className="btn" style={{ marginTop: 14 }} onClick={startNext}>Start next week’s release</button>
+      {d.c.mode === 'waitlist' && <p className="small muted" style={{ marginTop: 12 }}>The site is in waitlist mode, so no release is shown to customers until you switch it to store on the Site text tab.</p>}
+    </div>
+    {r && <div className="card"><h2>Release {r.number}</h2>
+      <label className="f">Title<input value={r.title} onChange={e => setR({ ...r, title: e.target.value })} /></label>
+      <label className="f">A line about this week<textarea maxLength={600} value={r.story} onChange={e => setR({ ...r, story: e.target.value })} /></label>
+      <label className="f">Status<select value={r.status} onChange={e => setR({ ...r, status: e.target.value as Release['status'] })}>
+        {['draft', 'scheduled', 'open', 'closed'].map(s => <option key={s}>{s}</option>)}</select></label>
+      <label className="f">Ordering opens (New York time)<input type="datetime-local" value={local(r.opensAt)} onChange={e => setR({ ...r, opensAt: fromLocal(e.target.value) })} /></label>
+      <label className="f">Ordering closes<input type="datetime-local" value={local(r.closesAt)} onChange={e => setR({ ...r, closesAt: fromLocal(e.target.value) })} /></label>
+      <label className="f">Most items in one order<input type="number" min={1} value={r.perOrderLimit} onChange={e => setR({ ...r, perOrderLimit: +e.target.value })} /></label>
+      <h3>What’s in it</h3>
+      <table className="k"><thead><tr><th>Item</th><th>Made</th><th>Each person</th><th>Price $</th></tr></thead><tbody>{r.items.map((i, n) => { const p = d.ps.find(x => x.id === i.productId)
+        const up = (c: Partial<typeof i>) => setR({ ...r, items: r.items.map((x, k) => k === n ? { ...x, ...c } : x) })
+        return <tr key={i.id}><td>{p?.name}<div className="small muted">{i.sold} reserved</div></td>
+          <td><input type="number" min={i.sold} aria-label={`How many ${p?.name} made`} value={i.stock} onChange={e => up({ stock: +e.target.value })} style={{ width: 70 }} /></td>
+          <td><input type="number" min={1} aria-label={`Limit per person for ${p?.name}`} value={i.limitPerCustomer} onChange={e => up({ limitPerCustomer: +e.target.value })} style={{ width: 60 }} /></td>
+          <td><input inputMode="decimal" aria-label={`Price of ${p?.name}`} value={dollars(i.priceCents)} onChange={e => up({ priceCents: cents(e.target.value) })} style={{ width: 80 }} /></td></tr> })}</tbody></table>
+      <p className="small muted">Set Made to 0 to leave an item out this week.</p>
+      <label className="f">Add an item<select value="" onChange={e => { const p = d.ps.find(x => x.id === e.target.value); if (p) setR({ ...r, items: [...r.items, { id: newId(), productId: p.id, stock: 12, sold: 0, limitPerCustomer: 2, priceCents: p.priceCents, sort: r.items.length }] }) }}>
+        <option value="">Choose a product</option>{allowed.filter(p => !r.items.some(i => i.productId === p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      <h3>Pickup windows</h3>
+      {r.slots.map((s, n) => { const up = (c: Partial<typeof s>) => setR({ ...r, slots: r.slots.map((x, k) => k === n ? { ...x, ...c } : x) })
+        return <div key={s.id} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 80px', gap: 8, marginBottom: 8 }}>
+          <input type="datetime-local" aria-label="Window starts" value={local(s.start)} onChange={e => up({ start: fromLocal(e.target.value) })} />
+          <input type="datetime-local" aria-label="Window ends" value={local(s.end)} onChange={e => up({ end: fromLocal(e.target.value) })} />
+          <input type="number" min={Math.max(1, s.booked)} aria-label="Orders in this window" value={s.capacity} onChange={e => up({ capacity: +e.target.value })} /></div> })}
+      <button type="button" className="btn quiet" onClick={() => { const last = r.slots[r.slots.length - 1]; const st = last ? last.end : r.closesAt
+        setR({ ...r, slots: [...r.slots, { id: newId(), start: st, end: new Date(Date.parse(st) + 90 * 6e4).toISOString(), capacity: 10, booked: 0 }] }) }}>Add a window</button>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 16, flexWrap: 'wrap' }}><button className="btn" onClick={save}>Save release</button>{msg && <span className="small" role="status">{msg}</span>}</div>
+    </div>}
+  </div>
+}
+const structuredCloneSafe = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
+
+const blank = (): Product => ({ id: newId(), slug: '', name: '', category: 'sourdough', description: '', ingredients: [], allergens: [], unit: 'loaf', priceCents: 1400, imagePath: null, needsLicensedKitchen: false, active: true, sort: 99 })
+function Products() {
+  const [ps, err] = useLive(() => store.products())
+  const [p, setP] = useState<Product | null>(null)
+  const [msg, setMsg] = useState('')
+  if (!ps) return <p className="muted">{err || 'Loading…'}</p>
+  const save = async (e: React.FormEvent) => { e.preventDefault(); if (!p) return; setMsg(''); try { await store.saveProduct(p); setMsg(`${p.name} saved.`) } catch (x: any) { setMsg(x.message) } }
+  return <div className="cols">
+    <div className="card"><h2>Products</h2>
+      <ul className="hist">{ps.map(x => <li key={x.id}><div><button className="btn quiet" onClick={() => { setP(structuredCloneSafe(x)); setMsg('') }}>{x.name}</button>
+        <div className="small muted">{x.ingredients.length} ingredients. {x.active ? 'In use' : 'Retired'}{x.needsLicensedKitchen ? '. Shared kitchen only' : ''}.</div></div><div>{money(x.priceCents)}</div></li>)}</ul>
+      <button className="btn" style={{ marginTop: 14 }} onClick={() => { setP(blank()); setMsg('') }}>Add a product</button>
+    </div>
+    {p && <form className="card" onSubmit={save} noValidate><h2>{p.name || 'New product'}</h2>
+      <label className="f">Name<input value={p.name} onChange={e => setP({ ...p, name: e.target.value })} /></label>
+      <label className="f">Web name<span className="h">Lowercase letters and dashes, used in links.</span><input value={p.slug} onChange={e => setP({ ...p, slug: e.target.value })} /></label>
+      <label className="f">Kind<select value={p.category} onChange={e => setP({ ...p, category: e.target.value as Category })}>{['sourdough', 'artisan', 'crackers', 'pasta', 'pickles', 'pantry'].map(c => <option key={c}>{c}</option>)}</select></label>
+      <label className="f">Sold by<select value={p.unit} onChange={e => setP({ ...p, unit: e.target.value as Unit })}>{['loaf', 'bag', 'box', 'jar', 'lb', 'half_lb', 'each'].map(c => <option key={c}>{c}</option>)}</select></label>
+      <label className="f">One sentence about it<textarea maxLength={300} value={p.description} onChange={e => setP({ ...p, description: e.target.value })} /></label>
+      <label className="f">Ingredients<span className="h">One per line, heaviest first, exactly as on the label.</span>
+        <textarea value={p.ingredients.join('\n')} onChange={e => setP({ ...p, ingredients: e.target.value.split('\n').map(s => s.trim()).filter(Boolean) })} /></label>
+      <label className="f">Allergens<span className="h">Comma separated, for example wheat, sesame.</span><input value={p.allergens.join(', ')} onChange={e => setP({ ...p, allergens: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })} /></label>
+      <label className="f">Usual price $<input inputMode="decimal" value={dollars(p.priceCents)} onChange={e => setP({ ...p, priceCents: cents(e.target.value) })} /></label>
+      <label className="f">Photo path<span className="h">The file’s path in the site’s photo storage, for example breads/country.jpg.</span><input value={p.imagePath ?? ''} onChange={e => setP({ ...p, imagePath: e.target.value || null })} /></label>
+      <label className="check"><input type="checkbox" checked={p.needsLicensedKitchen} onChange={e => setP({ ...p, needsLicensedKitchen: e.target.checked })} />Needs the shared commercial kitchen</label>
+      <label className="check"><input type="checkbox" checked={p.active} onChange={e => setP({ ...p, active: e.target.checked })} />In use</label>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 12, flexWrap: 'wrap' }}><button className="btn">Save product</button>{msg && <span className="small" role="status">{msg}</span>}</div>
+    </form>}
+  </div>
+}
+
+function SiteText() {
+  const [c0, err] = useLive(() => store.content())
+  const [c, setC] = useState<SiteContent | null>(null)
+  const [h, setH] = useState<HistoryEntry>({ date: new Date().toISOString().slice(0, 10), title: '', text: '' })
+  const [msg, setMsg] = useState('')
+  useEffect(() => { if (c0 && !c) setC(structuredCloneSafe(c0)) }, [c0])
+  if (!c) return <p className="muted">{err || 'Loading…'}</p>
+  const save = async () => { setMsg(''); try { await store.saveContent(c); setMsg('Site text saved. It shows on the site right away.') } catch (x: any) { setMsg(x.message) } }
+  return <div className="cols">
+    <div className="card"><h2>What the site shows</h2>
+      <fieldset className="slots"><legend>Front page</legend>
+        <label className="check"><input type="radio" name="mode" checked={c.mode === 'waitlist'} onChange={() => setC({ ...c, mode: 'waitlist' })} />Waitlist: people join the list, nothing is for sale</label>
+        <label className="check"><input type="radio" name="mode" checked={c.mode === 'store'} onChange={() => setC({ ...c, mode: 'store' })} />Store: the open release can be ordered</label></fieldset>
+      <fieldset className="slots"><legend>Kitchen</legend>
+        <label className="check"><input type="radio" name="phase" checked={c.phase === 'apartment'} onChange={() => setC({ ...c, phase: 'apartment' })} />Phase 1: home line only</label>
+        <label className="check"><input type="radio" name="phase" checked={c.phase === 'shared'} onChange={() => setC({ ...c, phase: 'shared' })} />Phase 2 on: home line and commercial kitchen line</label></fieldset>
+      <label className="f">Pickup note<span className="h">Public. Never the street address; that goes in the confirmation.</span><textarea value={c.pickup} onChange={e => setC({ ...c, pickup: e.target.value })} /></label>
+      <label className="f">Our kitchen page<span className="h">One paragraph per blank line.</span><textarea rows={10} value={c.story.join('\n\n')} onChange={e => setC({ ...c, story: e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) })} /></label>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn" onClick={save}>Save site text</button>{msg && <span className="small" role="status">{msg}</span>}</div>
+    </div>
+    <div className="card"><h2>History</h2><p className="small muted">Shown under Past releases.</p>
+      <ul className="hist">{c.history.map((x, i) => <li key={i}><div><b>{x.date}</b> {x.title}<div className="small muted">{x.text}</div></div>
+        <button className="btn quiet" onClick={() => setC({ ...c, history: c.history.filter((_, k) => k !== i) })}>Remove</button></li>)}</ul>
+      <label className="f">Date<input type="date" value={h.date} onChange={e => setH({ ...h, date: e.target.value })} /></label>
+      <label className="f">What happened<input value={h.title} onChange={e => setH({ ...h, title: e.target.value })} /></label>
+      <label className="f">A sentence or two<textarea value={h.text} onChange={e => setH({ ...h, text: e.target.value })} /></label>
+      <button className="btn quiet" disabled={!h.title} onClick={() => { setC({ ...c, history: [...c.history, h] }); setH({ ...h, title: '', text: '' }) }}>Add to history</button>
+      <p className="small muted">Save site text to publish history changes.</p>
+    </div>
+  </div>
+}
+
+function Activity() {
+  const [ev, err] = useLive(() => store.activity())
+  const [armed, setArmed] = useState(false)
+  if (!ev) return <p className="muted">{err || 'Loading…'}</p>
+  return <div className="card"><h2>Activity sent to Jarvis</h2>
+    <p className="small muted">Every order, payment, release and product change is written to this log. The Jarvis Windows app reads it and syncs it into Jarvis CRM and Document Control.</p>
+    {!ev.length ? <p className="muted">Nothing yet.</p> : <div className="log" style={{ overflowX: 'auto' }}><table className="k"><thead><tr><th>#</th><th>When</th><th>What</th><th>Change</th></tr></thead>
+      <tbody>{[...ev].reverse().slice(0, 200).map(e => <tr key={e.seq}><td>{e.seq}</td><td className="small">{fmtTime(e.at)}</td><td>{e.entity}</td><td className="small">{e.action}</td></tr>)}</tbody></table></div>}
+    {store.mode === 'demo' && <button className="btn ghost" style={{ marginTop: 14 }} onClick={() => armed ? (resetDemo(), setArmed(false)) : setArmed(true)}>{armed ? 'Press again to reset the preview' : 'Reset the preview data'}</button>}
+  </div>
+}

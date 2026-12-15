@@ -1,0 +1,94 @@
+import type { Product, Release, SiteContent } from '../lib/types'
+
+// Starting catalogue, from the business plan (Dec 15, 2026). After launch everything here is edited in the
+// Kitchen view or the Jarvis Windows app, not in code. supabase-seed.sql holds the same rows for the database.
+const P = (slug: string, name: string, category: Product['category'], description: string, ingredients: string[], allergens: string[], unit: Product['unit'], priceCents: number, sort: number, needsLicensedKitchen = false): Product =>
+  ({ id: 'p-' + slug, slug, name, category, description, ingredients, allergens, unit, priceCents, imagePath: null, needsLicensedKitchen, active: true, sort })
+
+export const seedProducts: Product[] = [
+  // Home line (Phase 1): plain breads, crackers and dry kits. Store-bought dried herbs only.
+  P('country-sourdough', 'Country sourdough', 'sourdough', 'A long, cold, two-day ferment. Dark crust, open crumb, mild sourness.',
+    ['bread flour', 'water', 'whole wheat flour', 'sea salt'], ['wheat'], 'loaf', 1300, 10),
+  P('seeded-whole-grain', 'Seeded sourdough', 'sourdough', 'The country loaf with toasted sunflower, sesame, flax and pumpkin seeds.',
+    ['bread flour', 'water', 'whole wheat flour', 'sunflower seeds', 'sesame seeds', 'flax seeds', 'pumpkin seeds', 'sea salt'], ['wheat', 'sesame'], 'loaf', 1600, 20),
+  P('sea-salt-focaccia', 'Olive oil focaccia', 'artisan', 'Baked in cold-pressed olive oil, finished with flaky salt and dried rosemary.',
+    ['bread flour', 'water', 'extra virgin olive oil', 'flaky sea salt', 'dried rosemary'], ['wheat'], 'each', 1800, 30),
+  P('cinnamon-babka', 'Brown butter cinnamon babka', 'artisan', 'Brioche dough, browned butter and a cinnamon sugar swirl, twisted and baked slow.',
+    ['flour', 'butter', 'eggs', 'milk', 'sugar', 'cinnamon', 'yeast', 'sea salt'], ['wheat', 'milk', 'egg'], 'loaf', 2000, 40),
+  P('olive-oil-crackers', 'Sea salt sourdough crackers', 'crackers', 'Rolled thin from the week’s starter and baked until they snap.',
+    ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'sea salt'], ['wheat'], 'bag', 900, 50),
+  P('pasta-night-kit', 'Pasta night kit', 'pantry', 'Bronze-cut dried pasta, a dried garlic, chili and lemon blend, and a card with the method. Serves four.',
+    ['durum wheat semolina', 'water', 'dried garlic', 'chili flakes', 'dried lemon peel', 'black pepper', 'sea salt'], ['wheat'], 'box', 2000, 60),
+  P('dill-brining-blend', 'Dill brining spice blend', 'pantry', 'A dill and mustard seed blend with a measured brine card, for your own kitchen.',
+    ['dill seed', 'mustard seed', 'coriander seed', 'black peppercorns', 'bay leaf', 'chili flakes', 'dried garlic'], ['mustard'], 'bag', 1200, 70),
+  // Commercial kitchen line (Phase 2 on): fresh herbs we grow, fresh pasta, then pickles. Listed once that kitchen is producing (kitchen.phase).
+  P('rosemary-focaccia', 'Fresh rosemary focaccia', 'artisan', 'The focaccia with rosemary we grow, cut that morning.',
+    ['bread flour', 'water', 'extra virgin olive oil', 'fresh rosemary', 'flaky sea salt'], ['wheat'], 'each', 2000, 80, true),
+  P('rosemary-thyme-crackers', 'Rosemary and thyme crackers', 'crackers', 'The sourdough cracker with our own rosemary and thyme.',
+    ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'sea salt', 'rosemary', 'thyme'], ['wheat'], 'bag', 1000, 90, true),
+  P('egg-tagliatelle', 'Fresh egg tagliatelle', 'pasta', 'Rolled and cut to order. Cooks in two minutes.',
+    ['00 flour', 'eggs', 'semolina'], ['wheat', 'egg'], 'lb', 1200, 100, true),
+  P('sage-ravioli', 'Sage and brown butter ravioli', 'pasta', 'Twelve ravioli, filled and frozen the day they are made.',
+    ['00 flour', 'eggs', 'ricotta', 'butter', 'sage', 'sea salt'], ['wheat', 'egg', 'milk'], 'box', 1600, 110, true),
+  P('garlic-dill-pickles', 'Garlic dill pickles', 'pickles', 'Cucumbers with our own dill and chilies.',
+    ['cucumbers', 'water', 'vinegar', 'sea salt', 'garlic', 'dill', 'chili'], [], 'jar', 1200, 120, true),
+]
+
+// which part of the generated flat-lay photo shows each product (0 = left edge, 1 = right edge)
+export const photoCrop: Record<string, number> = {
+  'country-sourdough': 0.137, 'seeded-whole-grain': 0.34, rye: 0.34, 'olive-oil-crackers': 0.42, 'rosemary-thyme-crackers': 0.42,
+  'egg-tagliatelle': 0.685, 'sage-ravioli': 0.685, 'garlic-dill-pickles': 0.89,
+}
+export const unitWords: Record<Product['unit'], string> = {
+  loaf: 'one 800 g loaf', bag: 'one 4 oz bag', jar: 'one pint jar', lb: 'one pound', half_lb: 'half a pound', box: 'one box', each: 'each',
+}
+export const keeps: Record<Product['category'], string> = {
+  sourdough: 'Keeps 4 days in paper, or slice and freeze.', artisan: 'Best the same day; warm it in a hot oven after that.',
+  crackers: 'Keeps 3 weeks sealed.', pasta: 'Keep cold. See the date on the label.', pickles: 'See the label for storage.', pantry: 'Keeps for months in a cool, dry cupboard.',
+}
+
+export const seedContent: SiteContent = {
+  mode: 'store', phase: 'apartment',   // Phase 1: selling is on, the home line only; switch to 'shared' when the commercial kitchen starts producing
+  story: [
+    'Brownstone Kitchen starts in an apartment kitchen in Harlem, with one oven and a starter fed twice a day.',
+    'We make a few things and make them carefully. Bread is flour, water, salt and time. When we add something, it’s because it makes the food better, and every ingredient is on the page before you order.',
+    'That’s also why there’s a limit. One oven bakes a set number of loaves, so each week is one small release. When it’s gone, the next one is a few days away.',
+    'As we grow we’ll move into a shared commercial kitchen, bake more each week and add more pickup times.',
+  ],
+  history: [{ date: '2026-12-15', title: 'Brownstone Kitchen begins', text: 'Recipes for country sourdough, seeded loaves and sourdough crackers are tested in a Harlem apartment kitchen.' }],
+  pickup: 'The pickup address comes with your order confirmation.',
+}
+
+// ---- dates for the browser preview: an open release this week, pickup Friday and Saturday ----
+function nyIso(day: string, h: number, m = 0) {
+  const guess = new Date(`${day}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`)
+  const ny = new Date(guess.toLocaleString('en-US', { timeZone: 'America/New_York' }))
+  const utc = new Date(guess.toLocaleString('en-US', { timeZone: 'UTC' }))
+  return new Date(guess.getTime() + (utc.getTime() - ny.getTime())).toISOString()
+}
+const addDays = (day: string, n: number) => new Date(Date.parse(day + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10)
+
+export function previewReleases(now = new Date()): Release[] {
+  const today = now.toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+  const dow = new Date(today + 'T12:00:00Z').getUTCDay()            // 0 Sunday
+  const monday = addDays(today, -((dow + 6) % 7))
+  const pickupFri = addDays(today, ((5 - dow + 7) % 7) || 7)          // the next Friday after today
+  const slots = (fri: string, tag: string) => [
+    { id: `${tag}-f1`, start: nyIso(fri, 16), end: nyIso(fri, 17, 30), capacity: 10, booked: 0 },
+    { id: `${tag}-f2`, start: nyIso(fri, 17, 30), end: nyIso(fri, 19), capacity: 10, booked: 0 },
+    { id: `${tag}-s1`, start: nyIso(addDays(fri, 1), 10), end: nyIso(addDays(fri, 1), 11, 30), capacity: 10, booked: 0 },
+    { id: `${tag}-s2`, start: nyIso(addDays(fri, 1), 11, 30), end: nyIso(addDays(fri, 1), 13), capacity: 10, booked: 0 },
+  ]
+  const item = (slug: string, stock: number, sold: number, lim = 2, sort = 0) => ({ id: `ri-${slug}-${sort}`, productId: 'p-' + slug, stock, sold, limitPerCustomer: lim, priceCents: seedProducts.find(p => p.slug === slug)!.priceCents, sort })
+  const prevFri = addDays(pickupFri, -7)
+  return [
+    { id: 'rel-preview-2', number: 2, title: 'First bake', weekOf: monday, story: 'Three loaves and two crackers from the apartment oven. Thirty-two loaves this week.',
+      status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
+      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('seeded-whole-grain', 10, 0, 2, 2), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('cinnamon-babka', 16, 0, 3, 5)],
+      slots: slots(pickupFri, 'p2') },
+    { id: 'rel-preview-1', number: 1, title: 'Test bake for neighbors', weekOf: addDays(monday, -7), story: 'A small test run to set oven times and portions.',
+      status: 'closed', opensAt: nyIso(addDays(monday, -8), 19), closesAt: nyIso(addDays(monday, -6), 22),
+      perOrderLimit: 6, items: [item('country-sourdough', 8, 8, 2, 1), item('olive-oil-crackers', 12, 11, 3, 2)],
+      slots: slots(prevFri, 'p1').slice(2) },
+  ]
+}

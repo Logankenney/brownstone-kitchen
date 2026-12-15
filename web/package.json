@@ -1,0 +1,26 @@
+{
+  "name": "brownstone-kitchen-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "tsc --noEmit && vite build --mode single && node scripts/inline-single.mjs",
+    "preview": "vite preview",
+    "media:fetch": "node scripts/fetch-media.mjs",
+    "seed:sql": "esbuild src/content/seed.ts --bundle --format=cjs --platform=node --outfile=.seed.cjs --log-level=warning && node scripts/make-seed-sql.cjs ./.seed.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21"
+  }
+}

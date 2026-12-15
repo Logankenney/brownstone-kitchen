@@ -1,0 +1,140 @@
+// Browser-only adapter for the preview: the whole store lives in localStorage and follows the same rules as the
+// shared database functions (bk_place_order, bk_cancel_my_order, row-level security), so going live changes no screen.
+import type { ActivityEvent, DataStore, Order, OrderStatus, Product, Profile, Release, SiteContent } from './types'
+import { isStaff } from './types'
+import { previewReleases, seedContent, seedProducts } from '../content/seed'
+
+const KEY = 'bk.v2'
+type User = Profile & { hash: string }
+interface Db { products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; events: ActivityEvent[]; content: SiteContent; seq: number }
+
+let db: Db | null = null
+const listeners = new Set<() => void>()
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
+
+function fresh(): Db {
+  return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
+    content: { ...clone(seedContent), mode: 'store' },   // the preview shows the store working; the live site starts on the waitlist
+    users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
+}
+function load(): Db {
+  if (db) return db
+  try { const raw = localStorage.getItem(KEY); db = raw ? JSON.parse(raw) : fresh() } catch { db = fresh() }
+  return db!
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* private mode: memory only */ } listeners.forEach(f => f()) }
+export function resetDemo() { db = fresh(); save() }
+
+async function hash(s: string) {
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('bk:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') }
+  catch { return 'plain:' + s }
+}
+const uid = (p: string) => p + '-' + Math.random().toString(36).slice(2, 10)
+const now = () => new Date().toISOString()
+const me = (d: Db) => d.users.find(u => u.id === d.session) ?? null
+const strip = ({ hash: _h, ...p }: User): Profile => p
+const staff = (d: Db) => isStaff(me(d))
+const needStaff = (d: Db) => { if (!staff(d)) throw new Error('Sign in with the kitchen account to do this.') }
+const log = (d: Db, entity: string, entityId: string, action: string, data: unknown) => {
+  d.events.unshift({ seq: ++d.seq, at: now(), entity, entityId, action, data }); d.events = d.events.slice(0, 300)
+}
+const visible = (d: Db, p: Product) => staff(d) || (p.active && (!p.needsLicensedKitchen || d.content.phase === 'shared'))
+const reserved = (d: Db, releaseItemId: string) => d.orders.filter(o => o.status !== 'cancelled').flatMap(o => o.lines).filter(l => l.releaseItemId === releaseItemId).reduce((s, l) => s + l.qty, 0)
+const withLive = (d: Db, r: Release): Release => ({ ...r,
+  items: r.items.filter(i => { const p = d.products.find(x => x.id === i.productId); return p && visible(d, p) }).map(i => ({ ...i, sold: r.status === 'closed' && !d.orders.some(o => o.releaseId === r.id) ? i.sold : reserved(d, i.id) })),
+  slots: r.slots.map(s => ({ ...s, booked: d.orders.filter(o => o.slotId === s.id && o.status !== 'cancelled').length })) })
+const code = (d: Db) => 'BK-' + new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', year: '2-digit', month: '2-digit' }).split('/').reverse().join('') + '-' + String(d.orders.length + 1).padStart(4, '0')
+
+export const demoStore: DataStore = {
+  mode: 'demo',
+  async products() { const d = load(); return d.products.filter(p => visible(d, p)).sort((a, b) => a.sort - b.sort) },
+  async releases() { const d = load(); return d.releases.filter(r => r.status !== 'draft' || staff(d)).map(r => withLive(d, r)).sort((a, b) => b.weekOf.localeCompare(a.weekOf)) },
+  async currentRelease() {
+    const rs = await this.releases()
+    return rs.filter(r => r.status === 'open').sort((a, b) => b.weekOf.localeCompare(a.weekOf))[0] ?? rs.filter(r => r.status === 'scheduled').sort((a, b) => a.weekOf.localeCompare(b.weekOf))[0] ?? null
+  },
+  async content() { return clone(load().content) },
+  async me() { const u = me(load()); return u ? strip(u) : null },
+  async signUp(email, password, fullName, emailOptIn) {
+    const d = load(); email = email.trim().toLowerCase()
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter an email address like name@example.com.')
+    if (password.length < 8) throw new Error('Use at least 8 characters for your password.')
+    if (d.users.some(u => u.email === email)) throw new Error('That email already has an account. Sign in instead.')
+    const u: User = { id: uid('u'), email, fullName: fullName.trim(), phone: '', role: 'customer', emailOptIn, smsOptIn: false, allergyNote: '', hash: await hash(password) }
+    d.users.push(u); d.session = u.id; log(d, 'profile', u.id, 'insert', { fullName: u.fullName, emailOptIn }); save(); return strip(u)
+  },
+  async signIn(email, password) {
+    const d = load(); const u = d.users.find(x => x.email === email.trim().toLowerCase())
+    const ok = u && (u.id === 'u-owner' ? password === 'bake-demo' : u.hash === await hash(password))
+    if (!u || !ok) throw new Error('That email and password don’t match an account.')
+    d.session = u.id; save(); return strip(u)
+  },
+  async signOut() { const d = load(); d.session = null; save() },
+  async saveProfile(p) {
+    const d = load(); const u = me(d); if (!u || u.id !== p.id) throw new Error('Sign in again to save your profile.')
+    if (p.phone && !/^[0-9+() .-]{7,25}$/.test(p.phone)) throw new Error('Enter a phone number with digits only, like 212 555 0100.')
+    Object.assign(u, { fullName: p.fullName.slice(0, 120), phone: p.phone, emailOptIn: p.emailOptIn, smsOptIn: p.smsOptIn, allergyNote: p.allergyNote.slice(0, 500) }); save()
+  },
+  async placeOrder({ releaseId, slotId, lines, note }) {
+    const d = load(); const u = me(d); if (!u) throw new Error('Sign in to order.')
+    const r = d.releases.find(x => x.id === releaseId); const t = Date.now()
+    if (!r || r.status !== 'open' || t < Date.parse(r.opensAt) || t > Date.parse(r.closesAt)) throw new Error('This release is not taking orders.')
+    const s = r.slots.find(x => x.id === slotId); if (!s) throw new Error('Pick a pickup time for this release.')
+    if (d.orders.filter(o => o.slotId === slotId && o.status !== 'cancelled').length >= s.capacity) throw new Error('That pickup time is full.')
+    if (!lines.length) throw new Error('The bag is empty.')
+    let units = 0; const out: Order['lines'] = []
+    for (const l of lines) {
+      const it = r.items.find(i => i.id === l.releaseItemId); const p = it && d.products.find(x => x.id === it.productId)
+      if (!it || !p) throw new Error('An item is not in this release.')
+      if (p.needsLicensedKitchen && d.content.phase !== 'shared') throw new Error(`${p.name} is not available yet.`)
+      if (!(l.qty >= 1)) throw new Error('Quantities start at 1.')
+      const mine = d.orders.filter(o => o.profileId === u.id && o.status !== 'cancelled').flatMap(o => o.lines).filter(x => x.releaseItemId === it.id).reduce((a, x) => a + x.qty, 0)
+      if (mine + l.qty > it.limitPerCustomer) throw new Error(`${p.name} is limited to ${it.limitPerCustomer} per person this week.`)
+      const left = it.stock - reserved(d, it.id); if (l.qty > left) throw new Error(`Only ${left} left of ${p.name}.`)
+      out.push({ releaseItemId: it.id, productId: p.id, name: p.name, qty: l.qty, unitCents: it.priceCents }); units += l.qty
+    }
+    if (units > r.perOrderLimit) throw new Error(`One order holds up to ${r.perOrderLimit} items this week.`)
+    const sub = out.reduce((a, l) => a + l.qty * l.unitCents, 0)
+    const o: Order = { id: uid('o'), code: code(d), profileId: u.id, customerName: u.fullName, customerEmail: u.email, allergyNote: u.allergyNote || null,
+      releaseId, slotId, lines: out, subtotalCents: sub, taxCents: 0, totalCents: sub, paymentStatus: 'pay_at_pickup', status: 'confirmed',
+      note: note.slice(0, 300), source: 'site', createdAt: now(), updatedAt: now(), pickedUpAt: null, transactions: [] }
+    d.orders.push(o); log(d, 'order', o.id, 'placed', { code: o.code, total_cents: sub, units }); save(); return clone(o)
+  },
+  async myOrders() { const d = load(); const u = me(d); return u ? clone(d.orders.filter(o => o.profileId === u.id).reverse()) : [] },
+  async order(c) { const d = load(); const u = me(d); const o = d.orders.find(x => x.code === c.toUpperCase()); return o && u && (o.profileId === u.id || staff(d)) ? clone(o) : null },
+  async cancelOrder(id) {
+    const d = load(); const u = me(d); const o = d.orders.find(x => x.id === id && x.profileId === u?.id); if (!o) throw new Error('No such order.')
+    const r = d.releases.find(x => x.id === o.releaseId)!
+    if (o.status !== 'confirmed' || Date.now() > Date.parse(r.closesAt)) throw new Error('This order can no longer be cancelled online. Message the kitchen.')
+    o.status = 'cancelled'; o.updatedAt = now(); log(d, 'order', o.id, 'cancelled_by_customer', { code: o.code }); save(); return clone(o)
+  },
+  async saveRelease(r) {
+    const d = load(); needStaff(d)
+    if (Date.parse(r.closesAt) <= Date.parse(r.opensAt)) throw new Error('Ordering has to close after it opens.')
+    if (r.status !== 'draft' && d.releases.some(x => x.id !== r.id && x.weekOf === r.weekOf && x.status !== 'draft')) throw new Error('Another release already uses that week.')
+    const i = d.releases.findIndex(x => x.id === r.id); const keep = clone(r)
+    if (i >= 0) d.releases[i] = keep; else d.releases.push(keep)
+    log(d, 'release', r.id, i >= 0 ? 'update' : 'insert', { title: r.title, status: r.status, week_of: r.weekOf }); save()
+  },
+  async saveProduct(p) {
+    const d = load(); needStaff(d)
+    if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(p.slug)) throw new Error('Use lowercase letters, numbers and dashes for the web name.')
+    if (d.products.some(x => x.slug === p.slug && x.id !== p.id)) throw new Error('Another product already uses that web name.')
+    const i = d.products.findIndex(x => x.id === p.id); if (i >= 0) d.products[i] = clone(p); else d.products.push(clone(p))
+    log(d, 'product', p.id, i >= 0 ? 'update' : 'insert', { name: p.name, price_cents: p.priceCents }); save()
+  },
+  async saveContent(c) { const d = load(); needStaff(d); d.content = { ...d.content, ...clone(c) }; log(d, 'content', Object.keys(c).join(','), 'update', c); save() },
+  async allOrders(releaseId) { const d = load(); needStaff(d); return clone(d.orders.filter(o => o.releaseId === releaseId)) },
+  async setStatus(id, status: OrderStatus) {
+    const d = load(); needStaff(d); const o = d.orders.find(x => x.id === id); if (!o) throw new Error('No such order.')
+    o.status = status; o.updatedAt = now(); o.pickedUpAt = status === 'picked_up' ? now() : o.pickedUpAt
+    log(d, 'order', o.id, 'update', { code: o.code, status }); save()
+  },
+  async recordPayment(id, method, amountCents) {
+    const d = load(); needStaff(d); const o = d.orders.find(x => x.id === id); if (!o) throw new Error('No such order.')
+    o.transactions.push({ id: uid('t'), kind: 'payment', method, amountCents, at: now(), note: null }); o.paymentStatus = 'paid'
+    log(d, 'transaction', o.id, 'insert', { code: o.code, method, amount_cents: amountCents }); save()
+  },
+  async activity() { const d = load(); needStaff(d); return clone(d.events) },
+  subscribe(fn) { listeners.add(fn); const f = (e: StorageEvent) => { if (e.key === KEY) { db = null; fn() } }; addEventListener('storage', f); return () => { listeners.delete(fn); removeEventListener('storage', f) } },
+}

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv*/
+build/
+dist/
+*.db
+*.db-journal
+session.json
+config.json
+.env*
+node_modules/
