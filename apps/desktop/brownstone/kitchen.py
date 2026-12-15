@@ -58,7 +58,7 @@ class Kitchen:
     # ── which kitchen ───────────────────────────────────────────────────────
     def phase(self) -> str:
         """apartment (New York home processor) or shared (the licensed 20-C kitchen). Kept in the site text as
-        kitchen.phase, so the website follows it: until shared, pasta and pickles are neither shown nor sold."""
+        kitchen.phase, so the website follows it. Shared unless Logan sets apartment; only then are pasta and pickles held back."""
         row = self.s.get("content", "kitchen.phase")
         body = (row or {}).get("body") or {}
         if isinstance(body, str):
@@ -66,7 +66,7 @@ class Kitchen:
                 body = json.loads(body)
             except ValueError:
                 body = {}
-        return "shared" if body.get("phase") == "shared" else "apartment"
+        return "apartment" if body.get("phase") == "apartment" else "shared"   # the commercial kitchen unless Logan says otherwise
 
     def set_phase(self, phase: str) -> dict:
         if phase not in ("apartment", "shared"):
@@ -362,6 +362,11 @@ class Kitchen:
             raise StoreError("status is " + ", ".join(ORDER_STATUS))
         if o["status"] == "cancelled" and status != "cancelled":
             raise StoreError("a cancelled order stays cancelled; take a new order instead")
+        if status in ("ready", "picked_up"):        # lot tracing: nothing from a held, rejected or recalled batch goes out
+            from .trace import Trace
+            why = Trace(self.s, self.actor).blocking(self.order(oid) or {})
+            if why:
+                raise StoreError("this order cannot go out yet. " + "; ".join(why))
         row = {"id": oid, "status": status}
         if status == "picked_up":
             row["picked_up_at"] = now()

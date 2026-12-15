@@ -14,14 +14,16 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
   a processor id only. (The business plan wants prepaid drops; that needs a payment processor he hasn't chosen.)
 - Media go in public bucket `bk-media` (`products/<slug>/...`, `releases/<week_of>/...`, `site/...`); `image_path` holds the
   storage path. No source URLs are stored.
-- `bk_content` keys the site reads, in these shapes: `site.mode` (`{"mode":"waitlist"}` or `{"mode":"store"}`; missing
-  means waitlist, nothing for sale until the home processor registration is approved), `site.story`
+- `bk_content` keys the site reads, in these shapes: `site.mode` (`{"mode":"store"}` or `{"mode":"waitlist"}`; missing
+  means store), `site.story`
   (`{"paragraphs":[...]}`), `site.history` (`[{"date","title","text"}]`), `site.pickup` (`{"text"}`, never the street
   address), and `kitchen.phase` (`{"phase":"apartment"}` or `{"phase":"shared"}`). The desktop app edits all five
   (Site text and Sync views); `web/supabase-seed.sql` sets their starting values.
-- Licensed-kitchen guard (Dec 15): while `kitchen.phase` is not `shared`, products with `needs_licensed_kitchen`
-  (pasta, pickles) are invisible to customers through RLS and `bk_place_order` refuses them. The business plan says a New
-  York home processor may not advertise them, so the site should not hard-code them in pages either until the phase flips.
+- Kitchen switch (Dec 15, Logan: "Remove go live gates, i have a commercial space i can use"): the business works from a
+  commercial kitchen, so `kitchen.phase` missing or `shared` shows and sells everything. Only if Logan sets it to
+  `apartment` are products with `needs_licensed_kitchen` hidden from customers and refused by `bk_place_order`.
+- Lot tracing (`20261215130000_brownstone_lots.sql`): `bk_lots`, `bk_batches`, `bk_batch_lots`, `bk_incidents`, staff
+  only. The site never reads them. `bk_trace_batch(uuid)` lists the orders behind a batch for staff.
 - Desktop defaults for a new release follow the plan: orders open Sunday 7 PM, close Tuesday 10 PM (New York); pickup
   Friday 4 to 7 PM and Saturday 10 AM to 1 PM in 90-minute windows of 10 orders. All editable per week.
-- Local check: `bash supabase/tests/run_local.sh` (as a non-root user) runs the migration and 8 store checks on plain Postgres.
+- Local check: `bash supabase/tests/run_local.sh` (as a non-root user) runs the migrations and 9 store checks on plain Postgres.

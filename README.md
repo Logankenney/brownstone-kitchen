@@ -5,7 +5,7 @@ commercial kitchen. Limited weekly releases, pickup orders.
 
 | Part | Where | State |
 |---|---|---|
-| Store (accounts, products, weekly releases, stock, pickup orders, payments record) | `supabase/` | Schema and 8 checks pass on local Postgres. Not applied to any hosted project yet. |
+| Store (accounts, products, weekly releases, stock, pickup orders, payments record) | `supabase/` | Schema, lot tracing and 9 checks pass on local Postgres. Not applied to any hosted project yet. |
 | Windows app for the kitchen (this week's release, stock, pickup sheet, orders, customers, money, site text) | `apps/desktop/` | Runs; 15 tests and a self-test pass. Syncs with the store and with Jarvis. |
 | Website and store front | `web/` | Arrives from the website work by pull request. |
 | Business plan | `docs/plans/` | Copy of the plan; the plan's own folder is the source. |

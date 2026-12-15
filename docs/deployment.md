@@ -14,7 +14,6 @@ or puts something in front of customers.
 
 ## 2. The website
 Hosting choice comes with the site's pull request. It needs only the store's URL and anon key.
-No paid preorders before the New York home processor registration is approved (business plan, legal limits).
 
 ## 3. The Windows app
 Download the `brownstone-kitchen-windows` artifact from a passing `checks` run, or build it on the laptop with
@@ -24,6 +23,6 @@ Download the `brownstone-kitchen-windows` artifact from a passing `checks` run, 
 Merge the Jarvis pull request that adds the Brownstone Kitchen project, then restart Jarvis (Jarvis Start). The CRM
 project `brownstone-kitchen` appears from the Document Control project folder, and the app's Jarvis sync begins.
 
-## Turning on the shared kitchen
-When the 20-C license issues, switch Sync > Which kitchen to the shared licensed kitchen. Pasta and pickles then become
-orderable. Do not switch before: the home registration ends that day and the products may not be advertised before it.
+## Kitchen
+The store starts set to the commercial kitchen with selling on. Apply both migrations (core, then lots). The Sync page's
+Which kitchen switch and the Site text page's waitlist switch are there if Logan ever wants to hold things back.

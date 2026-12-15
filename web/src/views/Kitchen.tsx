@@ -182,7 +182,6 @@ function SiteText() {
       <fieldset className="slots"><legend>Front page</legend>
         <label className="check"><input type="radio" name="mode" checked={c.mode === 'waitlist'} onChange={() => setC({ ...c, mode: 'waitlist' })} />Waitlist: people join the list, nothing is for sale</label>
         <label className="check"><input type="radio" name="mode" checked={c.mode === 'store'} onChange={() => setC({ ...c, mode: 'store' })} />Store: the open release can be ordered</label></fieldset>
-      <p className="small muted">Keep Waitlist on until the home processor registration is approved. The business plan has no sales or paid preorders before that.</p>
       <fieldset className="slots"><legend>Kitchen</legend>
         <label className="check"><input type="radio" name="phase" checked={c.phase === 'apartment'} onChange={() => setC({ ...c, phase: 'apartment' })} />Apartment kitchen</label>
         <label className="check"><input type="radio" name="phase" checked={c.phase === 'shared'} onChange={() => setC({ ...c, phase: 'shared' })} />Shared commercial kitchen (shows products marked for it)</label></fieldset>

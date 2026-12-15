@@ -10,6 +10,7 @@ from importlib import resources
 from pathlib import Path
 
 from . import APP_NAME, __version__, config, report
+from .trace import Trace
 from .kitchen import Kitchen
 from .store import Store, StoreError
 from .sync import LinkError, Syncer
@@ -29,6 +30,7 @@ class App:
     def __init__(self, store: Store, syncer: Syncer):
         self.s, self.sync = store, syncer
         self.k = Kitchen(store, "kitchen")
+        self.t = Trace(store, "kitchen")
         self.key = secrets.token_urlsafe(24)
 
     def route(self, method: str, path: str, q: dict, body: dict):  # noqa: C901  one flat table of routes
@@ -66,6 +68,22 @@ class App:
                 return {"conflicts": self.s.conflicts()}
             if path == "/api/log":
                 return {"log": self.s.log_rows(int(g("limit", "200"))), "intact": self.s.log_intact()}
+            if path == "/api/lots":
+                return {"lots": self.t.lots(g("q", ""), g("status", ""))}
+            if path == "/api/batches":
+                return {"batches": self.t.batches(g("release"))}
+            if path == "/api/trace":
+                return self.t.find(g("code", ""))
+            if path == "/api/trace/report":
+                from . import tracereport
+                t = self.t.find(g("code", ""))
+                return {"kind": t["kind"], "markdown": tracereport.markdown(self.t, t, g("reason", ""))}
+            if path == "/api/trace/batch":
+                return self.t.trace_batch(g("id"))
+            if path == "/api/trace/lot":
+                return self.t.trace_lot(g("id"))
+            if path == "/api/incidents":
+                return {"incidents": self.t.incidents(g("status", ""))}
             if path == "/api/report":
                 md, rows, title = report.week(k, g("release"))
                 return {"title": title, "markdown": md, "ml_rows": len(rows)}
@@ -91,6 +109,22 @@ class App:
             if path == "/api/order/walkin":
                 return k.walk_in(body["release_id"], body.get("name", ""), body.get("items") or [], body.get("slot_id"),
                                  body.get("note", ""), body.get("source", "desktop"))
+            if path == "/api/lot":
+                return self.t.receive(body)
+            if path == "/api/lot/status":
+                return self.t.set_lot_status(body["id"], body.get("status", ""))
+            if path == "/api/batch":
+                return self.t.update_batch(body) if body.get("id") else self.t.start_batch(body)
+            if path == "/api/batch/lot":
+                return self.t.use_lot(body["batch_id"], body["lot_id"], body.get("qty_used", 0), body.get("unit", ""))
+            if path == "/api/batch/release":
+                return self.t.release(body["id"], body.get("by", ""))
+            if path == "/api/batch/hold":
+                return self.t.hold(body["id"], body.get("reason", ""), body.get("status", "hold"))
+            if path == "/api/recall":
+                return self.t.recall(body.get("kind", ""), body.get("id", ""), body.get("reason", ""))
+            if path == "/api/incident":
+                return self.t.report_incident(body)
             if path == "/api/customer":
                 return k.save_customer(body)
             if path == "/api/content":

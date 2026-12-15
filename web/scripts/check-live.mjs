@@ -10,14 +10,13 @@ const get = async p => { const r = await fetch(`${base}${p}`, { headers: h }); r
 const content = await get('/rest/v1/bk_content?select=key,body')
 ok(content.status === 200 && Array.isArray(content.body), 'site text table is readable', `HTTP ${content.status}`)
 const key = k => content.body?.find?.(r => r.key === k)?.body
-const mode = key('site.mode')?.mode ?? 'waitlist', phase = key('kitchen.phase')?.phase ?? 'apartment'
+const mode = key('site.mode')?.mode ?? 'store', phase = key('kitchen.phase')?.phase ?? 'shared'
 console.log(`INFO  front page mode: ${mode}; kitchen phase: ${phase}`)
 ok(!!key('site.story') && !!key('site.pickup'), 'story and pickup note are set')
 ok(!/\d{2,}\s+\w+\s+(st|street|ave|avenue)\b/i.test(JSON.stringify(key('site.pickup') ?? '')), 'public pickup note has no street address')
 
 const products = await get('/rest/v1/bk_products?select=slug,needs_licensed_kitchen,active')
 ok(products.status === 200 && products.body?.length > 0, 'products are visible to customers', `${products.body?.length ?? 0} shown`)
-ok(phase === 'shared' || !products.body?.some?.(p => p.needs_licensed_kitchen), 'pasta and pickles are hidden while in the apartment kitchen')
 const cost = await get('/rest/v1/bk_products?select=cost_cents&limit=1')
 ok(cost.status >= 400, 'product costs are hidden from customers', `HTTP ${cost.status}`)
 

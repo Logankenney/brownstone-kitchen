@@ -45,7 +45,7 @@ export function supabaseStore(url: string, key: string): DataStore {
     async content() {
       const rows = ok(await sb.from('bk_content').select('key, body')) as any[]; const get = (k: string) => rows.find(r => r.key === k)?.body
       const story = get('site.story'), history = get('site.history')
-      return { mode: get('site.mode')?.mode === 'store' ? 'store' : 'waitlist', phase: get('kitchen.phase')?.phase === 'shared' ? 'shared' : 'apartment',
+      return { mode: get('site.mode')?.mode === 'waitlist' ? 'waitlist' : 'store', phase: get('kitchen.phase')?.phase === 'apartment' ? 'apartment' : 'shared',
         story: Array.isArray(story?.paragraphs) ? story.paragraphs : typeof story?.text === 'string' ? story.text.split(/\n\s*\n/) : seedContent.story,
         history: Array.isArray(history) ? history : Array.isArray(history?.entries) ? history.entries : seedContent.history,
         pickup: get('site.pickup')?.text ?? seedContent.pickup } satisfies SiteContent

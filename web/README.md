@@ -6,7 +6,7 @@ It reads and writes the shared Supabase schema in `../shared/supabase` (tables `
 ## What's in it
 
 - **This week**: the open release, every ingredient listed for each item, a stock bar per item, quantity limits, pickup steps.
-  In waitlist mode (the default until the home processor registration is approved) the front page shows "Opening soon" and a "Join the list" sign-up instead.
+  In waitlist mode (off by default; Logan's switch) the front page shows "Opening soon" and a "Join the list" sign-up instead.
 - **Bag and reserve**: pick a 90-minute pickup window (shows how many places are left), add a note, reserve. Payment is at pickup.
 - **Accounts**: sign up, sign in, profile (name, mobile, email and text preferences, allergy note shown only to the kitchen), order history with "Order again".
 - **Order tracking**: `#order-BK-2612-0001` shows Reserved → Ready for pickup → Picked up with times, payments, and Cancel until ordering closes.

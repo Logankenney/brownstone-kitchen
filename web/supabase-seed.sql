@@ -14,10 +14,10 @@ insert into public.bk_products (slug, name, category, description, ingredients, 
 on conflict (slug) do update set name = excluded.name, category = excluded.category, description = excluded.description, ingredients = excluded.ingredients,
   allergens = excluded.allergens, unit = excluded.unit, price_cents = excluded.price_cents, needs_licensed_kitchen = excluded.needs_licensed_kitchen, sort = excluded.sort;
 
--- Site text. site.mode stays 'waitlist' until the home processor registration is approved (business plan: no sales before then).
+-- Site text. The site opens as a store, made in the commercial kitchen (Logan 2026-12-15: no go-live gates).
 insert into public.bk_content (key, body) values
-  ('site.mode', '{"mode":"waitlist"}'::jsonb),
-  ('kitchen.phase', '{"phase":"apartment"}'::jsonb),
+  ('site.mode', '{"mode":"store"}'::jsonb),
+  ('kitchen.phase', '{"phase":"shared"}'::jsonb),
   ('site.story', '{"paragraphs":["Brownstone Kitchen starts in an apartment kitchen in Harlem, with one oven and a starter fed twice a day.","We make a few things and make them carefully. Bread is flour, water, salt and time. When we add something, it’s because it makes the food better, and every ingredient is on the page before you order.","That’s also why there’s a limit. One oven bakes a set number of loaves, so each week is one small release. When it’s gone, the next one is a few days away.","As we grow we’ll move into a shared commercial kitchen, bake more each week and add more pickup times."]}'::jsonb),
   ('site.history', '[{"date":"2026-12-15","title":"Brownstone Kitchen begins","text":"Recipes for country sourdough, seeded and rye loaves and sourdough crackers are tested in a Harlem apartment kitchen."}]'::jsonb),
   ('site.pickup', '{"text":"The pickup address comes with your order confirmation."}'::jsonb)

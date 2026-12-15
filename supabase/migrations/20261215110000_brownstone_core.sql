@@ -20,13 +20,13 @@ create table if not exists public.bk_profiles (
   updated_at    timestamptz not null default now()
 );
 
--- Which kitchen the business makes food in. bk_content 'kitchen.phase' = {"phase":"shared"} once the licensed (20-C)
--- shared kitchen is running. Until then the site neither shows nor sells anything marked needs_licensed_kitchen
--- (pasta and pickles may not be advertised or sold by a New York home processor).
+-- Which kitchen the business makes food in. Brownstone Kitchen works from a commercial kitchen (Logan 2026-12-15:
+-- "Remove go live gates, i have a commercial space i can use"), so everything is shown and sold unless Logan himself
+-- sets bk_content 'kitchen.phase' = {"phase":"apartment"}; only then are items marked needs_licensed_kitchen held back.
 create or replace function public.bk_shared_kitchen() returns boolean
 language plpgsql stable security definer set search_path = public as $$
 begin
-  return exists (select 1 from public.bk_content where key = 'kitchen.phase' and body->>'phase' = 'shared');
+  return not exists (select 1 from public.bk_content where key = 'kitchen.phase' and body->>'phase' = 'apartment');
 end $$;
 
 create or replace function public.bk_is_staff() returns boolean

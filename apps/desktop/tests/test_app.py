@@ -20,6 +20,8 @@ from brownstone.demo import seed  # noqa: E402
 from brownstone.kitchen import Kitchen  # noqa: E402
 from brownstone.server import App, serve_in_background  # noqa: E402
 from brownstone.store import Store, StoreError, now  # noqa: E402
+from brownstone.trace import Trace  # noqa: E402
+from brownstone import tracereport  # noqa: E402
 
 
 def fresh(name: str) -> tuple[Store, Kitchen, str]:
@@ -44,11 +46,11 @@ class KitchenRules(unittest.TestCase):
 
     def test_licensed_kitchen_items_wait(self):
         pasta = next(p for p in self.k.products() if p["category"] == "pasta")
-        with self.assertRaisesRegex(StoreError, "licensed kitchen"):
-            self.k.set_item(self.rel, pasta["id"], 10)
-        self.k.set_phase("shared")
+        self.assertEqual(self.k.phase(), "shared")          # the commercial kitchen is the default: nothing is held back
         self.k.set_item(self.rel, pasta["id"], 10)
-        self.assertEqual(self.k.phase(), "shared")
+        self.k.set_phase("apartment")                       # only Logan's own switch holds pasta and pickles back
+        with self.assertRaisesRegex(StoreError, "licensed kitchen"):
+            self.k.set_item(self.rel, pasta["id"], 12)
 
     def test_cannot_oversell(self):
         it = self.item("Seeded whole-grain")
@@ -130,12 +132,94 @@ class Report(unittest.TestCase):
         self.assertTrue(any(r.get("kind") == "brownstone_week" for r in rows))
 
 
+class LotTracing(unittest.TestCase):
+    """Every item used is a lot; every bake is a batch; a held batch stops its orders; a trace names everyone."""
+
+    def setUp(self):
+        self.s, self.k, self.rel = fresh("lots")
+        self.t = Trace(self.s, "test")
+        self.loaf = next(i for i in self.k.board(self.rel)["items"] if i["name"] == "Country sourdough")
+        self.order = self.k.walk_in(self.rel, "Dana Walk-in", [{"release_item_id": self.loaf["id"], "qty": 2}])
+        self.flour = self.t.receive({"item": "Bread flour", "supplier": "Mill & Co", "supplier_lot": "MC-4471", "qty": 25, "unit": "kg", "allergens": ["wheat"]})
+        self.bag = self.t.receive({"item": "Kraft bread bag", "kind": "packaging", "supplier": "PackCo", "supplier_lot": "PK-88", "qty": 200, "unit": "each"})
+        self.herb = self.t.receive({"item": "Rosemary", "kind": "grown", "qty": 0.2, "unit": "kg"})
+        self.b = self.t.start_batch({"product_id": self.loaf["product_id"], "release_id": self.rel, "qty_made": 16})
+
+    def test_codes_and_kinds(self):
+        self.assertRegex(self.flour["code"], r"^L-\d{6}-BREADFLOUR-01$")
+        self.assertRegex(self.b["code"], r"^B-\d{6}-[A-Z0-9]+-1$")
+        self.assertEqual(self.herb["supplier"], "Brownstone Kitchen")       # home-grown: we are the supplier
+        self.assertEqual(self.t.receive({"item": "Bread flour", "supplier": "Mill & Co", "qty": 25})["code"][-2:], "02")
+        with self.assertRaisesRegex(StoreError, "who supplied"):
+            self.t.receive({"item": "Sea salt"})
+
+    def test_quarantined_lot_cannot_be_used(self):
+        bad = self.t.receive({"item": "Olive oil", "supplier": "Oil Co", "qty": 5, "unit": "l", "condition_ok": False})
+        self.assertEqual(bad["status"], "quarantine")
+        with self.assertRaisesRegex(StoreError, "only an accepted lot"):
+            self.t.use_lot(self.b["id"], bad["id"], 1)
+
+    def test_held_batch_stops_pickup_until_released(self):
+        with self.assertRaisesRegex(StoreError, "cannot go out yet"):
+            self.k.set_status(self.order["id"], "picked_up")
+        with self.assertRaisesRegex(StoreError, "record the lots"):
+            self.t.release(self.b["id"])
+        self.t.use_lot(self.b["id"], self.flour["id"], 7.5)
+        self.t.use_lot(self.b["id"], self.bag["id"], 16)
+        with self.assertRaisesRegex(StoreError, "still to check"):
+            self.t.release(self.b["id"])
+        self.t.update_batch({"id": self.b["id"], "checks": {"lots": True, "label": True, "allergens": True, "records": True}})
+        self.assertEqual(self.t.release(self.b["id"], "Logan")["status"], "released")
+        self.assertEqual(self.k.set_status(self.order["id"], "picked_up")["status"], "picked_up")
+
+    def test_undeclared_allergen_blocks_release(self):
+        sesame = self.t.receive({"item": "Sesame seeds", "supplier": "Seed Co", "qty": 2, "allergens": ["sesame"]})
+        self.t.use_lot(self.b["id"], sesame["id"], 0.1)
+        self.t.update_batch({"id": self.b["id"], "checks": {"lots": True, "label": True, "allergens": True, "records": True}})
+        with self.assertRaisesRegex(StoreError, "sesame"):
+            self.t.release(self.b["id"])
+
+    def test_trace_forward_back_and_count(self):
+        self.t.use_lot(self.b["id"], self.flour["id"], 7.5)
+        self.t.update_batch({"id": self.b["id"], "qty_wasted": 1, "qty_donated": 2})
+        tr = self.t.trace_batch(self.b["id"])
+        self.assertEqual([x["supplier_lot"] for x in tr["back"]], ["MC-4471"])
+        self.assertIn(self.order["code"], [o["code"] for o in tr["forward"]])
+        c = tr["count"]
+        self.assertEqual(c["made"], c["picked_up"] + c["to_collect"] + c["not_collected"] + c["wasted"] + c["donated"] + c["unaccounted"])
+        by_supplier_code = self.t.find("mc-4471")                          # the code on the supplier's bag finds it too
+        self.assertEqual(by_supplier_code["kind"], "lot")
+        self.assertIn("Dana Walk-in", [p["customer"] for p in by_supplier_code["contacts"]])
+        back = self.t.find(self.order["code"])
+        self.assertEqual(back["lines"][0]["batches"][0]["lots"][0]["code"], self.flour["code"])
+
+    def test_recall_and_illness(self):
+        self.t.use_lot(self.b["id"], self.flour["id"], 7.5)
+        self.t.update_batch({"id": self.b["id"], "checks": {"lots": True, "label": True, "allergens": True, "records": True}})
+        self.t.release(self.b["id"])
+        inc = self.t.report_incident({"batch_id": self.b["id"], "order_id": self.order["id"], "description": "Felt unwell after eating", "illness": True})
+        self.assertRegex(inc["code"], r"^C-\d{6}-01$")
+        self.assertEqual(self.t.batch(self.b["id"])["status"], "hold")      # illness reported: the batch stops
+        r = self.t.recall("lot", self.flour["id"], "supplier recall notice")
+        self.assertEqual(self.t.batch(self.b["id"])["status"], "recalled")
+        self.assertIn("Dana Walk-in", [p["customer"] for p in r["contacts"]])   # with the sample week's other buyers
+        with self.assertRaisesRegex(StoreError, "cannot go out yet"):
+            self.k.set_status(self.order["id"], "ready")
+        with self.assertRaisesRegex(StoreError, "stays recalled"):
+            self.t.set_lot_status(self.flour["id"], "accepted")
+        md = tracereport.markdown(self.t, r, "supplier recall notice")
+        for want in ("MC-4471", "Dana Walk-in", self.order["code"], self.b["code"], "Mill & Co", "Count", "What to do now"):
+            self.assertIn(want, md)
+        self.assertTrue(self.s.log_intact())
+
+
 class FakeCloud:
     """A small stand-in for the store's REST API and for Jarvis, enough to check what the syncer sends."""
 
     def __init__(self):
         self.tables = {t: [] for t in ("bk_products", "bk_releases", "bk_release_items", "bk_pickup_slots", "bk_profiles",
-                                       "bk_orders", "bk_order_items", "bk_transactions", "bk_content")}
+                                       "bk_orders", "bk_order_items", "bk_transactions", "bk_content",
+                                       "bk_lots", "bk_batches", "bk_batch_lots", "bk_incidents")}
         self.crm, self.filed, self.calls = [], [], []
         self.uid = "11111111-1111-1111-1111-111111111111"
         self.tables["bk_profiles"].append({"id": self.uid, "full_name": "Owner", "email": "o@example.test", "role": "owner",

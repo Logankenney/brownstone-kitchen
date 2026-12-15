@@ -39,7 +39,7 @@ export const keeps: Record<Product['category'], string> = {
 }
 
 export const seedContent: SiteContent = {
-  mode: 'waitlist', phase: 'apartment',
+  mode: 'store', phase: 'shared',
   story: [
     'Brownstone Kitchen starts in an apartment kitchen in Harlem, with one oven and a starter fed twice a day.',
     'We make a few things and make them carefully. Bread is flour, water, salt and time. When we add something, it’s because it makes the food better, and every ingredient is on the page before you order.',

@@ -72,8 +72,8 @@ export interface Profile {
 }
 export interface HistoryEntry { date: string; title: string; text: string }
 export interface SiteContent {
-  mode: 'waitlist' | 'store'      // waitlist until the home processor approval arrives
-  phase: 'apartment' | 'shared'   // kitchen.phase: pasta and pickles appear only in 'shared'
+  mode: 'waitlist' | 'store'      // store unless Logan switches the front page to the waitlist
+  phase: 'apartment' | 'shared'   // kitchen.phase: 'shared' (the commercial kitchen) unless Logan sets 'apartment'
   story: string[]                 // paragraphs
   history: HistoryEntry[]
   pickup: string                  // public pickup note (never the street address)
