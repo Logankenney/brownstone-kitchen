@@ -235,6 +235,21 @@ def christmas_window(bx, z0, z1, tree, r, wreath=True):
 
 DARK = {(-4.88, 2), (-1.22, 1), (7.32, 2), (9.15, 2)}   # windows Logan asked to have dark (x of the bay, floor)
 
+def logo_plaque(loc, rad):
+    """The bakery's logo as a painted round plaque: the picture on a disc with a thin brass edge behind it."""
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    for src in (os.path.join(here, 'brownstone-kitchen-logo.png'), os.path.join(os.path.dirname(OUT) or '.', 'brownstone-kitchen-logo.png')):
+        if os.path.exists(src): break
+    else: return
+    m, nt, p = node_mat('logo'); n = nt.nodes
+    tex = n.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(src); tex.interpolation = 'Cubic'
+    nt.links.new(tex.outputs['Color'], p.inputs['Base Color']); nt.links.new(tex.outputs['Alpha'], p.inputs['Alpha'])
+    p.inputs['Roughness'].default_value = .38; p.inputs['Coat Weight'].default_value = .6; p.inputs['Coat Roughness'].default_value = .15
+    bpy.ops.mesh.primitive_plane_add(size=rad * 2, location=loc, rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(m)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=rad * .985, depth=.02, location=(loc[0], loc[1] + .012, loc[2]), rotation=(math.pi / 2, 0, 0))
+    bpy.context.object.data.materials.append(GOLD)
+
 def rowhouse(x0, w, kind, flip, floors=4, bakery=False, seed=0, dim=False):
     r = random.Random(seed)
     wallm = {'brown': BROWN, 'brown2': BROWN2, 'brick': BRICK, 'lime': LIME, 'bakery': BAKE}[kind]
@@ -318,8 +333,9 @@ def rowhouse(x0, w, kind, flip, floors=4, bakery=False, seed=0, dim=False):
     add_box(trimm, dx0 - .38, dx0 - .02, -.22, .05, 1.9, 4.6); add_box(trimm, dx1 + .02, dx1 + .38, -.22, .05, 1.9, 4.6)
     add_box(trimm, dx0 - .5, dx1 + .5, -.32, .05, 4.6, 4.95); add_box(trimm, dx0 - .6, dx1 + .6, -.42, .05, 4.95, 5.08)
     if bakery:
-        bpy.ops.mesh.primitive_torus_add(major_radius=.3, minor_radius=.08, location=(door_bay, .22, 3.35), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(LEAF)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=.07, location=(door_bay, .14, 3.05)); bpy.context.object.data.materials.append(BERRY)
+        # Logan 2026-12-16: "remove purple wreath on door. lets build a logo and post it there instead": the round
+        # Brownstone Kitchen plaque (src/assets/brownstone-kitchen-logo.svg; scripts/brownstone-kitchen-logo.png is it at 1024 px) hangs on the door
+        logo_plaque((door_bay, .245, 3.5), .29)   # just proud of the door's raised panels (their faces are at y .27)
         for sx in (dx0 - .55, dx1 + .55):   # lanterns either side of the door
             add_box(IRON, sx - .1, sx + .1, -.26, -.06, 3.0, 3.42); add_box(LAMPGLASS, sx - .07, sx + .07, -.23, -.09, 3.05, 3.36)
             lights.append(point_light((sx, -.35, 3.2), (1, .66, .34), 35, .06, 'sconce')); points['sconces'].append((sx, -.16, 3.22))
@@ -518,8 +534,12 @@ def tree(px, py, h, seed):
     for gx0, gx1, gy0, gy1 in [(px - .8, px + .8, py - .8, py - .76), (px - .8, px + .8, py + .76, py + .8), (px - .8, px - .76, py - .8, py + .8), (px + .76, px + .8, py - .8, py + .8)]:
         add_box(IRON, gx0, gx1, gy0, gy1, 0, .04)
     add_box(SNOW, px - .76, px + .76, py - .76, py + .76, -.05, .02)
-for tx in (-52, -40, -28.5, -17, -6.5, 9.5, 21):
-    tree(tx, -7.2, R.uniform(8.5, 10.5), int(tx * 7 + 100))
+# Logan 2026-12-16: "switch the blue box tree with the blue box light post", then "add a lightpost and space the tress, keep
+# the tress exaclty as they are" and "make the left aligned trees space properly". The trees stand 12 m apart along the
+# curb with a lamp post halfway between each pair; the one that was right of the bakery now stands left of its stoop. Each
+# tree keeps its own shape and lights (seed from where it first stood; heights in the same order).
+for tx, was in ((-57.5, -52), (-45.5, -40), (-33.5, -28.5), (-21.5, -17), (-9.5, -6.5), (2.5, 9.5), (21, 21)):
+    tree(tx, -7.2, R.uniform(8.5, 10.5), int(was * 7 + 100))
 
 # Bishop's crook street lamps
 def lamp(px, py):
@@ -530,7 +550,7 @@ def lamp(px, py):
     o = bpy.data.objects.new('crook', cu); cu.materials.append(IRON); S.collection.objects.link(o)
     add_box(IRON, px - .2, px + .2, py + .85, py + 1.25, 4.85, 4.98); add_box(LAMPGLASS, px - .14, px + .14, py + .91, py + 1.19, 4.5, 4.85); add_box(IRON, px - .17, px + .17, py + .88, py + 1.22, 4.42, 4.5)
     lights.append(point_light((px, py + 1.05, 4.62), (1, .62, .3), 500, .12, 'lamp')); points['lamps'].append((px, py + 1.05, 4.67))
-for lx in (-46, -22.8, 2.5, 15.2): lamp(lx, -7.65)
+for lx in (-51.5, -39.5, -27.5, -15.5, -3.5, 9.5, 15.2): lamp(lx, -7.65)
 
 # the bakery's sidewalk: two little lit trees in planters
 for px, py, h in ((2.55, -.75, 1.45), (5.55, -.75, 1.25)):   # little evergreens in planters, wound with lights

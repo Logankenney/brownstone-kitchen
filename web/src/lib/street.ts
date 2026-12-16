@@ -22,9 +22,10 @@ export function street(cv: HTMLCanvasElement, focus: () => number[], p: StreetPo
   const [IW, IH] = p.size
   let raf = 0, last = 0, T = 0, seen = true, w = 1, h = 1, dpr = 1, s = 1, ox = 0, oy = 0
   const r = seeded(7)
-  // three depths of snow: far flakes are small and slow, near ones big and soft
-  const flakes = Array.from({ length: 380 }, (_, i) => {
-    const d = i < 220 ? 0 : i < 335 ? 1 : 2
+  // three depths of snow: far flakes are small and slow, near ones big and soft (Logan 2026-12-16: "increase snowfall",
+  // 380 flakes became 620)
+  const flakes = Array.from({ length: 620 }, (_, i) => {
+    const d = i < 360 ? 0 : i < 545 ? 1 : 2
     return { x: r(), y: r(), d, sz: [.8, 1.5, 3][d] * (.7 + r() * .6), v: [.028, .055, .11][d] * (.8 + r() * .4), sw: r() * TAU, a: [.5, .7, .55][d] }
   })
   const twinkle = p.bulbs.map(() => ({ ph: r() * TAU, v: .6 + r() * 1.6 }))
