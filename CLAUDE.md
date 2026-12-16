@@ -161,7 +161,7 @@ make it animated but close to life like"; also "replace the lake animation with 
   awning and the sidewalk chalkboard are gone; fewer lit windows on the neighbours, and four he marked are dark (`DARK` in
   the script).
 - `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly"), lamp and sconce glow,
-  twinkling string lights, the glowing name and pendant lamps, flickering candles, twinkling coloured lights, the shop window's glow, chimney steam and, every 16 to 34 seconds, a yellow New York cab coming up the street behind its headlights (Logan: "Make the headlights briefly show a taxi attached to them", "Make it a yellow nyc taxi"). The cab is modelled in the same script and rendered alone, lit by the street, at 40 spots along its lane (`taxi` mode); `web/scripts/taxi-sheet.py` packs those cut-outs into `web/src/assets/taxi.webp` and `web/src/content/taxi.json`, and `street.ts` slides the nearest one along with the lights. Re-run both if the camera moves. The
+  twinkling string lights, the glowing name and pendant lamps, flickering candles, twinkling coloured lights, the shop window's glow, and chimney steam. No traffic: the passing headlights and the yellow cab that rode behind them were removed (Logan 2026-12-16: "remove the taxi and headlights"; the cab's model and cut-outs are in the history at commit 0295a5d). The
   points come from the same scene (`web/src/content/street-points.json`, written by the script's `points` mode); re-run it
   whenever the camera or the bakery changes. CSS pushes in slowly toward the bakery. Reduced motion gets the still only.
   The image's `object-position` in `styles.css` must match `streetFocus` in `street.ts` (phones crop to the bakery).

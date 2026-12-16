@@ -2,9 +2,6 @@
 # Run: bpyenv/bin/python street-render.py OUT.png WIDTH HEIGHT SAMPLES [camera] [mode]
 #   camera: x,y,z,lookx,looky,shift (default 12.5,-18.5,1.65,-4.5,0,.13)
 #   mode:   points       no render, only OUT.json
-#           taxi         the yellow cab alone at each spot along its lane, as cut-outs in OUT-taxi/ (then scripts/taxi-sheet.py)
-#           taxiview:X   the scene with the cab parked at X metres, to look at it (optional crop x0,y0,x1,y1 after it)
-# Writes OUT.png and OUT.json (where the lamps, windows, chimney and lights land in the frame, for the live layer).
 import bpy, bmesh, math, json, sys, random
 from mathutils import Vector, Matrix
 from bpy_extras.object_utils import world_to_camera_view
@@ -583,155 +580,6 @@ ct.links.new(fog.outputs[2], gl.inputs['Image']); ct.links.new(gl.outputs['Image
 S.render.image_settings.file_format = 'PNG'; S.render.filepath = OUT
 MODE = sys.argv[6] if len(sys.argv) > 6 else ''
 
-# ---------------------------------------------------------------- the yellow cab that comes up the street
-# Built here like everything else. `taxi` mode renders it alone, lit by this street, at each spot along its lane, as
-# cut-outs the page moves behind the headlights; `taxiview:x` renders the scene with the cab parked at x to look at it.
-LANE_Y, ROAD_Z = -11.3, -.15
-def build_taxi():
-    """A yellow sedan cab, nose at local x = 0 and heading +x, wheels on z = 0. Every part hangs off one empty."""
-    root = bpy.data.objects.new('taxi', None); S.collection.objects.link(root)
-    def paint(name, c, rough=.3, coat=1.):
-        m, nt, p = node_mat(name); p.inputs['Base Color'].default_value = (*c, 1); p.inputs['Roughness'].default_value = rough
-        p.inputs['Coat Weight'].default_value = coat; p.inputs['Coat Roughness'].default_value = .04; return m
-    YEL = paint('taxi-yellow', (.95, .53, .006)); GLASS = paint('taxi-glass', (.012, .014, .02), .03, 0)
-    BLK = plain('taxi-black', (.012, .012, .013), .5); TYRE = plain('taxi-tyre', (.02, .02, .02), .85)
-    CHROME = plain('taxi-chrome', (.62, .62, .65), .18, 1.); WHITE = plain('taxi-white', (.8, .8, .78), .4); PLATE_ = plain('taxi-plate', (.85, .55, .08), .4)
-    HEAD = glow('taxi-head', (1, .93, .8), 30); TAIL = glow('taxi-tail', (1, .03, .02), 6); AMBER = glow('taxi-amber', (1, .4, .04), 4); TOP = glow('taxi-toplight', (1, .8, .32), 5)
-    def put(name, m, bm, smooth=True):
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
-        if smooth:
-            for f_ in me.polygons: f_.use_smooth = True
-            me.set_sharp_from_angle(angle=math.radians(40))
-        me.materials.append(m); o = bpy.data.objects.new(name, me); S.collection.objects.link(o); o.parent = root; return o
-    def prism(prof, half, top=None, bev=.05):
-        """an outline in x-z pushed out to y = +-half; `top` narrows it toward its highest point (the cabin leans in)"""
-        z0 = min(z for _, z in prof); z1 = max(z for _, z in prof); bm = bmesh.new(); k = len(prof)
-        yy = lambda z: half * (1 - (1 - top) * (z - z0) / (z1 - z0)) if top else half
-        a = [bm.verts.new((x, -yy(z), z)) for x, z in prof]; b = [bm.verts.new((x, yy(z), z)) for x, z in prof]
-        bm.faces.new(a); bm.faces.new(b[::-1])
-        for i in range(k): bm.faces.new((a[i], b[i], b[(i + 1) % k], a[(i + 1) % k]))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        if bev: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bev, segments=3, profile=.5, affect='EDGES')
-        return bm
-    def cyl(bm, x, y, z, rad, depth, seg=32):
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=rad, radius2=rad, depth=depth, matrix=Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
-    parts = {}
-    def box(m, x0, x1, y0, y1, z0, z1):
-        bm = parts.setdefault(m.name, (m, bmesh.new()))[1]
-        bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)) @ Matrix.Diagonal((abs(x1 - x0), abs(y1 - y0), abs(z1 - z0), 1)))
-    HALF, AXLES, WR = .93, (-.88, -3.80), .33
-    # body, with the four wheel wells cut out of it
-    body = put('taxi-body', YEL, prism([(0, .36), (0, .70), (-.12, .80), (-1.30, .97), (-3.85, 1.0), (-4.68, .96), (-4.78, .84), (-4.78, .36), (-4.62, .24), (-.16, .24)], HALF, bev=.06))
-    body.data.materials.append(BLK)
-    cb = bmesh.new()
-    for ax in AXLES:
-        for s_ in (-1, 1): cyl(cb, ax, s_ * (HALF - .1), WR, WR + .085, .5)
-    cut = put('taxi-cut', BLK, cb, False)
-    mod = body.modifiers.new('wells', 'BOOLEAN'); mod.object = cut; mod.operation = 'DIFFERENCE'; mod.solver = 'EXACT'
-    bpy.context.view_layer.update(); me2 = bpy.data.meshes.new_from_object(body.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    body.modifiers.clear(); body.data = me2; bpy.data.objects.remove(cut)
-    for f_ in me2.polygons:      # inside the wells it is dark
-        c = f_.center
-        if abs(c.y) < HALF - .004 and any(math.hypot(c.x - ax, c.z - WR) < WR + .09 for ax in AXLES): f_.material_index = 1
-    # cabin: yellow shell, dark glass set into it
-    CZ0, CZ1, CH, CT = .94, 1.47, .90, .80
-    put('taxi-cabin', YEL, prism([(-1.18, CZ0), (-1.98, 1.45), (-3.30, CZ1), (-4.02, .97)], CH, CT, .05))
-    cy = lambda z: CH * (1 - (1 - CT) * (z - CZ0) / (CZ1 - CZ0))
-    xf = lambda z: -1.18 - (z - .94) * .8 / .51; xr = lambda z: -4.02 + (z - .97) * .72 / .5
-    gb = bmesh.new()
-    for s_ in (-1, 1):
-        for poly in ([(xf(1.0) - .14, 1.0), (xf(1.40) - .14, 1.40), (-2.62, 1.40), (-2.62, 1.0)], [(-2.72, 1.0), (-2.72, 1.40), (xr(1.40) + .14, 1.40), (xr(1.0) + .14, 1.0)]):
-            gb.faces.new([gb.verts.new((x, s_ * (cy(z) + .006), z)) for x, z in poly])
-    for line, nrm in ((xf, (.537, .843)), (xr, (-.57, .82))):      # windshield and rear window
-        gb.faces.new([gb.verts.new((line(z) + nrm[0] * .007, s_ * (cy(z) - .09), z + nrm[1] * .007)) for z, s_ in ((1.0, -1), (1.0, 1), (1.41, 1), (1.41, -1))])
-    put('taxi-glass', GLASS, gb, False)
-    # wheels
-    tb, hb = bmesh.new(), bmesh.new()
-    for ax in AXLES:
-        for s_ in (-1, 1):
-            cyl(tb, ax, s_ * (HALF - .135), WR, WR, .23, 40); cyl(hb, ax, s_ * (HALF - .02), WR, .215, .02); cyl(hb, ax, s_ * (HALF - .008), WR, .07, .02, 16)
-    bmesh.ops.bevel(tb, geom=tb.edges[:], offset=.03, segments=2, profile=.5, affect='EDGES', )
-    put('taxi-tyres', TYRE, tb); put('taxi-hubs', CHROME, hb)
-    # bumpers, grille, lamps, plates
-    box(CHROME, -.08, .045, -.92, .92, .36, .47); box(CHROME, -4.83, -4.70, -.92, .92, .36, .47)
-    box(BLK, -.02, .012, -.42, .42, .52, .70)
-    for z_ in (.55, .59, .63, .67): box(CHROME, .012, .017, -.40, .40, z_, z_ + .012)
-    box(PLATE_, .045, .05, -.15, .15, .37, .46); box(PLATE_, -4.835, -4.83, -.15, .15, .37, .46)
-    for s_ in (-1, 1):
-        box(CHROME, -.02, .008, s_ * .47, s_ * .87, .51, .73); box(HEAD, -.02, .014, s_ * .50, s_ * .84, .54, .70)
-        box(AMBER, -.02, .012, s_ * .62, s_ * .84, .475, .505); box(TAIL, -4.795, -4.76, s_ * .55, s_ * .88, .70, .86)
-        # sills, door lines, handles, mirrors
-        box(BLK, -3.36, -1.32, s_ * HALF, s_ * (HALF + .006), .24, .31)
-        for x_, z_ in ((-1.42, .31), (-2.67, .31), (-3.42, .66)): box(BLK, x_ - .004, x_ + .004, s_ * HALF, s_ * (HALF + .003), z_, .93)
-        for x_ in (-2.60, -3.36): box(CHROME, x_, x_ + .14, s_ * HALF, s_ * (HALF + .015), .86, .885)
-        box(YEL, -1.44, -1.32, s_ * (HALF - .02), s_ * (HALF + .17), 1.0, 1.11)
-        # the checker band along the doors
-        box(WHITE, -3.36, -1.48, s_ * HALF, s_ * (HALF + .0025), .72, .80)
-        for i in range(47):
-            x_ = -3.36 + i * .04; z_ = .72 + (i % 2) * .04; box(BLK, x_, x_ + .04, s_ * HALF, s_ * (HALF + .004), z_, z_ + .04)
-    # the soft shadow it sits in, under the lamps of a whole street: a dark pool that thins to nothing at its edge
-    sm, snt, sp_ = node_mat('taxi-shadow'); sn = snt.nodes; tc = sn.new('ShaderNodeTexCoord'); sx = sn.new('ShaderNodeSeparateXYZ'); snt.links.new(tc.outputs['Generated'], sx.inputs[0])
-    prod = None
-    for ax_, edge in (('X', .22), ('Y', .5)):
-        a_ = sn.new('ShaderNodeMath'); a_.operation = 'MULTIPLY_ADD'; a_.inputs[1].default_value = 2; a_.inputs[2].default_value = -1; snt.links.new(sx.outputs[ax_], a_.inputs[0])
-        b_ = sn.new('ShaderNodeMath'); b_.operation = 'ABSOLUTE'; snt.links.new(a_.outputs[0], b_.inputs[0])
-        c_ = sn.new('ShaderNodeMapRange'); c_.interpolation_type = 'SMOOTHSTEP'; c_.inputs[1].default_value = 1; c_.inputs[2].default_value = 1 - edge; c_.inputs[3].default_value = 0; c_.inputs[4].default_value = 1
-        snt.links.new(b_.outputs[0], c_.inputs[0])
-        if prod is None: prod = c_.outputs[0]
-        else:
-            m_ = sn.new('ShaderNodeMath'); m_.operation = 'MULTIPLY'; snt.links.new(prod, m_.inputs[0]); snt.links.new(c_.outputs[0], m_.inputs[1]); prod = m_.outputs[0]
-    k_ = sn.new('ShaderNodeMath'); k_.operation = 'MULTIPLY'; k_.inputs[1].default_value = .82; snt.links.new(prod, k_.inputs[0])
-    sp_.inputs['Base Color'].default_value = (0, 0, 0, 1); sp_.inputs['Roughness'].default_value = 1; sp_.inputs['Specular IOR Level'].default_value = 0; snt.links.new(k_.outputs[0], sp_.inputs['Alpha'])
-    shb = bmesh.new(); shb.faces.new([shb.verts.new(v_) for v_ in ((-5.35, -1.5, .006), (.55, -1.5, .006), (.55, 1.5, .006), (-5.35, 1.5, .006))])
-    sh_ = put('taxi-shadow', sm, shb, False); sh_.visible_shadow = False
-    # the roof light
-    box(BLK, -2.76, -2.50, -.34, .34, 1.46, 1.50); box(TOP, -2.72, -2.54, -.30, .30, 1.50, 1.64)
-    for name, (m, bm) in parts.items(): put(name + '-bits', m, bm, False)
-    def word(loc, rot, size):
-        cu = bpy.data.curves.new('taxi-word', 'FONT'); cu.body = 'TAXI'; cu.align_x = 'CENTER'; cu.size = size; cu.materials.append(BLK)
-        o = bpy.data.objects.new('taxi-word', cu); o.location = loc; o.rotation_euler = rot; S.collection.objects.link(o); o.parent = root
-    word((-2.05, -(HALF + .005), .44), (math.pi / 2, 0, 0), .2); word((-2.05, HALF + .005, .44), (math.pi / 2, 0, math.pi), .2)
-    word((-2.538, 0, 1.525), (math.pi / 2, 0, math.pi / 2), .09)
-    return root
-TAXI_LAMPS = ((.014, .67, .62), (.014, -.67, .62))
-
-def cam_uv(p):
-    v = world_to_camera_view(S, cam, Vector(p)); return v.x, 1 - v.y, v.z
-
-if MODE.startswith('taxiview'):
-    t_ = build_taxi(); t_.location = (float(MODE.split(':')[1]), LANE_Y, ROAD_Z)
-if MODE == 'taxi':
-    import os
-    for o in S.objects:
-        if o.type in ('MESH', 'CURVE', 'FONT'): o.is_holdout = True       # the street lights the cab and shows in its paint, but is not in the cut-out
-    t_ = build_taxi(); S.render.film_transparent = True; S.render.use_compositing = False; S.render.image_settings.color_mode = 'RGBA'
-    S.render.use_persistent_data = True; S.render.use_border = True; S.render.use_crop_to_border = True
-    folder = OUT.rsplit('.', 1)[0] + '-taxi'; os.makedirs(folder, exist_ok=True); frames = []; x_ = -27.
-    while x_ < 24:
-        t_.location = (x_, LANE_Y, ROAD_Z); bpy.context.view_layer.update()
-        car = [cam_uv((x_ + a, LANE_Y + b, ROAD_Z + c)) for a in (-4.85, .06) for b in (-1.12, 1.12) for c in (0, 1.66)]
-        gnd = [cam_uv((x_ + a, LANE_Y + b, ROAD_Z)) for a in (-5.5, .7) for b in (-1.8, 1.8)]
-        step = min(2.5, max(.35, math.hypot(x_ - CAM[0], LANE_Y - CAM[1]) * .07))
-        if min(p[2] for p in car + gnd) < .3:                # part of it is level with the camera or behind: the cab has left the picture
-            if frames: break
-            x_ += step; continue
-        seen = min(p[0] for p in car) < 1 and max(p[0] for p in car) > 0
-        if not seen:
-            if frames: break
-            x_ += step; continue
-        ub = [min(p[0] for p in car + gnd), min(p[1] for p in car + gnd), max(p[0] for p in car + gnd), max(p[1] for p in car + gnd)]
-        px = [max(0, math.floor(ub[0] * W) - 4), max(0, math.floor(ub[1] * H) - 4), min(W, math.ceil(ub[2] * W) + 4), min(H, math.ceil(ub[3] * H) + 4)]
-        if px[2] - px[0] < 2 or px[3] - px[1] < 2: x_ += step; continue
-        S.render.border_min_x, S.render.border_max_x = px[0] / W, px[2] / W; S.render.border_min_y, S.render.border_max_y = 1 - px[3] / H, 1 - px[1] / H
-        S.render.filepath = os.path.join(folder, '%03d.png' % len(frames)); bpy.ops.render.render(write_still=True)
-        frames.append({'x': round(x_, 3), 'box': [round(v, 5) for v in ub], 'px': px,
-                       'lamps': [[round(v, 4) for v in cam_uv((x_ + a, LANE_Y + b, ROAD_Z + c))[:2]] for a, b, c in TAXI_LAMPS],
-                       'wet': [round(v, 4) for v in cam_uv((x_ + 1.6, LANE_Y, ROAD_Z))[:2]]})
-        x_ += step
-    json.dump({'size': [W, H], 'frames': frames}, open(os.path.join(folder, 'frames.json'), 'w')); print('taxi frames', len(frames)); sys.exit(0)
-if MODE.startswith('taxiview') and ':' in MODE and len(sys.argv) > 7:      # a close look: only this part of the frame, x0,y0,x1,y1 from the top-left
-    b_ = [float(v) for v in sys.argv[7].split(',')]; S.render.use_border = True; S.render.use_crop_to_border = True
-    S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = b_[0], b_[2], 1 - b_[3], 1 - b_[1]
 if MODE != 'points': bpy.ops.render.render(write_still=True)
 
 # where things land in the frame (0..1, from the top-left), for the live layer on the page
@@ -745,9 +593,6 @@ out = {'size': [W, H], 'lamps': [at(p) for p in points['lamps']], 'bulbs': [at(p
        'bakeryWindows': [at((p[0], p[1], p[2])) for p in points['windows'] if p[4]],
        'litWindows': [at((p[0], p[1], p[2])) for p in points['windows'] if not p[4]],
        'winWorld': [[round(p[0], 2), round(p[2], 2), p[3]] for p in points['windows'] if not p[4]],
-       # a car coming up the street from the avenue, every 5 m: its two headlights and their reflection on the wet road
-       'lane': [[at((x_, LANE_Y + .67, ROAD_Z + .62)), at((x_, LANE_Y - .67, ROAD_Z + .62))] for x_ in range(-60, 21, 5)],
-       'laneWet': [at((x_, -11.3, -.15)) for x_ in range(-60, 21, 5)],
        'shopFloor': [at(((points['shop'][0] + points['shop'][1]) / 2, -2.2, 0)), at((points['shop'][0], -3.5, 0)), at((points['shop'][1], -3.5, 0))]}
 json.dump(out, open(OUT.rsplit('.', 1)[0] + '.json', 'w'))
 print('done', OUT)
