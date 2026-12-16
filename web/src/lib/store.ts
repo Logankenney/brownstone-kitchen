@@ -9,7 +9,7 @@ export const store: DataStore = url && key ? supabaseStore(url, key) : demoStore
 export const mediaUrl = (p: Product) => p.imagePath && url ? `${url}/storage/v1/object/public/bk-media/${p.imagePath}` : null
 export const cropFor = (p: Product) => photoCrop[p.slug]
 
-export const money = (c: number) => '$' + (c / 100).toFixed(c % 100 ? 2 : 0)
+export const money = (c: number) => c === 0 ? 'Free' : '$' + (c / 100).toFixed(c % 100 ? 2 : 0)
 export const statusWords: Record<string, string> = {
   confirmed: 'Reserved', ready: 'Ready for pickup', picked_up: 'Picked up', cancelled: 'Cancelled', no_show: 'Not collected',
 }
