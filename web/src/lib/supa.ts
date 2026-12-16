@@ -15,7 +15,7 @@ export function supabaseStore(url: string, key: string): DataStore {
   const sentence = (m: string) => m ? m.charAt(0).toUpperCase() + m.slice(1).replace(/\.?$/, '.') : 'Something went wrong. Try again.'
 
   const product = (r: any): Product => ({ id: r.id, slug: r.slug, name: r.name, category: r.category, description: r.description, ingredients: r.ingredients ?? [],
-    allergens: r.allergens ?? [], unit: r.unit, priceCents: r.price_cents, imagePath: r.image_path, needsLicensedKitchen: r.needs_licensed_kitchen, active: r.active, sort: r.sort })
+    allergens: r.allergens ?? [], unit: r.unit, priceCents: r.price_cents, imagePath: r.image_path, needsLicensedKitchen: r.needs_licensed_kitchen, active: r.active, sort: r.sort, pickupDays: r.pickup_days?.length ? r.pickup_days : null })
   const order = (r: any): Order => ({ id: r.id, code: r.code, profileId: r.profile_id, customerName: r.bk_profiles?.full_name ?? r.walk_in_name ?? '', customerEmail: r.bk_profiles?.email ?? '',
     allergyNote: r.bk_profiles?.allergy_note ?? null, releaseId: r.release_id, slotId: r.slot_id,
     lines: (r.bk_order_items ?? []).map((l: any) => ({ releaseItemId: l.release_item_id, productId: l.product_id, name: l.name, qty: l.qty, unitCents: l.unit_price_cents })),
@@ -26,17 +26,18 @@ export function supabaseStore(url: string, key: string): DataStore {
 
   const store: DataStore = {
     mode: 'supabase',
-    async products() { return ok(await sb.from('bk_products').select('id,slug,name,category,description,ingredients,allergens,unit,price_cents,image_path,needs_licensed_kitchen,active,sort').order('sort')).map(product) },
+    async products() { return ok(await sb.from('bk_products').select('id,slug,name,category,description,ingredients,allergens,unit,price_cents,image_path,needs_licensed_kitchen,active,sort,pickup_days').order('sort')).map(product) },
     async releases() {
-      const [rs, items, stock, slots, load] = await Promise.all([
+      const [rs, items, stock, slots, load, prods] = await Promise.all([
         sb.from('bk_releases').select('*').order('week_of', { ascending: false }), sb.from('bk_release_items').select('*'),
-        sb.from('bk_release_stock').select('*'), sb.from('bk_pickup_slots').select('*').order('starts_at'), sb.from('bk_slot_load').select('*')])
+        sb.from('bk_release_stock').select('*'), sb.from('bk_pickup_slots').select('*').order('starts_at'), sb.from('bk_slot_load').select('*'), sb.from('bk_products').select('id,pickup_days')])
       const st = new Map(ok(stock).map((s: any) => [s.release_item_id, s])); const ld = new Map(ok(load).map((s: any) => [s.slot_id, s.booked]))
+      const days = new Map(ok(prods).map((p: any) => [p.id, p.pickup_days]))   // a product's own pickup days stand when the release sets none
       const all = ok(rs) as any[]; const byWeek = [...all].filter(r => r.status !== 'draft').sort((a, b) => a.week_of.localeCompare(b.week_of)).map(r => r.id)
       return all.map((r): Release => ({ id: r.id, number: byWeek.indexOf(r.id) + 1 || byWeek.length + 1, title: r.title, weekOf: r.week_of, story: r.story, status: r.status,
         opensAt: r.opens_at, closesAt: r.closes_at, perOrderLimit: r.per_order_limit,
         items: ok(items).filter((i: any) => i.release_id === r.id).sort((a: any, b: any) => a.sort - b.sort).map((i: any) => { const s: any = st.get(i.id)
-          return { id: i.id, productId: i.product_id, stock: i.qty_total, sold: s?.qty_reserved ?? 0, limitPerCustomer: i.per_customer_limit, priceCents: s?.price_cents ?? i.price_cents ?? 0, sort: i.sort } }),
+          return { id: i.id, productId: i.product_id, stock: i.qty_total, sold: s?.qty_reserved ?? 0, limitPerCustomer: i.per_customer_limit, priceCents: s?.price_cents ?? i.price_cents ?? 0, sort: i.sort, pickupDays: [i.pickup_days, days.get(i.product_id)].find(x => x?.length) ?? null } }),
         slots: ok(slots).filter((s: any) => s.release_id === r.id).map((s: any) => ({ id: s.id, start: s.starts_at, end: s.ends_at, capacity: s.capacity, booked: ld.get(s.id) ?? 0 })) }))
     },
     async currentRelease() {
@@ -49,7 +50,7 @@ export function supabaseStore(url: string, key: string): DataStore {
       return { mode: get('site.mode')?.mode === 'waitlist' ? 'waitlist' : 'store', phase: get('kitchen.phase')?.phase === 'apartment' ? 'apartment' : 'shared',
         story: Array.isArray(story?.paragraphs) ? story.paragraphs : typeof story?.text === 'string' ? story.text.split(/\n\s*\n/) : seedContent.story,
         history: Array.isArray(history) ? history : Array.isArray(history?.entries) ? history.entries : seedContent.history,
-        pickup: get('site.pickup')?.text ?? seedContent.pickup } satisfies SiteContent
+        pickup: get('site.pickup')?.text ?? seedContent.pickup, divider: get('site.divider')?.theme ?? seedContent.divider } satisfies SiteContent
     },
     async me() {
       const { data: { user } } = await sb.auth.getUser(); if (!user) return null
@@ -84,13 +85,13 @@ export function supabaseStore(url: string, key: string): DataStore {
     async cancelOrder(id) { const r = ok(await sb.rpc('bk_cancel_my_order', { p_order: id })) as any; ping(); return (await store.order(r.code))! },
     async saveRelease(r) {
       ok(await sb.from('bk_releases').upsert({ id: r.id, week_of: r.weekOf, title: r.title, story: r.story, status: r.status, opens_at: r.opensAt, closes_at: r.closesAt, per_order_limit: r.perOrderLimit }))
-      if (r.items.length) ok(await sb.from('bk_release_items').upsert(r.items.map(i => ({ id: i.id, release_id: r.id, product_id: i.productId, qty_total: i.stock, per_customer_limit: i.limitPerCustomer, price_cents: i.priceCents, sort: i.sort }))))
+      if (r.items.length) ok(await sb.from('bk_release_items').upsert(r.items.map(i => ({ id: i.id, release_id: r.id, product_id: i.productId, qty_total: i.stock, per_customer_limit: i.limitPerCustomer, price_cents: i.priceCents, sort: i.sort, pickup_days: i.pickupDays?.length ? i.pickupDays : null }))))
       if (r.slots.length) ok(await sb.from('bk_pickup_slots').upsert(r.slots.map(s => ({ id: s.id, release_id: r.id, starts_at: s.start, ends_at: s.end, capacity: s.capacity }))))
       ping()
     },
     async saveProduct(p) {
       ok(await sb.from('bk_products').upsert({ id: p.id, slug: p.slug, name: p.name, category: p.category, description: p.description, ingredients: p.ingredients, allergens: p.allergens,
-        unit: p.unit, price_cents: p.priceCents, image_path: p.imagePath, needs_licensed_kitchen: p.needsLicensedKitchen, active: p.active, sort: p.sort })); ping()
+        unit: p.unit, price_cents: p.priceCents, image_path: p.imagePath, needs_licensed_kitchen: p.needsLicensedKitchen, active: p.active, sort: p.sort, pickup_days: p.pickupDays?.length ? p.pickupDays : null })); ping()
     },
     async saveContent(c) {
       const rows: { key: string; body: unknown }[] = []
@@ -99,6 +100,7 @@ export function supabaseStore(url: string, key: string): DataStore {
       if (c.story) rows.push({ key: 'site.story', body: { paragraphs: c.story } })
       if (c.history) rows.push({ key: 'site.history', body: c.history })
       if (c.pickup !== undefined) rows.push({ key: 'site.pickup', body: { text: c.pickup } })
+      if (c.divider) rows.push({ key: 'site.divider', body: { theme: c.divider } })
       ok(await sb.from('bk_content').upsert(rows)); ping()
     },
     async allOrders(releaseId) { return ok(await sb.from('bk_orders').select(ORDER + ', bk_profiles(full_name, email, allergy_note)').eq('release_id', releaseId).order('created_at')).map(order) },

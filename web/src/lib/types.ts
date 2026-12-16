@@ -17,8 +17,11 @@ export interface Product {
   needsLicensedKitchen: boolean
   active: boolean
   sort: number
+  pickupDays?: number[] | null   // days of the week it is made for (0 = Sunday ... 6 = Saturday, New York); none = any pickup day
 }
-export interface ReleaseItem { id: string; productId: string; stock: number; sold: number; limitPerCustomer: number; priceCents: number; sort: number }
+export interface ReleaseItem { id: string; productId: string; stock: number; sold: number; limitPerCustomer: number; priceCents: number; sort: number
+  pickupDays?: number[] | null   // days it can be picked up; the store fills in the product's days when the release sets none
+}
 export interface PickupSlot { id: string; start: string; end: string; capacity: number; booked: number }
 export type ReleaseStatus = 'draft' | 'scheduled' | 'open' | 'closed'
 export interface Release {
@@ -77,6 +80,7 @@ export interface SiteContent {
   story: string[]                 // paragraphs
   history: HistoryEntry[]
   pickup: string                  // public pickup note (never the street address)
+  divider?: string                // site.divider: which garland from content/dividers.tsx runs between items
 }
 export interface ActivityEvent { seq: number; at: string; entity: string; entityId: string; action: string; data: unknown }
 export const isStaff = (p: Profile | null | undefined) => p?.role === 'staff' || p?.role === 'owner'

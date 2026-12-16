@@ -4,6 +4,7 @@ import { money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { AuthForm } from './Account'
 import { Qty, useLive } from './ui'
+import { allowsDay, dayOf, dayWords } from '../lib/days'
 
 function useBagData() {
   const { bag } = useApp()
@@ -16,6 +17,7 @@ function useBagData() {
   return { r: d?.r, lines, total, loaded: !!d }
 }
 const maxFor = (it: ReleaseItem) => Math.min(it.limitPerCustomer, it.stock - it.sold)
+const DayNote = ({ it }: { it: ReleaseItem }) => it.pickupDays?.length ? <div className="small muted">{dayWords(it.pickupDays)} pickup only</div> : null
 
 export function BagDrawer({ onClose }: { onClose: () => void }) {
   const { setQty, go } = useApp(); const { lines, total } = useBagData()
@@ -28,7 +30,7 @@ export function BagDrawer({ onClose }: { onClose: () => void }) {
       </div>
       {!lines.length ? <p className="muted">Your bag is empty. Add something from this week’s release.</p> : <>
         <table className="lines"><tbody>{lines.map(({ p, it, qty }) => <tr key={it.id}>
-          <td><b>{p.name}</b><div className="small muted">{money(it.priceCents)} each</div></td>
+          <td><b>{p.name}</b><div className="small muted">{money(it.priceCents)} each</div><DayNote it={it} /></td>
           <td className="r"><Qty value={qty} max={maxFor(it)} label={p.name} onChange={n => setQty(it.id, n)} /></td>
         </tr>)}</tbody></table>
         <div className="total"><span>Total</span><span>{money(total)}</span></div>
@@ -45,9 +47,13 @@ export function Bag() {
   if (!loaded) return <div className="wrap page muted">Loading…</div>
   if (!r || !lines.length) return <div className="wrap page"><h1>Your bag is empty</h1><a className="btn" href="#week">See this week’s release</a></div>
   const units = lines.reduce((s, l) => s + l.qty, 0)
+  // a window is offered only if every item in the bag is made for its day
+  const blockers = (start: string) => lines.filter(l => !allowsDay(l.it, dayOf(start))).map(l => l.p.name)
+  const fits = r.slots.some(s => !blockers(s.start).length)
+  const picked = r.slots.find(s => s.id === slot && !blockers(s.start).length)
   const reserve = async () => {
     setErr(''); setBusy(true)
-    try { const o = await store.placeOrder({ releaseId: r.id, slotId: slot, lines: lines.map(l => ({ releaseItemId: l.it.id, qty: l.qty })), note }); clear(); go('order-' + o.code) }
+    try { const o = await store.placeOrder({ releaseId: r.id, slotId: picked?.id ?? '', lines: lines.map(l => ({ releaseItemId: l.it.id, qty: l.qty })), note }); clear(); go('order-' + o.code) }
     catch (e: any) { setErr(e.message) } finally { setBusy(false) }
   }
   return <div className="wrap page">
@@ -55,9 +61,10 @@ export function Bag() {
     <div className="cols">
       <div>
         <div className="card"><h2>Pickup time</h2>
-          <div className="slots" role="radiogroup" aria-label="Pickup time">{r.slots.map(s => { const full = s.booked >= s.capacity
-            return <label className="slot" key={s.id}><input type="radio" name="slot" value={s.id} checked={slot === s.id} disabled={full} onChange={() => setSlot(s.id)} />
-              <b>{slotLabel(s)}</b><small>{full ? 'Full' : `${s.capacity - s.booked} of ${s.capacity} open`}</small></label> })}</div>
+          <div className="slots" role="radiogroup" aria-label="Pickup time">{r.slots.map(s => { const full = s.booked >= s.capacity, not = blockers(s.start)
+            return <label className="slot" key={s.id}><input type="radio" name="slot" value={s.id} checked={picked?.id === s.id} disabled={full || not.length > 0} onChange={() => setSlot(s.id)} />
+              <b>{slotLabel(s)}</b><small>{not.length ? `Not for ${not.join(', ')}` : full ? 'Full' : `${s.capacity - s.booked} of ${s.capacity} open`}</small></label> })}</div>
+          {!fits && <div className="err" role="alert" style={{ marginTop: 12 }}>These items are picked up on different days, so they can’t share one order. Reserve them as separate orders: take one out, reserve, then come back for the other.</div>}
         </div>
         <div className="card"><h2>Note for the kitchen</h2>
           <label className="f">Optional<span className="h">Slicing, a late arrival, anything we should know.</span>
@@ -69,14 +76,14 @@ export function Bag() {
       <div className="card" style={{ position: 'sticky', top: 90 }}>
         <h2>Release {r.number}: {r.title}</h2>
         <table className="lines"><tbody>{lines.map(({ p, it, qty }) => <tr key={it.id}>
-          <td>{p.name}<div className="small muted">{money(it.priceCents)} each</div></td>
+          <td>{p.name}<div className="small muted">{money(it.priceCents)} each</div><DayNote it={it} /></td>
           <td className="r"><Qty value={qty} max={maxFor(it)} label={p.name} onChange={n => setQty(it.id, n)} /></td>
           <td className="r">{money(qty * it.priceCents)}</td></tr>)}</tbody></table>
         <div className="total"><span>Total</span><span>{money(total)}</span></div>
         {units > r.perOrderLimit && <div className="err" role="alert">One order holds up to {r.perOrderLimit} items this week. Take {units - r.perOrderLimit} out to continue.</div>}
         {err && <div className="err" role="alert">{err}</div>}
-        <button className="btn" style={{ width: '100%' }} disabled={!me || !slot || busy || units > r.perOrderLimit} onClick={reserve}>{busy ? 'Reserving…' : `Reserve for ${money(total)}`}</button>
-        {(!me || !slot) && <p className="small muted" style={{ marginTop: 8 }}>{!slot ? 'Pick a pickup time to continue.' : 'Sign in to continue.'}</p>}
+        <button className="btn" style={{ width: '100%' }} disabled={!me || !picked || busy || units > r.perOrderLimit} onClick={reserve}>{busy ? 'Reserving…' : `Reserve for ${money(total)}`}</button>
+        {(!me || !picked) && <p className="small muted" style={{ marginTop: 8 }}>{!picked ? 'Pick a pickup time to continue.' : 'Sign in to continue.'}</p>}
       </div>
     </div>
   </div>
