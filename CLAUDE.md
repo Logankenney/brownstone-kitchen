@@ -193,3 +193,11 @@ make it animated but close to life like"; also "replace the lake animation with 
   plan copy still has the old prices and the seeded loaf.
 - Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.
 - The Kitchen pages are a separate chunk that only staff download. The footer credits Mentis Veritas (mentisveritas.com).
+
+## Security (docs/SECURITY.md)
+
+Logan 2026-12-16: "extremely strong security". Kitchen powers need an authenticator code: `bk_is_staff()` is true only
+for a session with `aal = aal2` (switch `bk_security_settings.staff_mfa`, changed only in SQL, logged to
+`bk_security_log`). Only the owner changes roles; the owner role is set in SQL only; a profile's email follows the
+sign-in email. New tables: enable RLS, grant explicitly, never to `anon` unless the public truly needs it. Anything the
+site loads from a new address must be added to the Content-Security-Policy in `web/render.yaml`.

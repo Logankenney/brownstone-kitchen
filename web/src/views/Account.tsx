@@ -19,7 +19,7 @@ export function AuthForm({ start = 'in', join = false }: { start?: 'in' | 'up'; 
     </div>}
     {mode === 'up' && <label className="f">Your name<input type="text" autoComplete="name" value={name} onChange={e => setName(e.target.value)} required /></label>}
     <label className="f">Email<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-    <label className="f">Password{mode === 'up' && <span className="h">At least 8 characters.</span>}
+    <label className="f">Password{mode === 'up' && <span className="h">At least 12 characters. A few unrelated words work well.</span>}
       <input type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={pw} onChange={e => setPw(e.target.value)} required /></label>
     {mode === 'up' && <label className="f">ZIP code<span className="h">Optional. Helps us plan pickup spots near you.</span>
       <input type="text" inputMode="numeric" autoComplete="postal-code" maxLength={5} pattern="[0-9]{5}" value={zip} onChange={e => setZip(e.target.value.replace(/\D/g, ''))} /></label>}

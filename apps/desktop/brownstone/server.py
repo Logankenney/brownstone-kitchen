@@ -143,7 +143,7 @@ class App:
                 self.sync.jv.url = cfg["jarvis_url"].rstrip("/")
                 return {"ok": True}
             if path == "/api/signin":
-                who = self.sync.sb.sign_in(body.get("email", ""), body.get("password", ""))
+                who = self.sync.sb.sign_in(body.get("email", ""), body.get("password", ""), body.get("code", ""))
                 me = self.sync.sb.whoami()
                 if me.get("role") not in ("staff", "owner"):
                     self.sync.sb.sign_out()

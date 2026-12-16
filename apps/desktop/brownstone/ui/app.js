@@ -397,7 +397,7 @@ async function viewSync() {
   <div class="row"><select id="phase" aria-label="Which kitchen"><option value="apartment" ${st.phase === "apartment" ? "selected" : ""}>Phase 1: home line only</option><option value="shared" ${st.phase === "shared" ? "selected" : ""}>Phase 2 on: home line and commercial kitchen line</option></select></div>
   <p class="muted">${st.phase === "shared" ? "Commercial-kitchen products can go on a release and show on the site." : "Products marked for the commercial kitchen stay off releases and off the site. Switch when the commercial kitchen starts producing."}</p>
   <h2>Store sign-in</h2>
-  ${sy.signed_in ? `<p>Signed in. <button class="btn" id="signout">Sign out</button></p>` : `<div class="row"><input type="email" id="em" placeholder="Staff email" value="${esc(st.settings.staff_email || "")}" aria-label="Staff email"><input type="password" id="pw" placeholder="Password" aria-label="Password"><button class="btn go" id="signin">Sign in</button></div><p class="muted">The password is used once to sign in and is never saved.</p>`}
+  ${sy.signed_in ? `<p>Signed in. <button class="btn" id="signout">Sign out</button></p>` : `<div class="row"><input type="email" id="em" placeholder="Staff email" value="${esc(st.settings.staff_email || "")}" aria-label="Staff email"><input type="password" id="pw" placeholder="Password" aria-label="Password"><input type="text" id="mfa" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6-digit code" aria-label="Code from your authenticator app"><button class="btn go" id="signin">Sign in</button></div><p class="muted">The password is used once to sign in and is never saved. The code comes from the authenticator app you set up on the website's Kitchen page.</p>`}
   <h2>Settings</h2>
   <div class="grid2">
     <label class="f"><span>Store address</span><input type="url" id="s_url" value="${esc(st.settings.supabase_url || "")}" placeholder="https://….supabase.co"></label>
@@ -418,7 +418,7 @@ function bindSync() {
     const t = e.target;
     if (t.id === "syncnow") return act(() => api("/api/sync/run", {}), "Synced");
     if (t.dataset.seen) return act(() => api("/api/conflicts/seen", { seq: +t.dataset.seen }));
-    if (t.id === "signin") return act(() => api("/api/signin", { email: $("#em").value, password: $("#pw").value }), "Signed in");
+    if (t.id === "signin") return act(() => api("/api/signin", { email: $("#em").value, password: $("#pw").value, code: $("#mfa").value }), "Signed in");
     if (t.id === "signout") return act(() => api("/api/signout", {}), "Signed out");
     if (t.id === "savesettings") {
       const b = { supabase_url: $("#s_url").value, jarvis_url: $("#s_jv").value, sync_minutes: +$("#s_min").value };
