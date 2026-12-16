@@ -16,6 +16,17 @@ export const seedProducts: Product[] = [
     ['bread flour', 'water', 'extra virgin olive oil', 'flaky sea salt', 'dried rosemary'], ['wheat'], 'each', 2400, 30),
   P('olive-oil-crackers', 'Sea salt sourdough crackers', 'crackers', 'Rolled thin from the week’s starter and baked until they snap.',
     ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'sea salt'], ['wheat'], 'bag', 1100, 50),
+  // More cracker flavours (Logan 2026-12-16: "more artisan and offer additional flavors and seasonal specials"). Dry, with
+  // store-bought spices and seeds only, so they fit the home line, but they are new home products: the plan says each is
+  // checked and added to the registration before it is listed. Stand-in recipes and prices, so they are in unconfirmedSlugs.
+  P('black-pepper-crackers', 'Cracked black pepper crackers', 'crackers', 'The sea salt cracker with a heavy hand of coarsely cracked black pepper. Good with sharp cheese.',
+    ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'black pepper', 'sea salt'], ['wheat'], 'bag', 1200, 52),
+  P('seeded-crackers', 'Four seed crackers', 'crackers', 'Snapped thin and showered with sesame, poppy, flax and sunflower seeds, toasted in the oven.',
+    ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'sesame seeds', 'poppy seeds', 'flax seeds', 'sunflower seeds', 'sea salt'], ['wheat', 'sesame'], 'bag', 1200, 54),
+  P('seasonal-crackers', 'Seasonal cracker: orange, fennel and pepper', 'crackers', 'This winter’s cracker: dried orange peel, toasted fennel seed and black pepper. The flavour changes with the season.',
+    ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'dried orange peel', 'fennel seed', 'black pepper', 'sea salt'], ['wheat'], 'bag', 1300, 56),
+  P('zaatar-crackers', 'Za’atar crackers', 'crackers', 'Brushed with olive oil and a bright mix of dried thyme, tangy sumac and toasted sesame.',
+    ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'dried thyme', 'sumac', 'sesame seeds', 'sea salt'], ['wheat', 'sesame'], 'bag', 1200, 55),
   P('pasta-night-kit', 'Pasta night kit', 'pantry', 'Bronze-cut dried pasta, a dried garlic, chili and lemon blend, and a card with the method. Serves four.',
     ['durum wheat semolina', 'water', 'dried garlic', 'chili flakes', 'dried lemon peel', 'black pepper', 'sea salt'], ['wheat'], 'box', 2000, 60),
   P('dill-brining-blend', 'Dill brining spice blend', 'pantry', 'A dill and mustard seed blend with a measured brine card, for your own kitchen.',
@@ -56,13 +67,12 @@ export const seedProducts: Product[] = [
 
 // Products whose recipe, allergens and price Logan has not confirmed. The preview shows them; the database seed adds them
 // switched off, so they cannot appear on the live store until he turns each one on in the Kitchen page. Remove a slug once confirmed.
-export const unconfirmedSlugs = ['giardiniera', 'sunday-sauce', 'margherita-pizza', 'saturday-pinwheel', 'special-pinwheel', 'scallion-chili-sourdough']
+export const unconfirmedSlugs = ['black-pepper-crackers', 'seeded-crackers', 'zaatar-crackers', 'seasonal-crackers', 'giardiniera', 'sunday-sauce', 'margherita-pizza', 'saturday-pinwheel', 'special-pinwheel', 'scallion-chili-sourdough']
 
-// which part of the generated flat-lay photo shows each product (0 = left edge, 1 = right edge)
-export const photoCrop: Record<string, number> = {
-  'country-sourdough': 0.137, rye: 0.34, 'olive-oil-crackers': 0.42, 'rosemary-thyme-crackers': 0.42,
-  'egg-tagliatelle': 0.685, 'sage-ravioli': 0.685, 'garlic-dill-pickles': 0.89,
-}
+// Which part of the generated flat-lay photo shows a product (0 = left edge, 1 = right edge). Empty since 2026-12-16:
+// every product has its own render, and Logan wants no picture to show items from another category ("only show crackers",
+// "remove the bread", "i do not want to see any categorically conflict overlap"). The crop shows several products at once.
+export const photoCrop: Record<string, number> = {}
 export const unitWords: Record<Product['unit'], string> = {
   loaf: 'one 800 g loaf', bag: 'one 4 oz bag', jar: 'one pint jar', lb: 'one pound', half_lb: 'half a pound', box: 'one box', each: 'each',
 }
@@ -120,7 +130,7 @@ export function previewReleases(now = new Date()): Release[] {
   return [
     { id: 'rel-preview-2', number: 2, title: 'First Bake', weekOf: monday, story: 'Bread and crackers, Monday baguettes, plus fresh pasta, sauce, pickles and a Margherita pizza from the commercial kitchen.',
       status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
-      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('scallion-chili-sourdough', 10, 0, 2, 2), item('baguette', 16, 0, 3, 13), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('saturday-pinwheel', 12, 0, 2, 5),
+      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('scallion-chili-sourdough', 10, 0, 2, 2), item('baguette', 16, 0, 3, 13), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('black-pepper-crackers', 16, 0, 3, 15), item('seeded-crackers', 16, 0, 3, 16), item('zaatar-crackers', 16, 0, 3, 18), item('seasonal-crackers', 12, 0, 2, 17), item('saturday-pinwheel', 12, 0, 2, 5),
         item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10), item('margherita-pizza', 8, 0, 2, 11),   // day specials: Saturday only, Sunday only, Monday only
         item('special-pinwheel', 0, 0, 2, 14)],   // listed, none made yet: shows as not on the rack
       slots: slots(pickupFri, 'p2') },

@@ -110,6 +110,25 @@ nav.main a:hover{color:var(--ink)}
 .sched{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .sched li{display:grid;gap:2px;padding:14px 16px;background:var(--paper);border-radius:var(--blob);font-size:15px;color:var(--ink2)}
 .sched b{font-family:var(--display);font-variation-settings:'SOFT' 100;font-weight:520;font-size:20px;color:var(--ink);margin-bottom:4px}
+/* the bake, drawn (views/BakeLine.tsx): ovens glow, and each pot's lid lifts in a cloud of steam, one oven after another */
+.bakeline{margin:36px 0 0;padding:clamp(14px,2.5vw,26px) clamp(10px,2vw,22px) 18px;background:var(--paper);border-radius:var(--blob)}
+.bakeline svg{width:100%;height:auto;display:block;overflow:visible}
+.bakeline figcaption{font-family:var(--serif);font-size:17px;color:var(--ink2);margin-top:12px;max-width:64ch}
+.bakeline .fire{animation:flick 2.6s ease-in-out infinite alternate}.bakeline .o1 .fire{animation-delay:-.9s}.bakeline .o2 .fire{animation-delay:-1.7s}
+@keyframes flick{0%{opacity:.75}30%{opacity:1}55%{opacity:.82}80%{opacity:.97}100%{opacity:.86}}
+.bakeline .w,.bakeline .p{fill:none;stroke:var(--icing);stroke-width:5;stroke-linecap:round;opacity:0;transform-box:fill-box;transform-origin:50% 100%}
+.bakeline .w{stroke-width:4;animation:wisp 5s ease-out infinite}.bakeline .w1{animation-delay:-1.6s}.bakeline .w2{animation-delay:-3.3s}
+@keyframes wisp{0%{opacity:0;transform:translateY(8px) scaleY(.6)}25%{opacity:.55}100%{opacity:0;transform:translateY(-34px) scaleY(1.15)}}
+.bakeline .lid,.bakeline .puff,.bakeline .loaf{animation:7.5s ease-in-out infinite}
+.bakeline .lid{transform-box:fill-box;transform-origin:15% 100%;animation-name:lid}
+.bakeline .p{animation:puff 7.5s ease-out infinite}.bakeline .p1{animation-delay:.25s}.bakeline .p2{animation-delay:.5s}.bakeline .p3{animation-delay:.15s}
+.bakeline .loaf{animation-name:reveal}
+/* each oven's pot opens a little after the one before */
+.bakeline .o1 .lid,.bakeline .o1 .loaf,.bakeline .o1 .p{animation-delay:2.5s}.bakeline .o2 .lid,.bakeline .o2 .loaf,.bakeline .o2 .p{animation-delay:5s}
+@keyframes lid{0%,30%{transform:none}38%{transform:translate(2px,-30px) rotate(-6deg)}46%,70%{transform:translate(-26px,-52px) rotate(-20deg)}82%,100%{transform:none}}
+@keyframes puff{0%,32%{opacity:0;transform:translateY(10px) scale(.7)}40%{opacity:.9}70%{opacity:0;transform:translateY(-70px) scale(1.4)}100%{opacity:0}}
+@keyframes reveal{0%,34%{filter:brightness(.85)}48%,70%{filter:brightness(1.12)}84%,100%{filter:brightness(.85)}}
+@media(prefers-reduced-motion:reduce){.bakeline .lid{transform:translate(-26px,-52px) rotate(-20deg)}.bakeline .p{opacity:.6}}
 /* checkout steps */
 .crumbsteps{list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;margin:-8px 0 26px;padding:0;font-size:15px;color:var(--ink2)}
 .crumbsteps li{display:flex;align-items:center;gap:8px}

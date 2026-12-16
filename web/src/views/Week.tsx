@@ -3,6 +3,7 @@ import { lake, type Film } from '../lib/lake'
 import { street, streetFocus } from '../lib/street'
 import { allowsDay, dayName, dayOf, dayWords } from '../lib/days'
 import { Garland } from './ui'
+import { BakeLine } from './BakeLine'
 import { useApp } from '../App'
 import { keeps, keepsBySlug, unitWords } from '../content/seed'
 import { media } from '../content/media'
@@ -143,6 +144,7 @@ export function Week() {
           <li><b>We bake for you</b>Dough is mixed for the orders in hand, so every loaf already has a home when it leaves the oven.</li>
           <li><b>Come say hello</b>Stop by during your window. {c.pickup} Pay at pickup, by card or cash.</li>
         </ol>
+        <BakeLine />
         {r.slots.length > 0 && <ul className="sched" aria-label="Pickup windows">{days.map(d => <li key={d}><b>{dayName(d)}</b>
           {r.slots.filter(s => dayOf(s.start) === d).map(s => <span key={s.id}>{clock(s.start)} to {clock(s.end)}</span>)}</li>)}</ul>}
       </section>
