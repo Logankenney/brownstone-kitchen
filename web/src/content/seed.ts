@@ -80,12 +80,19 @@ export const seedProducts: Product[] = [
 export const unconfirmedSlugs = ['lemon-pepper-tagliatelle', 'saffron-pappardelle', 'squash-ravioli', 'black-pepper-crackers', 'seeded-crackers', 'zaatar-crackers', 'seasonal-crackers', 'giardiniera', 'sunday-sauce', 'margherita-pizza', 'saturday-pinwheel', 'special-pinwheel', 'scallion-chili-sourdough']
 
 // Which part of the generated flat-lay photo shows a product (0 = left edge, 1 = right edge). Empty since 2026-12-16:
-// Where each product sits across the flat-lay photo (0 = left edge, 1 = right edge). Logan 2026-12-16, on the 3D renders:
-// "these are terrible, change back to original images", so the product pictures are the flat-lay crops again.
-export const photoCrop: Record<string, number> = {
-  'country-sourdough': 0.137, rye: 0.34, 'olive-oil-crackers': 0.42, 'rosemary-thyme-crackers': 0.42,
-  'egg-tagliatelle': 0.685, 'sage-ravioli': 0.685, 'garlic-dill-pickles': 0.89,
-}
+// Where a product sits across the flat-lay photo (0 = left edge, 1 = right edge). Empty: Logan 2026-12-16 turned down the 3D
+// renders ("these are terrible") and then the crops and drawings that came back ("110% worse"), and the crops showed bread
+// beside crackers, which he had ruled out. The bake list is a menu now; a product shows a picture only when it has a real photo.
+export const photoCrop: Record<string, number> = {}
+// The bake list's sections, in menu order, each with its line.
+export const menuSections: { category: Product['category']; title: string; line: string }[] = [
+  { category: 'sourdough', title: 'Sourdough', line: 'Two days from starter to crust. Baked dark, in covered pots.' },
+  { category: 'artisan', title: 'Breads and bakes', line: 'Slow doughs, good olive oil, shaped by hand.' },
+  { category: 'crackers', title: 'Crackers', line: 'Rolled thin from the week’s starter and baked until they snap.' },
+  { category: 'pantry', title: 'Pantry', line: 'Kits and blends for your own kitchen.' },
+  { category: 'pasta', title: 'Pasta and sauce', line: 'Rolled, cut and filled by hand, in small limited runs.' },
+  { category: 'pickles', title: 'Pickles', line: 'Crisp, bright and packed by the jar.' },
+]
 export const unitWords: Record<Product['unit'], string> = {
   loaf: 'one 800 g loaf', bag: 'one 4 oz bag', jar: 'one pint jar', lb: 'one pound', half_lb: 'half a pound', box: 'one box', each: 'each',
 }

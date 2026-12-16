@@ -19,7 +19,9 @@ const SWIRL = Array.from({ length: 71 }, (_, i) => { const a = i / 20 * 2 * Math
 export function ProductPic({ p }: { p: Product }) {
   const [failed, setFailed] = useState(false)
   const own = mediaUrl(p), crop = cropFor(p)
-  if (failed || (!own && crop == null)) return <div className="pic"><Shape shape={shapeFor(p)} /></div>
+  // No real photo, no picture: the menu reads better without a stand-in (Logan 2026-12-16 turned down both the 3D renders
+  // and the flat-lay crops and drawings). A photo uploaded in the Kitchen page's Products tab shows here straight away.
+  if (failed || (!own && crop == null)) return null
   if (own) return <div className="pic"><img src={own} alt={p.name} loading="lazy" onError={() => setFailed(true)} /></div>
   const x = Math.min(1, Math.max(0, (crop! * ASPECT - BOX / 2) / (ASPECT - BOX)))
   return <div className="pic"><img src={media.table.src} alt={p.name} loading="lazy" onError={() => setFailed(true)}

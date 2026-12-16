@@ -191,10 +191,12 @@ make it animated but close to life like"; also "replace the lake animation with 
   commercial kitchen loaf, so it is hidden in Phase 1 and seeded off until he confirms the recipe), baguette $9 (Monday only, home
   line), olive oil focaccia $24, sea salt crackers $11, egg tagliatelle $16, Margherita pizza $28, pinwheels $7 and $9. The business
   plan copy still has the old prices and the seeded loaf.
-- Product pictures: Logan 2026-12-16 tried a 3D render per product (`web/scripts/product-render.py`, commit c899c68), then
-  said "these are terrible, change back to original images". So each product shows the kitchen's uploaded photo, then its
-  crop of the original flat-lay photo (`photoCrop` in `seed.ts`), then a line drawing. The renders are no longer in the site;
-  the script stays for reference. Don't bring renders back unless he asks.
+- The bake list is a menu (Logan 2026-12-16 turned down the 3D product renders, "these are terrible", then the flat-lay crops
+  and line drawings that came back, "110% worse ... make everything top tier bakery status"). Items sit under a centred
+  heading and line for each kind (`menuSections` in `seed.ts`: Sourdough, Breads and bakes, Crackers, Pantry, Pasta and sauce,
+  Pickles), with a hairline between items and the garland between sections. A product shows a picture only when it has a real
+  photo uploaded in the Kitchen page's Products tab (`ProductPic` returns nothing otherwise; `photoCrop` is empty). Don't bring
+  back renders, crops or drawings as product pictures. `web/scripts/product-render.py` stays for reference only.
 - Crackers come in a range (Logan 2026-12-16: "a multitude of cracker spice ranges of the same sourdough rolled style"):
   sea salt, cracked black pepper, four seed, za'atar, a seasonal one (winter: orange, fennel and pepper) on the home line
   with store-bought dried spices and seeds, plus rosemary and thyme on the commercial line. The four new ones have stand-in

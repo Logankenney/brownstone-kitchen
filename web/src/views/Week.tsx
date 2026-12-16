@@ -6,7 +6,7 @@ import { Garland } from './ui'
 import { BakeLine } from './BakeLine'
 import { KitchenStrip } from './Story'
 import { useApp } from '../App'
-import { keeps, keepsBySlug, unitWords } from '../content/seed'
+import { menuSections, keeps, keepsBySlug, unitWords } from '../content/seed'
 import { media } from '../content/media'
 import { clock, fmtDay, money, store } from '../lib/store'
 import type { Product, Release, ReleaseItem } from '../lib/types'
@@ -56,17 +56,17 @@ function Welcome({ r, open }: { r: Release; open: boolean }) {
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 const toBake = () => document.getElementById('bake')?.scrollIntoView({ behavior: 'smooth' })
 
-function ProductRow({ p, it, buy, divider, days }: { p: Product; it?: ReleaseItem; buy?: React.ReactNode; divider?: string; days?: number[] }) {
+function ProductRow({ p, it, buy, days }: { p: Product; it?: ReleaseItem; buy?: React.ReactNode; days?: number[] }) {
   const soon = it?.stock === 0   // on the page, not yet on the rack
   // the days it can be picked up: this release's pickup days that suit the item, or the product's own days between releases
   // Only items made for particular days say so; everything else can be picked up any day, which the day picker already shows.
   const own = (it ?? p).pickupDays, on = own?.length ? (days?.length ? days.filter(d => allowsDay(it ?? p, d)) : own) : []
   const when = on.length ? `Baked for ${dayWords(on)} pickup` : null
   const size = p.unit === 'each' ? '' : unitWords[p.unit][0].toUpperCase() + unitWords[p.unit].slice(1) + '. '
-  return <><article className={'row' + (soon ? ' coming' : '')} id={'p-' + p.slug}>
+  return <article className={'row' + (soon ? ' coming' : '')} id={'p-' + p.slug}>
     <ProductPic p={p} />
-    <div>
-      <h2>{p.name}</h2>
+    <div className="what">
+      <h3>{p.name}</h3>
       {when && <p className="when">{when}</p>}
       <p className="note">{p.description}</p>
       <div className="ingr"><div className="lbl">What goes in</div><ul>{p.ingredients.map(x => <li key={x}>{x}</li>)}</ul></div>
@@ -76,7 +76,17 @@ function ProductRow({ p, it, buy, divider, days }: { p: Product; it?: ReleaseIte
       <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && !soon && <small>Reserve up to {it.limitPerCustomer}</small>}</div>
       {buy}
     </div>
-  </article><Garland theme={divider} /></>
+  </article>
+}
+
+/** The bake list as a menu: a heading and a line for each kind of thing, its items under it, a garland between sections. */
+function Menu<T>({ rows, product, render, divider }: { rows: T[]; product: (x: T) => Product | undefined; render: (x: T, p: Product) => React.ReactNode; divider?: string }) {
+  const groups = menuSections.map(s => ({ s, rows: rows.filter(x => product(x)?.category === s.category) })).filter(g => g.rows.length)
+  return <>{groups.map((g, i) => <div className="menu" key={g.s.category}>
+    {i > 0 && <Garland theme={divider} />}
+    <header><h2>{g.s.title}</h2><p>{g.s.line}</p></header>
+    {g.rows.map(x => render(x, product(x)!))}
+  </div>)}</>
 }
 
 export function Week() {
@@ -100,7 +110,7 @@ export function Week() {
           <button className="btn ghost" onClick={toBake}>See what we bake</button></div>
       </Hero>
       <div className="wrap"><section className="items" id="bake" aria-label="What we bake">
-        {ps.map(p => <ProductRow key={p.id} p={p} divider={c.divider} />)}
+        <Menu rows={ps} product={p => p} divider={c.divider} render={p => <ProductRow key={p.id} p={p} />} />
       </section></div>
     </>
   }
@@ -124,19 +134,19 @@ export function Week() {
         {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)}>{dayName(d)}{bread(d) && <small>Sourdough</small>}{only(d).map(n => <small key={n}>{n}</small>)}</button>)}
       </div>}
       <section className="items" id={days.length > 1 ? undefined : 'bake'} aria-label="In this release">
-        {shown.map(it => { const p = ps.find(x => x.id === it.productId); if (!p) return null
+        <Menu rows={shown} product={it => ps.find(x => x.id === it.productId)} divider={c.divider} render={(it, p) => {
           const left = it.stock - it.sold, q = bag[it.id] ?? 0
           // nothing made for it yet: listed so people know it is coming, with no rack and nothing to add to the bag
-          if (!it.stock) return <ProductRow key={it.id} p={p} it={it} days={days} divider={c.divider} buy={<div className="soon"><b>Not on the rack yet</b>
+          if (!it.stock) return <ProductRow key={it.id} p={p} it={it} days={days} buy={<div className="soon"><b>Not on the rack yet</b>
             <span>{me?.emailOptIn ? 'You’re on the list, so you’ll hear the day it comes out of the oven.' : <><a href="#join">Join the list</a> to hear the day it comes out of the oven.</>}</span></div>} />
-          return <ProductRow key={it.id} p={p} it={it} days={days} divider={c.divider} buy={<>
+          return <ProductRow key={it.id} p={p} it={it} days={days} buy={<>
             <Ticks stock={it.stock} sold={it.sold} p={p} open={open} />
             {open && left > 0 && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <Qty value={q} max={Math.min(it.limitPerCustomer, left)} label={p.name} onChange={n => setQty(it.id, n)} />
               {q > 0 && <button className="btn ghost" onClick={openBag}>View bag</button>}
             </div>}
             {open && left === 0 && <a className="small" href="#join" onClick={() => track('week', { kind: 'sold_out_tap' })}>Hear first when the next bake opens</a>}
-          </>} /> })}
+          </>} /> }} />
       </section>
       <section className="band" aria-labelledby="how">
         <h2 id="how">How pickup works</h2>
