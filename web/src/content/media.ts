@@ -11,6 +11,7 @@ const remote = {
 }
 export { remote as remoteMedia }
 
+
 export const media = {
   table: { src: pick('table.png', 'table.jpg') ?? remote.table, alt: 'A round country sourdough, a long seeded loaf and a stack of seeded crackers on grey stone' },
   crumb: { src: pick('crumb.png', 'crumb.jpg') ?? remote.crumb, alt: 'Floured hands tearing open a sourdough loaf by a window' },

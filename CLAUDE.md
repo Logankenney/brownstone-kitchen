@@ -200,5 +200,21 @@ make it animated but close to life like"; also "replace the lake animation with 
   commercial kitchen loaf, so it is hidden in Phase 1 and seeded off until he confirms the recipe), baguette $9 (Monday only, home
   line), olive oil focaccia $24, sea salt crackers $11, egg tagliatelle $16, Margherita pizza $28, pinwheels $7 and $9. The business
   plan copy still has the old prices and the seeded loaf.
+- The bake list is a menu (Logan 2026-12-16 turned down the 3D product renders, "these are terrible", then the flat-lay crops
+  and line drawings that came back, "110% worse ... make everything top tier bakery status"). Items sit under a centred
+  heading and line for each kind (`menuSections` in `seed.ts`: Sourdough, Breads and bakes, Crackers, Pantry, Pasta and sauce,
+  Pickles), with a hairline between items and the garland between sections. A product shows a picture only when it has a real
+  photo uploaded in the Kitchen page's Products tab (`ProductPic` returns nothing otherwise; `photoCrop` is empty). Don't bring
+  back renders, crops or drawings as product pictures. `web/scripts/product-render.py` stays for reference only.
+- Crackers come in a range (Logan 2026-12-16: "a multitude of cracker spice ranges of the same sourdough rolled style"):
+  sea salt, cracked black pepper, four seed, za'atar, a seasonal one (winter: orange, fennel and pepper) on the home line
+  with store-bought dried spices and seeds, plus rosemary and thyme on the commercial line. The four new ones have stand-in
+  recipes and prices and sit in `unconfirmedSlugs`; the plan wants each new home product added to the registration first.
+- Pasta specials (Logan 2026-12-16: "offer pasta on limited release and specialty items"): lemon and black pepper tagliatelle,
+  saffron pappardelle and winter squash and sage ravioli join the egg tagliatelle and sage ravioli on the commercial line, as
+  small limited batches (low stock, one or two each). Fresh pasta needs the commercial kitchen (New York's home processor list
+  has no pasta, and nothing kept cold is allowed), so they are hidden in Phase 1. Stand-in recipes and prices, in `unconfirmedSlugs`.
+- "How pickup works" has an animated bake strip (`web/src/views/BakeLine.tsx`): three brick ovens, steam, and covered pots
+  whose lids lift one after another to show the loaf (Logan 2026-12-16: "more ovens and steam and lid reveals").
 - Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.
 - The Kitchen pages are a separate chunk that only staff download. The footer credits Mentis Veritas (mentisveritas.com).
