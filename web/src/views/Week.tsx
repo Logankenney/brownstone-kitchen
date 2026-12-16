@@ -31,19 +31,22 @@ function until(iso: string) {
 }
 const toBake = () => document.getElementById('bake')?.scrollIntoView({ behavior: 'smooth' })
 
-function ProductRow({ p, it, buy, divider }: { p: Product; it?: ReleaseItem; buy?: React.ReactNode; divider?: string }) {
+function ProductRow({ p, it, buy, divider, days }: { p: Product; it?: ReleaseItem; buy?: React.ReactNode; divider?: string; days?: number[] }) {
   const soon = it?.stock === 0   // on the page, not yet on the rack
+  // the days it can be picked up: this release's pickup days that suit the item, or the product's own days between releases
+  const own = (it ?? p).pickupDays, on = days?.length ? days.filter(d => allowsDay(it ?? p, d)) : own ?? []
+  const when = on.length ? `Pick up ${dayWords(on)}${own?.length && on.length === 1 ? ' only' : ''}` : null
   return <><article className={'row' + (soon ? ' coming' : '')} id={'p-' + p.slug}>
     <ProductPic p={p} />
     <div>
       <h2>{p.name}</h2>
+      {when && <p className="when">{when}</p>}
       <p className="note">{p.description}</p>
       <div className="ingr"><div className="lbl">{p.ingredients.length} ingredients, and that’s all</div><ul>{p.ingredients.map(x => <li key={x}>{x}</li>)}</ul></div>
       <p className="small muted">{unitWords[p.unit]}. {keepsBySlug[p.slug] ?? keeps[p.category]}{p.allergens.length ? ` Contains ${p.allergens.join(', ')}.` : ''}</p>
     </div>
     <div className="buy">
       <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && !soon && <small>up to {it.limitPerCustomer} per person</small>}</div>
-      {(it ?? p).pickupDays?.length ? <span className="chip">{dayWords((it ?? p).pickupDays!)} pickup only</span> : null}
       {buy}
     </div>
   </article><Garland theme={divider} /></>
@@ -79,6 +82,8 @@ export function Week() {
   const days = [...new Set(r.slots.map(s => dayOf(s.start)))]
   const shown = r.items.filter(it => day == null || allowsDay(it, day))
   const mine = r.items.filter(it => bag[it.id]), count = mine.reduce((n, it) => n + bag[it.id], 0), total = mine.reduce((n, it) => n + bag[it.id] * it.priceCents, 0)
+  // the day's sourdough: any sourdough loaf that can be picked up that day
+  const bread = (d: number) => r.items.some(it => it.stock > 0 && allowsDay(it, d) && ps.find(p => p.id === it.productId)?.category === 'sourdough')
   const only = (d: number) => r.items.filter(it => it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)?.name).filter(Boolean)
   return <>
     <Hero>
@@ -94,15 +99,15 @@ export function Week() {
     <div className="wrap">
       {days.length > 1 && <div className="days" id="bake" role="group" aria-label="Show what you can pick up on">
         <span>Picking up on</span>
-        {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)}>{dayName(d)}{only(d).length > 0 && <small>{only(d).length > 1 ? plural(only(d).length, 'special') : only(d)[0]}</small>}</button>)}
+        {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)}>{dayName(d)}{bread(d) && <small className="loaf">Sourdough</small>}{only(d).length > 0 && <small>{only(d).length > 1 ? plural(only(d).length, 'special') : only(d)[0]}</small>}</button>)}
       </div>}
       <section className="items" id={days.length > 1 ? undefined : 'bake'} aria-label="In this release">
         {shown.map(it => { const p = ps.find(x => x.id === it.productId); if (!p) return null
           const left = it.stock - it.sold, q = bag[it.id] ?? 0
           // nothing made for it yet: listed so people know it is coming, with no rack and nothing to add to the bag
-          if (!it.stock) return <ProductRow key={it.id} p={p} it={it} divider={c.divider} buy={<div className="soon"><b>Not on the rack yet</b>
+          if (!it.stock) return <ProductRow key={it.id} p={p} it={it} days={days} divider={c.divider} buy={<div className="soon"><b>Not on the rack yet</b>
             <span>{me?.emailOptIn ? 'You’re on the list, so you’ll hear the day it comes out of the oven.' : <><a href="#join">Join the list</a> and we’ll tell you the day it comes out of the oven.</>}</span></div>} />
-          return <ProductRow key={it.id} p={p} it={it} divider={c.divider} buy={<>
+          return <ProductRow key={it.id} p={p} it={it} days={days} divider={c.divider} buy={<>
             <Ticks stock={it.stock} sold={it.sold} p={p} open={open} />
             {open && left > 0 && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <Qty value={q} max={Math.min(it.limitPerCustomer, left)} label={p.name} onChange={n => setQty(it.id, n)} />

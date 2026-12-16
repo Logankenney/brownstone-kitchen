@@ -149,6 +149,8 @@ Logan 2026-12-15: the home page opens on "the most homey and country baking scen
   `web/src/assets/front.jpg` (or .png, .webp; `media.front`) and it replaces the film. None yet: Artlist had no credits.
 - Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer) and the Any day button
   (tap the chosen pickup day again to see every day).
+- Each item shows its pickup days under its name ("Pick up Friday, Saturday, Sunday or Monday", "Pick up Sunday only"), and
+  each day button says "Sourdough" above that day's special when a sourdough loaf can be picked up that day (Logan 2026-12-15).
 - A filmed clip saved as `web/src/assets/lake.mp4` plays over the painted scene (`media.lakeVideo`). None exists yet:
   the Artlist account had no credits or free generations left on 2026-12-15.
 - Under the film each item shows a rack (`Ticks` in `web/src/views/ui.tsx`): one little loaf, jar or bag for each one left on a
