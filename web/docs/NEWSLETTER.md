@@ -15,7 +15,9 @@ the site, and a Claude Duet thread can pick up the weekly writing later from the
   members get it (one renderer, `web/supabase/functions/_shared/newsletter.ts`, used by the page and the function).
 - **Letter format:** a blank line starts a paragraph, `## ` a heading, `- ` a list line, and a link on its own line a
   button. Never the pickup street address.
-- **Sending:** "Send a test to me" goes only to the signed-in staff address. "Send to N members" needs a second press. The
+- **Sending:** "Send a test to me" goes only to the signed-in staff address (any kitchen account). "Send to N members" needs a
+  second press and the owner account; the function asks the database with the caller's own sign-in (`bk_is_staff`,
+  `bk_is_owner`), never the service key, so the security rules on sign-in (authenticator code) hold here too. The
   function claims the draft first, so a double press or a second tab can't send twice, sends through Resend's batch API
   100 at a time, and tags each email `campaign` = the issue's tag so `analytics` counts delivered, opened and clicked.
 - **Campaign tags** (analytics/METRICS.md): `justproofed-YYYY-wNN` for a weekly release issue (the default when started
