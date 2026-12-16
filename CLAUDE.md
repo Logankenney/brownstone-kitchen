@@ -145,13 +145,16 @@ make it animated but close to life like"; also "replace the lake animation with 
 
 - `web/src/assets/street.webp` (and `street-1280.webp` for phones) is a Blender Cycles render of a snowy Upper West Side
   brownstone block at dusk, made by `web/scripts/street-render.py` (open source `bpy`; every object is built in that file,
-  nothing from another site). The bakery is the one with the big lit "Brownstone Kitchen" sign (Fraunces, ringed with
-  bulbs) above the parlor windows, a green awning, a shop window of boules, batards, focaccia, pinwheels, baguettes and
-  cracker bags, a blade sign, wreaths, string lights and two little lit trees. Its upper windows are dressed for
-  Christmas: a candle on every sill, swags of greens with coloured lights, a lit tree in one window. Logan 2026-12-16 asked
-  for that, for the sign moved up from the awning "bigger and more lit up", and for fewer lit windows on the neighbours.
+  nothing from another site). The bakery is the one with the green awning across the front above the parlor windows,
+  its name glowing in Fraunces on the valance. Through the parlor windows you see the bakery inside: shelves of bread on an
+  old brick wall, a marble counter with loaves on stands, pendant lights. The basement shop window shows boules, batards,
+  focaccia, pinwheels, baguettes and cracker bags, with two little lit trees and a blade sign. Its upper windows are dressed
+  for Christmas: a wreath, a candle on every sill, swags of greens with coloured lights, a lit tree in one window.
+  Logan's calls on 2026-12-16: the sign moved up from the basement awning, then became an awning with no bulbs; the basement
+  awning and the sidewalk chalkboard are gone; fewer lit windows on the neighbours, and four he marked are dark (`DARK` in
+  the script).
 - `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly"), lamp and sconce glow,
-  twinkling string lights, the sign's chasing bulbs, flickering candles, twinkling coloured lights, the shop window's glow, chimney steam and, every 16 to 34 seconds, a car's headlights coming up the street. The
+  twinkling string lights, the glowing name and pendant lamps, flickering candles, twinkling coloured lights, the shop window's glow, chimney steam and, every 16 to 34 seconds, a car's headlights coming up the street. The
   points come from the same scene (`web/src/content/street-points.json`, written by the script's `points` mode); re-run it
   whenever the camera or the bakery changes. CSS pushes in slowly toward the bakery. Reduced motion gets the still only.
   The image's `object-position` in `styles.css` must match `streetFocus` in `street.ts` (phones crop to the bakery).

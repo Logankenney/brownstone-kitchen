@@ -114,6 +114,10 @@ FLAME = glow('flame', (1, .62, .25), 30)
 PLATE = plain('plate', (.8, .78, .72), .25)
 KRAFT = plain('kraft', (.42, .28, .15), .8)
 FIR = plain('fir', (.01, .06, .02), .75)
+RIBBON = plain('ribbon', (.45, .01, .01), .35)
+PLASTER = stone('bakerywall', (.2, .07, .04), (.3, .12, .06), .85, 30, .5, 0)   # old brick inside
+TILE = stone('tile', (.7, .66, .58), (.8, .76, .68), .3, 40, .3, 0)
+PENDANT = glow('pendant', (1, .62, .3), 6)
 
 def sign_font():
     # the site's heading face, Fraunces (OFL), made into a TTF for Blender; Blender's own font if that can't be done
@@ -163,7 +167,7 @@ def wall_with_holes(m, x0, x1, z0, z1, holes, y0=0., y1=.45):
             if solid: run = (run[0], xb) if run else (xa, xb)
             if (not solid or xi == len(xs) - 2) and run: add_box(m, run[0], run[1], y0, y1, za, zb); run = None
 
-points = {'lamps': [], 'bulbs': [], 'windows': [], 'shop': None, 'chimney': None, 'sconces': [], 'steam': [], 'marquee': [], 'candles': [], 'xmas': []}
+points = {'lamps': [], 'bulbs': [], 'windows': [], 'shop': None, 'chimney': None, 'sconces': [], 'steam': [], 'marquee': [], 'candles': [], 'xmas': [], 'sign': None, 'pendants': []}
 lights = []
 def point_light(loc, color, power, radius=.08, name='l'):
     d = bpy.data.lights.new(name, 'POINT'); d.energy = power; d.color = color; d.shadow_soft_size = radius
@@ -179,11 +183,11 @@ def room_obj(m, x0, x1, z0, z1):
     ob = bpy.data.objects.new('room', me); me.materials.append(m); S.collection.objects.link(ob)
     ob.visible_shadow = False
 
-def window(cx, z0, z1, w, lit, hood, sill=True, trim=TRIM, muntin=True, wreath=False):
+def window(cx, z0, z1, w, lit, hood, sill=True, trim=TRIM, muntin=True, wreath=False, interior=False):
     x0, x1 = cx - w / 2, cx + w / 2
     # the room behind, then the glass and the sash
-    room_obj(lit, x0 - 1.2, x1 + 1.2, z0 - .6, z1 + .5)
-    if lit is not DARKROOM and muntin:
+    if not interior: room_obj(lit, x0 - 1.2, x1 + 1.2, z0 - .6, z1 + .5)
+    if lit is not DARKROOM and muntin and not interior:
         cw = (x1 - x0) * R.uniform(.16, .26)
         add_box(CURT, x0 + .04, x0 + .04 + cw, .55, .58, z0, z1 - .05); add_box(CURT, x1 - .04 - cw, x1 - .04, .55, .58, z0, z1 - .05)
         if R.random() < .5: add_box(CURT, x0, x1, .55, .58, z1 - .3, z1 - .05)
@@ -212,6 +216,13 @@ def christmas_window(bx, z0, z1, tree, r):
     for side in (-1, 1):   # the swag's ends hang down a little
         for k in range(3):
             bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=.06, location=(bx + side * .56, -.2, z1 + .05 - k * .11)); bpy.context.object.data.materials.append(LEAF)
+    if not tree:
+        zc = z0 + (z1 - z0) * .6
+        bpy.ops.mesh.primitive_torus_add(major_radius=.2, minor_radius=.055, location=(bx, .18, zc), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(FIR)
+        for k in range(7):
+            a = k / 7 * math.tau + .3; bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=.026, location=(bx + .2 * math.cos(a), .12, zc + .2 * math.sin(a))); bpy.context.object.data.materials.append(BERRY)
+        for sd in (-1, 1):   # a red bow at the bottom
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=.05, location=(bx + sd * .05, .11, zc - .2)); o = bpy.context.object; o.scale = (1.3, .5, .8); o.data.materials.append(RIBBON)
     if tree:
         h = 1.55; bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=.42, depth=h, location=(bx, .95, z0 - .15 + h / 2)); bpy.context.object.data.materials.append(FIR)
         for i in range(36):
@@ -219,6 +230,8 @@ def christmas_window(bx, z0, z1, tree, r):
             bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=.022, location=(bx + rr * math.cos(a), .95 + rr * math.sin(a), z0 - .1 + t * h * .95))
             bpy.context.object.data.materials.append(XMAS[i % 4])
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=.04, location=(bx, .95, z0 - .1 + h)); bpy.context.object.data.materials.append(GOLD)
+
+DARK = {(-4.88, 2), (-1.22, 1), (7.32, 2), (9.15, 2)}   # windows Logan asked to have dark (x of the bay, floor)
 
 def rowhouse(x0, w, kind, flip, floors=4, bakery=False, seed=0, dim=False):
     r = random.Random(seed)
@@ -228,8 +241,9 @@ def rowhouse(x0, w, kind, flip, floors=4, bakery=False, seed=0, dim=False):
     bays = [x0 + w * f for f in (.2, .5, .8)]
     door_bay = bays[0] if not flip else bays[2]
     holes, wins = [], []
-    def lit_pick(level):
+    def lit_pick(level, bx=None):
         if bakery: return ROOM_WARM
+        if bx is not None and (round(bx, 2), level) in DARK: r.random(); return DARKROOM
         v = r.random()
         v = v * (1.8 if dim else 1)
         return ROOM_WARM if v < .13 else ROOM_SOFT if v < .21 else ROOM_TV if v < .24 else DARKROOM
@@ -280,14 +294,6 @@ def rowhouse(x0, w, kind, flip, floors=4, bakery=False, seed=0, dim=False):
         lights.append(area_light(((sx0 + sx1) / 2, .9, 1.7), (sx1 - sx0, .8), (1, .6, .3), 420, (0, 0, 0), 'shoplight'))
         lights.append(area_light(((sx0 + sx1) / 2, .3, 1.68), (sx1 - sx0 - .2, .2), (1, .66, .38), 160, (0, 0, 0), 'displaylight'))
         lights.append(area_light(((sx0 + sx1) / 2, -.7, 1.6), (sx1 - sx0, .4), (1, .62, .32), 320, (0, 0, 0), 'shopspill'))
-        # awning over the shop window, with a scalloped valance and the name
-        ax0, ax1 = sx0 - .25, sx1 + .25
-        v = [(ax0, .02, 2.3), (ax1, .02, 2.3), (ax1, -1.35, 1.78), (ax0, -1.35, 1.78)]
-        add_mesh(AWN, v + [(x, y, z + .04) for x, y, z in v], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)])
-        add_box(AWN, ax0, ax1, -1.39, -1.35, 1.46, 1.82)
-        for i in range(int((ax1 - ax0) / .3)):
-            sx = ax0 + .15 + i * .3; bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.15, depth=.04, location=(sx, -1.37, 1.46), rotation=(math.pi / 2, 0, 0))
-            bpy.context.object.data.materials.append(AWN)
         bx_ = sx1 + .25   # blade sign on an iron arm, a loaf painted on it
         add_box(IRON, bx_ - .02, bx_ + .02, -1.25, 0, 2.62, 2.66); add_box(IRON, bx_ - .02, bx_ + .02, -.05, 0, 2.2, 2.7)
         add_box(AWN, bx_ - .03, bx_ + .03, -1.2, -.25, 1.95, 2.55); add_box(GOLD, bx_ - .035, bx_ + .035, -1.22, -.23, 1.93, 1.96); add_box(GOLD, bx_ - .035, bx_ + .035, -1.22, -.23, 2.54, 2.57)
@@ -296,7 +302,7 @@ def rowhouse(x0, w, kind, flip, floors=4, bakery=False, seed=0, dim=False):
     # parlor floor: tall windows and the door
     for bx in bays:
         if abs(bx - door_bay) < .01: continue
-        holes.append(window(bx, 2.45, 5.0, 1.05, lit_pick(1), 'cornice', trim=trimm))
+        holes.append(window(bx, 2.45, 5.0, 1.05, lit_pick(1, bx), 'cornice', trim=trimm, interior=bakery))
         wins.append(((bx - .52, bx + .52, 2.45, 5.0), 1))
         if bakery:   # window box of greens with tiny lights and a wreath in each parlor window
             add_box(WOOD, bx - .65, bx + .65, -.42, -.05, 2.2, 2.42)
@@ -323,31 +329,64 @@ def rowhouse(x0, w, kind, flip, floors=4, bakery=False, seed=0, dim=False):
         for sx in (dx0 - .55, dx1 + .55):   # lanterns either side of the door
             add_box(IRON, sx - .1, sx + .1, -.26, -.06, 3.0, 3.42); add_box(LAMPGLASS, sx - .07, sx + .07, -.23, -.09, 3.05, 3.36)
             lights.append(point_light((sx, -.35, 3.2), (1, .66, .34), 35, .06, 'sconce')); points['sconces'].append((sx, -.16, 3.22))
-        gx0, gx1, gz0, gz1 = x0 + .25, x0 + w - .25, 5.5, 6.28
-        add_box(AWN, gx0, gx1, -.2, .02, gz0, gz1)
-        add_box(GOLD, gx0 - .05, gx1 + .05, -.24, .02, gz0 - .06, gz0); add_box(GOLD, gx0 - .05, gx1 + .05, -.24, .02, gz1, gz1 + .06)
-        add_box(GOLD, gx0 - .05, gx0, -.24, .02, gz0, gz1); add_box(GOLD, gx1, gx1 + .05, -.24, .02, gz0, gz1)
-        bpy.ops.object.text_add(location=(x0 + w / 2, -.205, gz0 + .2), rotation=(math.pi / 2, 0, 0)); t = bpy.context.object
-        t.data.body = 'Brownstone Kitchen'; t.data.align_x = 'CENTER'; t.data.size = .5; t.data.extrude = .012
+        # a green awning across the front above the parlor windows, the name glowing on its valance
+        gx0, gx1 = x0 + .2, x0 + w - .2
+        v = [(gx0, .02, 6.4), (gx1, .02, 6.4), (gx1, -.95, 5.88), (gx0, -.95, 5.88)]
+        add_mesh(AWN, v + [(x, y, z + .04) for x, y, z in v], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)])
+        for xs in (gx0, gx1 - .04):   # side cheeks
+            add_prism_yz(AWN, [(.02, 6.4), (-.95, 5.88), (-.95, 5.2), (.02, 6.3)], xs, xs + .04)
+        add_box(AWN, gx0, gx1, -.99, -.95, 5.2, 5.92)
+        for i in range(int((gx1 - gx0) / .3)):
+            sx = gx0 + .15 + i * .3; bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.15, depth=.04, location=(sx, -.97, 5.2), rotation=(math.pi / 2, 0, 0))
+            bpy.context.object.data.materials.append(AWN)
+        add_box(GOLD, gx0, gx1, -1.0, -.95, 5.86, 5.9)
+        bpy.ops.object.text_add(location=(x0 + w / 2, -1.0, 5.36), rotation=(math.pi / 2, 0, 0)); t = bpy.context.object
+        t.data.body = 'Brownstone Kitchen'; t.data.align_x = 'CENTER'; t.data.size = .46; t.data.extrude = .01
         fnt = sign_font()
         if fnt: t.data.font = fnt
         t.data.materials.append(SIGNGOLD)
-        n = int((gx1 - gx0) / .22)
-        for k in range(n + 1):
-            for zz in (gz1 + .03, gz0 - .03):
-                p = (gx0 + k * (gx1 - gx0) / n, -.27, zz); bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=.03, location=p)
-                bpy.context.object.data.materials.append(BULB); points['marquee'].append(p)
-        for zz in (gz0 + .26, gz0 + .52):
-            for gx in (gx0, gx1):
-                p = (gx, -.27, zz); bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=.03, location=p); bpy.context.object.data.materials.append(BULB); points['marquee'].append(p)
-        lights.append(area_light((x0 + w / 2, -1.1, gz0 - .3), (w - .6, .3), (1, .7, .4), 160, (math.radians(-60), 0, 0), 'signwash'))
+        points['sign'] = ((gx0 + .4, -1.0, 5.3), (gx1 - .4, -1.0, 5.85))
+        lights.append(area_light((x0 + w / 2, -2.6, 4.7), (w - .8, .3), (1, .7, .42), 110, (math.radians(105), 0, 0), 'signwash'))
+        # the bakery seen through the parlor windows: shelves of bread on the back wall, a counter, pendant lights
+        y0, y1, f0, f1 = .45, 4.6, 1.95, 5.45
+        add_box(WOOD, x0, x0 + w, y0, y1, f0 - .05, f0); add_box(WOOD, x0, x0 + w, y0, y1, f1, f1 + .05)
+        for by in (1.1, 2.2, 3.3): add_box(WOOD, x0, x0 + w, by, by + .18, f1 - .22, f1)   # ceiling beams
+        add_box(PLASTER, x0, x0 + .08, y0, y1, f0, f1); add_box(PLASTER, x0 + w - .08, x0 + w, y0, y1, f0, f1); add_box(PLASTER, x0, x0 + w, y1 - .05, y1, f0, f1)
+        add_box(TILE, x0 + .08, x0 + w - .08, y1 - .07, y1 - .05, f0 + .9, f0 + 2.6)
+        for k, zz in enumerate((f0 + 1.05, f0 + 1.6, f0 + 2.15)):
+            add_box(WOOD, x0 + .5, x0 + w - .5, y1 - .4, y1 - .07, zz - .04, zz)
+            n = int((w - 1.2) / .3)
+            for i in range(n):
+                lx = x0 + .75 + i * (w - 1.5) / max(1, n - 1)
+                if (i + k) % 5 == 4:
+                    add_box(WOOD, lx - .13, lx + .13, y1 - .32, y1 - .12, zz, zz + .14)
+                    for j in range(4):
+                        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=.03, depth=.5, location=(lx - .08 + j * .05, y1 - .22, zz + .3)); o = bpy.context.object; o.rotation_euler = (r.uniform(-.2, .2), r.uniform(-.25, .25), 0); o.data.materials.append(GOLDCRUST)
+                else:
+                    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=.13, location=(lx, y1 - .24, zz + .07))
+                    o = bpy.context.object; o.scale = (1.15, .9, .58) if k else (1.4, .75, .5); o.data.materials.append((FLOURED, CRUST, GOLDCRUST)[(i + k) % 3]); bpy.ops.object.shade_smooth()
+        add_box(CHALK, x0 + 1.2, x0 + w - 1.2, y1 - .1, y1 - .07, f0 + 2.65, f0 + 3.3)
+        bpy.ops.object.text_add(location=(x0 + w / 2, y1 - .11, f0 + 2.88), rotation=(math.pi / 2, 0, 0)); t = bpy.context.object; t.data.body = 'Fresh from the oven'; t.data.align_x = 'CENTER'; t.data.size = .2; t.data.materials.append(CREAM)
+        if fnt: t.data.font = fnt
+        cx0, cx1 = x0 + 1.9, x0 + w - .45   # the counter, a marble top, loaves on stands
+        add_box(WOOD, cx0, cx1, 2.45, 3.05, f0, f0 + .95); add_box(PLATE, cx0 - .04, cx1 + .04, 2.41, 3.09, f0 + .95, f0 + 1.0)
+        for i, lx in enumerate([cx0 + .35, (cx0 + cx1) / 2, cx1 - .4]):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=.2, depth=.02, location=(lx, 2.7, f0 + 1.2)); bpy.context.object.data.materials.append(PLATE)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=.03, depth=.2, location=(lx, 2.7, f0 + 1.1)); bpy.context.object.data.materials.append(PLATE)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=.15, location=(lx, 2.7, f0 + 1.28)); o = bpy.context.object; o.scale = (1, 1, .6); o.data.materials.append(FLOURED if i != 1 else GOLDCRUST); bpy.ops.object.shade_smooth()
+        for i, lx in enumerate((x0 + 2.4, x0 + w / 2 + .4, x0 + w - 1.0)):   # pendant lights
+            add_box(IRON, lx - .006, lx + .006, 2.75, 2.76, f0 + 2.55, f1)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=.15, location=(lx, 2.75, f0 + 2.45)); bpy.context.object.data.materials.append(PENDANT)
+            points['pendants'].append((lx, 2.75, f0 + 2.45))
+        lights.append(area_light((x0 + w / 2, 2.4, f1 - .05), (w - .4, 3.2), (1, .62, .32), 200, (0, 0, 0), 'bakeryroom'))
+        lights.append(point_light((x0 + w / 2, 1.2, f0 + 2.2), (1, .6, .3), 30, .4, 'bakeryfill'))
     # upper floors
     for li, (fz0, fz1) in enumerate(FL[2:floors], start=2):
         h = fz1 - fz0
         for bx in bays:
             z0, z1 = fz0 + (.95 if bakery and li == 2 else .55), fz1 - .45
             tree = bakery and li == 2 and bx == bays[1]
-            holes.append(window(bx, z0, z1, .95, lit_pick(li), 'lintel' if li > 2 else 'cornice', trim=trimm, muntin=not tree))
+            holes.append(window(bx, z0, z1, .95, lit_pick(li, bx), 'lintel' if li > 2 else 'cornice', trim=trimm, muntin=not tree))
             wins.append(((bx - .47, bx + .47, z0, z1), li))
             if bakery: christmas_window(bx, z0, z1, tree, r)
     # the wall itself, the belt course and the rusticated base
@@ -358,7 +397,9 @@ def rowhouse(x0, w, kind, flip, floors=4, bakery=False, seed=0, dim=False):
     add_box(CORN, x0, x0 + w, -.75, .05, top + .35, top + 1.0); add_box(CORN, x0 - .02, x0 + w + .02, -.85, .05, top + .92, top + 1.06)
     for i in range(5): bx = x0 + .2 + i * (w - .4) / 4; add_box(CORN, bx - .1, bx + .1, -.7, .02, top - .1, top + .35)
     for i in range(int(w / .2)): add_box(CORN, x0 + .05 + i * .2, x0 + .15 + i * .2, -.78, -.7, top + .3, top + .42)
-    add_box(ROOF, x0, x0 + w, 0, 16, top + .9, top + 1.0); add_box(wallm, x0, x0 + w, 1.5, 16, -1, top + .9)
+    add_box(ROOF, x0, x0 + w, 0, 16, top + .9, top + 1.0)
+    if bakery: add_box(wallm, x0, x0 + w, 1.5, 16, -1, 1.9); add_box(wallm, x0, x0 + w, 4.6, 16, 1.9, 5.5); add_box(wallm, x0, x0 + w, 1.5, 16, 5.5, top + .9)
+    else: add_box(wallm, x0, x0 + w, 1.5, 16, -1, top + .9)
     cx = x0 + (w * .78 if flip else w * .22)
     add_box(BRICK, cx - .35, cx + .35, 2.0, 2.8, top + 1.0, top + 2.4); add_box(CORN, cx - .42, cx + .42, 1.93, 2.87, top + 2.4, top + 2.5)
     if bakery: points['chimney'] = (cx, 2.4, top + 2.55)
@@ -469,11 +510,7 @@ def lamp(px, py):
     lights.append(point_light((px, py + 1.05, 4.62), (1, .62, .3), 500, .12, 'lamp')); points['lamps'].append((px, py + 1.05, 4.67))
 for lx in (-46, -22.8, 2.5, 15.2): lamp(lx, -7.65)
 
-# the bakery's sidewalk: a chalkboard sign and two little lit trees in planters
-add_prism_yz(WOOD, [(-2.4, 0), (-2.65, .95), (-2.75, .95), (-3.0, 0)], 3.4, 4.05)
-
-add_prism_yz(CHALK, [(-2.42, .25), (-2.62, .88), (-2.63, .88), (-2.43, .25)], 3.46, 3.99)
-bpy.ops.object.text_add(location=(3.725, -2.54, .62), rotation=(math.radians(73), 0, 0)); t = bpy.context.object; t.data.body = 'Fresh\nsourdough'; t.data.align_x = 'CENTER'; t.data.size = .1; t.data.materials.append(CREAM)
+# the bakery's sidewalk: two little lit trees in planters
 for px, py, h in ((2.55, -.75, 1.45), (5.55, -.75, 1.25)):   # little evergreens in planters, wound with lights
     add_box(WOOD, px - .32, px + .32, py - .32, py + .32, 0, .5)
     bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.42 * h / 1.5, depth=h, location=(px, py, .5 + h / 2)); o = bpy.context.object; o.data.materials.append(LEAF)
@@ -526,10 +563,11 @@ bpy.context.view_layer.update()
 def at(p):
     v = world_to_camera_view(S, cam, Vector(p)); return [round(v.x, 4), round(1 - v.y, 4)]
 out = {'size': [W, H], 'lamps': [at(p) for p in points['lamps']], 'bulbs': [at(p) for p in points['bulbs']],
-       'marquee': [at(p) for p in points['marquee']], 'candles': [at(p) for p in points['candles']], 'xmas': [at(p[:3]) + [p[3]] for p in points['xmas']], 'sconces': [at(p) for p in points['sconces']],
+       'sign': [at(p) for p in points['sign']], 'pendants': [at(p) for p in points['pendants']], 'candles': [at(p) for p in points['candles']], 'xmas': [at(p[:3]) + [p[3]] for p in points['xmas']], 'sconces': [at(p) for p in points['sconces']],
        'chimney': at(points['chimney']), 'shop': [at((points['shop'][0], 0, points['shop'][3])), at((points['shop'][1], 0, points['shop'][2]))],
        'bakeryWindows': [at((p[0], p[1], p[2])) for p in points['windows'] if p[4]],
        'litWindows': [at((p[0], p[1], p[2])) for p in points['windows'] if not p[4]],
+       'winWorld': [[round(p[0], 2), round(p[2], 2), p[3]] for p in points['windows'] if not p[4]],
        # a car coming up the street from the avenue, every 5 m: its two headlights and their reflection on the wet road
        'lane': [[at((x_, -10.5, .65)), at((x_, -12.1, .65))] for x_ in range(-60, 21, 5)],
        'laneWet': [at((x_, -11.3, -.15)) for x_ in range(-60, 21, 5)],

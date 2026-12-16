@@ -1,14 +1,14 @@
 // The live layer over the Upper West Side street render (src/assets/street.webp).
 // The render is a still made in Blender Cycles (scripts/street-render.py). This canvas adds what a still can't:
-// snow falling at three depths, the lamps and string lights breathing and twinkling, the bulbs round the bakery's sign
-// chasing, candles flickering and coloured Christmas lights twinkling in its windows, the bakery window's warm
+// snow falling at three depths, the lamps and string lights breathing and twinkling, the glow of the name on the
+// bakery's awning and its pendant lights, candles flickering and coloured Christmas lights twinkling in its windows, the shop window's warm
 // glow, a soft plume from the bakery chimney, and now and then a car's lights passing down the wet street.
 // Points come from the same 3D scene (street-points.json), so the glows sit exactly on the lamps and bulbs.
 // It pauses off screen and in a hidden tab, and draws nothing at all when reduced motion is asked for.
 import pts from '../content/street-points.json'
 
 type P = number[]
-export interface StreetPoints { size: number[]; lamps: P[]; bulbs: P[]; sconces: P[]; chimney: P; shop: P[]; lane: P[][]; laneWet: P[]; marquee: P[]; candles: P[]; xmas: P[] }
+export interface StreetPoints { size: number[]; lamps: P[]; bulbs: P[]; sconces: P[]; chimney: P; shop: P[]; lane: P[][]; laneWet: P[]; sign: P[]; pendants: P[]; candles: P[]; xmas: P[] }
 export interface Street { stop(): void }
 
 const TAU = Math.PI * 2
@@ -68,13 +68,12 @@ export function street(cv: HTMLCanvasElement, focus: () => number[], p: StreetPo
     glow(cx, cy, Math.abs(b[0] - a[0]) * .9, '255 150 70', .1 + .04 * Math.sin(T * .7) + .02 * Math.sin(T * 2.9))
     // string lights on the stoop, the window boxes and the little trees
     p.bulbs.forEach((q, i) => { const tw = twinkle[i], [x, y] = at(q), v = .5 + .5 * Math.sin(T * tw.v + tw.ph); glow(x, y, 9 * u, '255 205 130', .25 + .5 * v * v) })
-    // the sign: a soft halo, and its bulbs chasing round like an old shop marquee
-    const n = p.marquee.length
-    p.marquee.forEach((q, i) => { const [x, y] = at(q), on = (Math.floor(T * 3) + i) % 4 < 2 ? 1 : 0; glow(x, y, 11 * u, '255 214 150', .18 + .5 * on) })
-    if (n) {
-      const xs = p.marquee.map(q => at(q)), x0 = Math.min(...xs.map(q => q[0])), x1 = Math.max(...xs.map(q => q[0])), y0 = Math.min(...xs.map(q => q[1])), y1 = Math.max(...xs.map(q => q[1]))
-      glow((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) * .62, '255 190 110', .08 + .015 * Math.sin(T * 1.3))
+    // the name on the awning glows softly, and the pendant lamps inside the bakery breathe
+    if (p.sign?.length === 2) {
+      const [a0, b0] = [at(p.sign[0]), at(p.sign[1])]
+      glow((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, Math.abs(b0[0] - a0[0]) * .62, '255 200 120', .1 + .02 * Math.sin(T * 1.1))
     }
+    p.pendants.forEach((q, i) => { const [x, y] = at(q); glow(x, y, 30 * u, '255 186 100', .22 + .04 * Math.sin(T * 1.7 + i * 2)) })
     // candles in the upstairs windows, and the coloured lights on the swags and the tree
     p.candles.forEach((q, i) => { const [x, y] = at(q), f = .5 + .3 * Math.sin(T * 9 + i * 3) * Math.sin(T * 5.3 + i); glow(x, y, 14 * u, '255 170 80', .25 + .25 * f) })
     p.xmas.forEach((q, i) => { const tw = xtw[i], [x, y] = at(q), v = .5 + .5 * Math.sin(T * tw.v + tw.ph); glow(x, y, 10 * u, XC[q[2]] ?? XC[2], .15 + .45 * v * v) })
