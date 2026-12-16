@@ -7,3 +7,4 @@ public/media/*
 !public/media/.keep
 .seed.cjs
 .golive.env
+dist-pages

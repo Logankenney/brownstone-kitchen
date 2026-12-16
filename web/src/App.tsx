@@ -1,5 +1,6 @@
 import { Suspense, createContext, lazy, useContext, useEffect, useState } from 'react'
 import { store } from './lib/store'
+import { showcase } from './lib/showcase'
 import { isStaff } from './lib/types'
 import type { Profile } from './lib/types'
 import { Week } from './views/Week'
@@ -69,7 +70,7 @@ export function App() {
       <div><a href="#week">This week’s bake</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a><a href="#starter">Create your own baby</a></div>
       <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">Join the list</a>}</div>
     </div></footer>
-    {store.mode === 'demo' && <div className="demo">Preview: orders and accounts stay in this browser and nothing is charged. To see the kitchen side, sign in as kitchen@brownstone.test with the password bake-demo.</div>}
+    {store.mode === 'demo' && <div className="demo">{showcase ? 'A first look at the shop. Ordering and accounts open with the first release.' : 'Preview: orders and accounts stay in this browser and nothing is charged. To see the kitchen side, sign in as kitchen@brownstone.test with the password bake-demo.'}</div>}
     {drawer && <BagDrawer onClose={() => setDrawer(false)} />}
   </App$.Provider>
 }

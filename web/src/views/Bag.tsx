@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../App'
+import { showcase, SHOWCASE_CLOSED } from '../lib/showcase'
 import { money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { AuthForm } from './Account'
@@ -83,8 +84,8 @@ export function Bag() {
         <div className="total"><span>Total</span><span>{money(total)}</span></div>
         {units > r.perOrderLimit && <div className="err" role="alert">One order holds up to {r.perOrderLimit} items this week. Take {units - r.perOrderLimit} out to continue.</div>}
         {err && <div className="err" role="alert">{err}</div>}
-        <button className="btn" style={{ width: '100%' }} disabled={!me || !picked || busy || units > r.perOrderLimit} onClick={reserve}>{busy ? 'Reserving…' : `Reserve for ${money(total)}`}</button>
-        <p className="small muted" style={{ marginTop: 8 }}>{!picked ? 'Choose a pickup time to continue.' : !me ? 'Sign in to continue.' : 'Nothing is charged now. You pay at pickup.'}</p>
+        <button className="btn" style={{ width: '100%' }} disabled={showcase || !me || !picked || busy || units > r.perOrderLimit} onClick={reserve}>{showcase ? 'Ordering opens soon' : busy ? 'Reserving…' : `Reserve for ${money(total)}`}</button>
+        <p className="small muted" style={{ marginTop: 8 }}>{showcase ? SHOWCASE_CLOSED : !picked ? 'Choose a pickup time to continue.' : !me ? 'Sign in to continue.' : 'Nothing is charged now. You pay at pickup.'}</p>
       </div>
     </div>
   </div>

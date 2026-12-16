@@ -3,6 +3,7 @@
 import type { ActivityEvent, DataStore, Newsletter, Notice, Order, OrderStatus, Product, Profile, Release, SiteContent } from './types'
 import { isStaff } from './types'
 import { previewReleases, seedContent, seedProducts } from '../content/seed'
+import { showcase, SHOWCASE_CLOSED } from './showcase'
 import { dayOf, wrongDay } from './days'
 
 const KEY = 'bk.v2'
@@ -87,6 +88,7 @@ export const demoStore: DataStore = {
   async content() { return clone(load().content) },
   async me() { const u = me(load()); return u ? strip(u) : null },
   async signUp(email, password, fullName, emailOptIn) {
+    if (showcase) throw new Error(SHOWCASE_CLOSED)
     const d = load(); email = email.trim().toLowerCase()
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter an email address like name@example.com.')
     if (password.length < 8) throw new Error('Use at least 8 characters for your password.')
@@ -95,6 +97,7 @@ export const demoStore: DataStore = {
     d.users.push(u); d.session = u.id; log(d, 'profile', u.id, 'insert', { fullName: u.fullName, emailOptIn }); save(); return strip(u)
   },
   async signIn(email, password) {
+    if (showcase) throw new Error(SHOWCASE_CLOSED)
     const d = load(); const u = d.users.find(x => x.email === email.trim().toLowerCase())
     const ok = u && (u.id === 'u-owner' ? password === 'bake-demo' : u.hash === await hash(password))
     if (!u || !ok) throw new Error('That email and password don’t match an account.')
@@ -107,6 +110,7 @@ export const demoStore: DataStore = {
     Object.assign(u, { fullName: p.fullName.slice(0, 120), phone: p.phone, emailOptIn: p.emailOptIn, smsOptIn: p.smsOptIn, allergyNote: p.allergyNote.slice(0, 500) }); save()
   },
   async placeOrder({ releaseId, slotId, lines, note }) {
+    if (showcase) throw new Error(SHOWCASE_CLOSED)
     const d = load(); const u = me(d); if (!u) throw new Error('Sign in to order.')
     const r = d.releases.find(x => x.id === releaseId); const t = Date.now()
     if (!r || r.status !== 'open' || t < Date.parse(r.opensAt) || t > Date.parse(r.closesAt)) throw new Error('This release is not taking orders.')
