@@ -4,7 +4,6 @@ import { street, streetFocus } from '../lib/street'
 import { allowsDay, dayName, dayOf, dayWords } from '../lib/days'
 import { Garland } from './ui'
 import { BakeLine } from './BakeLine'
-import { KitchenStrip } from './Story'
 import { useApp } from '../App'
 import { keeps, keepsBySlug, unitWords } from '../content/seed'
 import { media } from '../content/media'
@@ -152,7 +151,6 @@ export function Week() {
       {c.story[0] && <section className="band hearth" aria-labelledby="slow">
         <h2 id="slow">Made the slow way</h2>
         <p className="prose">{c.story[0]}</p>
-        <KitchenStrip max={3} />
         <a className="btn ghost" href="#story">Read about our kitchen</a>
       </section>}
     </div>
