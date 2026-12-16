@@ -11,9 +11,6 @@ const remote = {
 }
 export { remote as remoteMedia }
 
-// One rendered picture per product (scripts/product-render.py), named by the product's slug.
-const productFiles = import.meta.glob('../assets/products/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
-export const productRender = (slug: string): string | undefined => productFiles[`../assets/products/${slug}.webp`]
 
 export const media = {
   table: { src: pick('table.png', 'table.jpg') ?? remote.table, alt: 'A round country sourdough, a long seeded loaf and a stack of seeded crackers on grey stone' },

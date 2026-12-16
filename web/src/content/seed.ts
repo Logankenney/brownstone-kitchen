@@ -84,9 +84,12 @@ export const seedProducts: Product[] = [
 export const unconfirmedSlugs = ['lemon-pepper-tagliatelle', 'saffron-pappardelle', 'squash-ravioli', 'black-pepper-crackers', 'seeded-crackers', 'zaatar-crackers', 'seasonal-crackers', 'giardiniera', 'sunday-sauce', 'margherita-pizza', 'saturday-pinwheel', 'special-pinwheel', 'scallion-chili-sourdough']
 
 // Which part of the generated flat-lay photo shows a product (0 = left edge, 1 = right edge). Empty since 2026-12-16:
-// every product has its own render, and Logan wants no picture to show items from another category ("only show crackers",
-// "remove the bread", "i do not want to see any categorically conflict overlap"). The crop shows several products at once.
-export const photoCrop: Record<string, number> = {}
+// Where each product sits across the flat-lay photo (0 = left edge, 1 = right edge). Logan 2026-12-16, on the 3D renders:
+// "these are terrible, change back to original images", so the product pictures are the flat-lay crops again.
+export const photoCrop: Record<string, number> = {
+  'country-sourdough': 0.137, rye: 0.34, 'olive-oil-crackers': 0.42, 'rosemary-thyme-crackers': 0.42,
+  'egg-tagliatelle': 0.685, 'sage-ravioli': 0.685, 'garlic-dill-pickles': 0.89,
+}
 export const unitWords: Record<Product['unit'], string> = {
   loaf: 'one 800 g loaf', bag: 'one 4 oz bag', jar: 'one pint jar', lb: 'one pound', half_lb: 'half a pound', box: 'one box', each: 'each',
 }
