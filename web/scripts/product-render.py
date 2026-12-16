@@ -442,27 +442,44 @@ def pouch(slug, band_col=(.16, .27, .13), spill=None):
                 s.location = (.35 + r * math.sin(a_) * .6, -.62 - r * math.cos(a_) * .3, size[2]); s.rotation_euler.z = rng.uniform(0, 6)
     render(slug)
 
-def nests():
+def nests(slug='egg-tagliatelle', cols=((.72, .52, .16), (.85, .68, .3)), ribbon=.012, count=26, flecks=None):
+    """Three nests of ribbon pasta. ribbon = thickness (pappardelle is wider and fewer); flecks = what is in or on it."""
     reset(); studio(target=(0, 0, .2), dist=6.4, elev=40, lens=60)
-    m = mat('egg', rough=.55); tex_ramp(m, [(.72, .52, .16), (.85, .68, .3)], scale=8, bump=.1)
+    m = mat('egg', rough=.55); tex_ramp(m, list(cols), scale=8, bump=.1)
     rng = random.Random(8)
     for cx, cy in [(-.75, .15), (.7, .25), (0, -.55)]:
-        for k in range(26):
+        for k in range(count):
             t = bpy.data.objects.new('rib', bpy.data.meshes.new('rib')); link(t)
             bm = bmesh.new(); bmesh.ops.create_circle(bm, segments=64, radius=1); bm.to_mesh(t.data); bm.free()
             bpy.context.view_layer.objects.active = t; t.select_set(True); bpy.ops.object.convert(target='CURVE')
-            t.data.bevel_depth = .012; t.data.bevel_resolution = 1; t.data.materials.append(m)
+            t.data.bevel_depth = ribbon; t.data.bevel_resolution = 1; t.data.materials.append(m)
             r = rng.uniform(.22, .48); t.scale = (r * rng.uniform(.9, 1.1), r, 1)
             t.location = (cx + rng.uniform(-.04, .04), cy + rng.uniform(-.04, .04), .05 + (.48 - r) * .35 + rng.uniform(0, .04))
             t.rotation_euler = (rng.uniform(-.25, .25), rng.uniform(-.25, .25), rng.uniform(0, 6.3))
             t.select_set(False)
     flour = mat('semolina', (.8, .72, .52), .9)
     scatter(lambda: sphere('sem', .012, 6, 4, flour), 140, lambda r: (r.uniform(-1.6, 1.6), r.uniform(-1.2, 1.1), .005), random.Random(1))
-    render('egg-tagliatelle')
+    if flecks == 'pepper':   # cracked pepper through the dough, and curls of lemon zest beside the nests
+        pm = mat('pepper', (.05, .04, .035), .8)
+        centres = [(-.75, .15), (.7, .25), (0, -.55)]
+        def in_nest(r):
+            cx, cy = r.choice(centres); a, d = r.uniform(0, 6.3), r.uniform(0, .45)
+            return (cx + d * math.cos(a), cy + d * math.sin(a), .1 + r.uniform(0, .1))
+        scatter(lambda: sphere('pep', .011, 6, 4, pm), 130, in_nest, random.Random(4))
+        zm = mat('zest', (.95, .75, .08), .45)
+        for k, (x, y, rz) in enumerate([(1.35, -.55, .4), (1.5, -.35, 1.9), (-1.45, -.6, 2.6)]):
+            z = sphere('zest', 1, 16, 8, zm); z.scale = (.2, .035, .015); z.location = (x, y, .02); z.rotation_euler = (0, 0, rz)
+    if flecks == 'saffron':  # a few saffron threads by the nests
+        sm = mat('saffron', (.65, .08, .03), .5)
+        rng2 = random.Random(6)
+        for k in range(9):
+            th = sphere('thread', 1, 10, 6, sm); th.scale = (.09, .008, .008)
+            th.location = (rng2.uniform(1.1, 1.55), rng2.uniform(-.75, -.3), .01); th.rotation_euler.z = rng2.uniform(0, 3.1)
+    render(slug)
 
-def ravioli():
+def ravioli(slug='sage-ravioli', cols=((.75, .58, .25), (.86, .72, .42))):
     reset(); studio(target=(0, 0, .12), dist=8.0, elev=46, lens=60)
-    m = mat('rav', rough=.5); tex_ramp(m, [(.75, .58, .25), (.86, .72, .42)], scale=6, bump=.15, rough=.45)
+    m = mat('rav', rough=.5); tex_ramp(m, list(cols), scale=6, bump=.15, rough=.45)
     nt, n, p = nodes(m); p.inputs['Subsurface Weight'].default_value = .15
     rng = random.Random(2)
     for j in range(3):
@@ -484,7 +501,7 @@ def ravioli():
         lf = sphere('sage', 1, 24, 12, sage); lf.scale = (.28, .1, .01); lf.location = (x, y, .02); lf.rotation_euler.z = rz
     flour = mat('semolina', (.8, .72, .52), .9)
     scatter(lambda: sphere('sem', .012, 6, 4, flour), 160, lambda r: (r.uniform(-1.6, 1.6), r.uniform(-1.1, 1.1), .005), random.Random(1))
-    render('sage-ravioli')
+    render(slug)
 
 def jar(slug, fill):
     """A glass pint jar with a kraft paper cap tied with twine, and what's inside."""
@@ -621,6 +638,9 @@ PRODUCTS = {
     'ancient-starter': lambda: pouch('ancient-starter', band_col=(.55, .32, .12), spill=[((.8, .72, .55), (.05, .035, .006), 14), ((.7, .6, .42), (.04, .03, .006), 10)]),
     'egg-tagliatelle': nests,
     'sage-ravioli': ravioli,
+    'lemon-pepper-tagliatelle': lambda: nests('lemon-pepper-tagliatelle', ((.78, .6, .2), (.9, .76, .36)), flecks='pepper'),
+    'saffron-pappardelle': lambda: nests('saffron-pappardelle', ((.82, .5, .06), (.93, .66, .14)), ribbon=.026, count=13, flecks='saffron'),
+    'squash-ravioli': lambda: ravioli('squash-ravioli', ((.78, .36, .06), (.9, .5, .14))),
     'garlic-dill-pickles': lambda: jar('garlic-dill-pickles', pickles_fill),
     'giardiniera': lambda: jar('giardiniera', giardiniera_fill),
     'sunday-sauce': lambda: jar('sunday-sauce', sauce_fill),
