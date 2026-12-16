@@ -169,7 +169,7 @@ make it animated but close to life like"; also "replace the lake animation with 
   of the bakery stands left of its stoop, where a lamp post was (Logan 2026-12-16: "switch the blue box tree with the blue box
   light post", "add a lightpost and space the tress, keep the tress exaclty as they are", "make the left aligned trees space
   properly"). Each tree keeps its shape and lights.
-- `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly", then "increase snowfall": 620 flakes), lamp and sconce glow,
+- `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly", then "increase snowfall", then "increase the snowfall to 800 flakes": 800 flakes), lamp and sconce glow,
   twinkling string lights, the glowing name and pendant lamps, flickering candles, twinkling coloured lights, the shop window's glow, and chimney steam. No traffic: the passing headlights and the yellow cab that rode behind them were removed (Logan 2026-12-16: "remove the taxi and headlights"; the cab's model and cut-outs are in the history at commit 0295a5d). The
   points come from the same scene (`web/src/content/street-points.json`, written by the script's `points` mode); re-run it
   whenever the camera or the bakery changes. CSS pushes in slowly toward the bakery. Reduced motion gets the still only.
