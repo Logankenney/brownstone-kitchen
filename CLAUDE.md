@@ -156,10 +156,15 @@ Logan 2026-12-15: the home page opens on "the most homey and country baking scen
 - Under the film each item shows a rack (`Ticks` in `web/src/views/ui.tsx`): one little loaf, jar or bag for each one left on a
   wooden shelf, crumbs where one was taken, and a line that is hopeful and urgent. Logan 2026-12-15: no big ingredient-count number.
 - The divider between items is a moving garland. Its themes are the divider repository, `web/src/content/dividers.tsx` (pantry,
-  bake day, by the lake, kitchen garden, holiday): add a theme there and it shows in the Kitchen page's Site text tab, where
+  bake day, day in the city, kitchen garden, holiday; Logan swapped "by the lake" for the city on 2026-12-15, and a saved
+  `lakeside` choice shows the city): add a theme there and it shows in the Kitchen page's Site text tab, where
   Logan picks the one in use (`bk_content` key `site.divider` = `{"theme":"pantry"}`). Every drawing is made in that file.
 - A release item with 0 made is listed as "Not on the rack yet" and cannot be ordered (the Special pinwheel starts this way).
 - Logan 2026-12-15: the babka is off the menu; the Saturday seasonal pinwheel (Saturday pickup only) and the Special pinwheel are
   on the commercial line with stand-in recipes and prices until he confirms them. The business plan still lists the babka.
+- Logan 2026-12-15 prices: country sourdough $18, scallion chili sourdough $22 (replaces the seeded loaf; fresh scallions make it a
+  commercial kitchen loaf, so it is hidden in Phase 1 and seeded off until he confirms the recipe), baguette $9 (Monday only, home
+  line), olive oil focaccia $24, sea salt crackers $11, egg tagliatelle $16, Margherita pizza $28, pinwheels $7 and $9. The business
+  plan copy still has the old prices and the seeded loaf.
 - Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.
 - The Kitchen pages are a separate chunk that only staff download. The footer credits Mentis Veritas (mentisveritas.com).

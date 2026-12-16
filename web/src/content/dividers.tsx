@@ -35,6 +35,22 @@ export const minis = {
   cabin: <><rect x="15" y="3.5" width="2.6" height="6" fill="var(--plank)" /><path d="M2.5 12.5l9.5-8.5 9.5 8.5z" fill="var(--sauce)" /><rect x="5" y="12" width="14" height="8.5" fill="var(--plank)" /><rect x="10" y="13.8" width="4" height="4.2" rx=".5" fill="var(--ember)" /></>,
   canoe: <><path d="M1.5 10.5h21c-2 5.5-5.5 7.5-10.5 7.5s-8.5-2-10.5-7.5z" fill="var(--loaf)" /><path d="M3 21h6M13 21h8" stroke="var(--dill)" strokeWidth="1.3" {...line} /></>,
   spark: <path d={spark} fill="var(--ember)" />,
+  // a day in the city
+  brownstone: <><rect x="4" y="3" width="16" height="16.5" fill="var(--plank)" /><rect x="3" y="1.5" width="18" height="2.6" rx=".6" fill="var(--sauce)" />
+    {[[6, 5.5], [11, 5.5], [16, 5.5], [6, 10.5]].map(([x, y]) => <rect key={x + '' + y} x={x - .3} y={y - .3} width="3.6" height="4" rx="1.4" fill={cream} />)}
+    {[[6, 5.5], [11, 5.5], [16, 5.5], [6, 10.5]].map(([x, y]) => <rect key={'w' + x + y} x={x + .3} y={y + .4} width="2.4" height="3" rx=".9" fill="var(--ember)" />)}
+    <rect x="14.5" y="9.5" width="4" height="6" rx="2" fill="var(--sauce)" /><path d="M9.5 21h11v-5.5h-5z" fill="var(--kraft)" /><path d="M9 18.5l5.5-5.5" stroke={cream} strokeWidth="1.1" {...line} /><path d="M10.8 19.2h9.7M13.2 17.5h7.3" stroke="var(--plank)" strokeWidth=".8" {...line} /></>,
+  taxi: <><path d="M3 15.5c0-2 1-3 2.5-3.3l2-3.7h9l2 3.7c1.5.3 2.5 1.3 2.5 3.3v2H3z" fill="var(--pasta)" /><rect x="10" y="6" width="4" height="2" rx=".5" fill="var(--plank)" />
+    <path d="M8.3 9.5h3.3v2.7H7zM12.4 9.5h3.3l1.3 2.7h-4.6z" fill={cream} /><path d="M3 14.5h18" stroke="var(--plank)" strokeWidth=".9" strokeDasharray="1.4 1.4" fill="none" />
+    <circle cx="7" cy="18" r="2.2" fill="var(--plank)" /><circle cx="17" cy="18" r="2.2" fill="var(--plank)" /></>,
+  lamp: <><path d="M9 21.5V6.5a3.5 3.5 0 0 1 7 0" stroke="var(--plank)" strokeWidth="1.6" {...line} /><path d="M6.5 21.5h5" stroke="var(--plank)" strokeWidth="1.8" {...line} />
+    <path d="M13.5 7.5h5l-1 4.5h-3z" fill="var(--plank)" /><circle cx="16" cy="11.5" r="1.8" fill="var(--ember)" /></>,
+  coffee: <><path d="M6 7.5h12l-1.6 13h-8.8z" fill={cream} stroke="var(--kraft)" strokeWidth="1" strokeLinejoin="round" /><rect x="5" y="5.5" width="14" height="2.4" rx=".8" fill="var(--plank)" />
+    <rect x="7.2" y="11.5" width="9.6" height="4.5" fill="var(--dill)" /><path d="M10 2.5c-1 1 1 1.6 0 2.6M13.5 2.5c-1 1 1 1.6 0 2.6" stroke="var(--kraft)" strokeWidth=".9" {...line} /></>,
+  pretzel: <><path d="M12 15.5c-3 2.5-8 2-8-2.5 0-5 6.5-7.5 8-2 1.5-5.5 8-3 8 2 0 4.5-5 5-8 2.5zM8.5 19.5l3.5-4 3.5 4" stroke="var(--loaf)" strokeWidth="2.6" {...line} />
+    {[[6.5, 11.5], [16.5, 11], [12, 12.5], [9.5, 15.5]].map(([x, y]) => <circle key={x + '' + y} cx={x} cy={y} r=".6" fill={cream} />)}</>,
+  hydrant: <><path d="M8 9.5a4 4 0 0 1 8 0z" fill="var(--sauce)" /><rect x="11" y="3.5" width="2" height="2.5" rx=".5" fill="var(--sauce)" /><rect x="7.5" y="9.5" width="9" height="10" rx="1" fill="var(--sauce)" />
+    <rect x="5" y="12" width="3" height="3" rx=".6" fill="var(--sauce)" /><rect x="16" y="12" width="3" height="3" rx=".6" fill="var(--sauce)" /><rect x="6.5" y="19.5" width="11" height="2" rx=".5" fill="var(--plank)" /></>,
   // kitchen garden
   tomato: <><circle cx="12" cy="13" r="8" fill="var(--sauce)" /><path d="M12 6.5c-1.5-2-3.5-2.5-5.5-1.5 1.5 1.5 3 2.3 5.5 1.5zM12 6.5c1.5-2 3.5-2.5 5.5-1.5-1.5 1.5-3 2.3-5.5 1.5zM12 6.5V2.5" stroke="var(--dill)" strokeWidth="1.3" fill="var(--dill)" strokeLinecap="round" strokeLinejoin="round" /></>,
   garlic: <><path d="M12 2.5c0 3.5-7.5 5.5-7.5 12 0 4 3.2 6 7.5 6s7.5-2 7.5-6c0-6.5-7.5-8.5-7.5-12z" fill={cream} stroke="var(--kraft)" strokeWidth="1.2" /><path d="M12 9v11M8.5 12.5c-1 2.5-1 5 0 7M15.5 12.5c1 2.5 1 5 0 7" stroke="var(--kraft)" strokeWidth="1" {...line} /></>,
@@ -52,11 +68,13 @@ export interface DividerTheme { name: string; about: string; minis: MiniKind[] }
 export const dividerThemes: Record<string, DividerTheme> = {
   pantry: { name: 'From the pantry', about: 'Bread, pasta, sauce and pickles.', minis: ['boule', 'pasta', 'sauce', 'jar'] },
   bakeday: { name: 'Bake day', about: 'Loaves, wheat, pinwheels and the rolling pin.', minis: ['batard', 'wheat', 'pinwheel', 'pin', 'boule', 'wheat'] },
-  lakeside: { name: 'By the lake', about: 'Pines, the cabin and a canoe, to go with the film.', minis: ['pine', 'cabin', 'pine', 'canoe', 'spark'] },
+  city: { name: 'Day in the city', about: 'A brownstone stoop, a yellow cab, a street lamp, coffee, a pretzel and a hydrant.', minis: ['brownstone', 'taxi', 'lamp', 'coffee', 'pretzel', 'hydrant'] },
   garden: { name: 'Kitchen garden', about: 'Tomatoes, garlic, rosemary and chilies.', minis: ['tomato', 'rosemary', 'garlic', 'chili', 'rosemary'] },
   holiday: { name: 'Holiday', about: 'Holly, gingerbread, candy canes and a little tree.', minis: ['holly', 'ginger', 'cane', 'tree', 'spark'] },
 }
 export const defaultDivider = 'pantry'
+/** themes that were renamed: a saved choice of the old name shows the new one */
+export const dividerRenamed: Record<string, string> = { lakeside: 'city' }   // Logan 2026-12-15: "change day on the lake to day in the city"
 
 export function Mini({ kind, className }: { kind: MiniKind; className?: string }) {
   return <svg className={'mini' + (className ? ' ' + className : '')} viewBox="0 0 24 22" width="24" height="22" aria-hidden="true">{minis[kind]}</svg>

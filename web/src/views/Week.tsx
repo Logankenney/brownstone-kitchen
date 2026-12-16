@@ -84,7 +84,7 @@ export function Week() {
   const mine = r.items.filter(it => bag[it.id]), count = mine.reduce((n, it) => n + bag[it.id], 0), total = mine.reduce((n, it) => n + bag[it.id] * it.priceCents, 0)
   // the day's sourdough: any sourdough loaf that can be picked up that day
   const bread = (d: number) => r.items.some(it => it.stock > 0 && allowsDay(it, d) && ps.find(p => p.id === it.productId)?.category === 'sourdough')
-  const only = (d: number) => r.items.filter(it => it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)?.name).filter(Boolean)
+  const only = (d: number) => r.items.filter(it => it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
   return <>
     <Hero>
       <h1><span>Release {r.number}, week of {fmtDay(r.weekOf + 'T12:00:00Z', { month: 'long', day: 'numeric' })}</span>{r.title}</h1>
@@ -99,7 +99,7 @@ export function Week() {
     <div className="wrap">
       {days.length > 1 && <div className="days" id="bake" role="group" aria-label="Show what you can pick up on">
         <span>Picking up on</span>
-        {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)}>{dayName(d)}{bread(d) && <small>Sourdough</small>}{only(d).length > 0 && <small>{only(d).length > 1 ? plural(only(d).length, 'special') : only(d)[0]}</small>}</button>)}
+        {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)}>{dayName(d)}{bread(d) && <small>Sourdough</small>}{only(d).map(n => <small key={n}>{n}</small>)}</button>)}
       </div>}
       <section className="items" id={days.length > 1 ? undefined : 'bake'} aria-label="In this release">
         {shown.map(it => { const p = ps.find(x => x.id === it.productId); if (!p) return null

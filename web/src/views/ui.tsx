@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { media } from '../content/media'
 import type { Product } from '../lib/types'
 import { cropFor, mediaUrl, store } from '../lib/store'
-import { defaultDivider, dividerThemes, Mini, type MiniKind } from '../content/dividers'
+import { defaultDivider, dividerRenamed, dividerThemes, Mini, type MiniKind } from '../content/dividers'
 
 const ASPECT = 1280 / 542   // the flat-lay photo
 const BOX = 4 / 5           // product frame
@@ -63,7 +63,7 @@ export function Ticks({ stock, sold, p, open = true }: { stock: number; sold: nu
 
 /** The divider between two items: a slow garland of little drawings from the divider repository (content/dividers.tsx). */
 export function Garland({ theme }: { theme?: string }) {
-  const seq = (dividerThemes[theme ?? ''] ?? dividerThemes[defaultDivider]).minis, n = Math.ceil(28 / seq.length) * seq.length
+  const seq = (dividerThemes[dividerRenamed[theme ?? ''] ?? theme ?? ''] ?? dividerThemes[defaultDivider]).minis, n = Math.ceil(28 / seq.length) * seq.length
   const half = Array.from({ length: n }, (_, i) => <Mini key={i} kind={seq[i % seq.length]} className={seq[i % seq.length] === 'pinwheel' ? 'spin' : undefined} />)
   return <div className="garland" aria-hidden="true"><div className="run"><div>{half}</div><div>{half}</div></div></div>
 }

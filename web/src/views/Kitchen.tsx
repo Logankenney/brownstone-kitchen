@@ -6,7 +6,7 @@ import { isStaff } from '../lib/types'
 import type { Category, HistoryEntry, Order, OrderStatus, Product, Release, SiteContent, Unit } from '../lib/types'
 import { useLive } from './ui'
 import { Garland } from './ui'
-import { defaultDivider, dividerThemes } from '../content/dividers'
+import { defaultDivider, dividerRenamed, dividerThemes } from '../content/dividers'
 import { dayName, dayOf, dayWords } from '../lib/days'
 
 const newId = () => crypto.randomUUID()
@@ -203,7 +203,7 @@ function SiteText() {
         <label className="check"><input type="radio" name="phase" checked={c.phase === 'apartment'} onChange={() => setC({ ...c, phase: 'apartment' })} />Phase 1: home line only</label>
         <label className="check"><input type="radio" name="phase" checked={c.phase === 'shared'} onChange={() => setC({ ...c, phase: 'shared' })} />Phase 2 on: home line and commercial kitchen line</label></fieldset>
       <fieldset className="slots dividers"><legend>Divider between items</legend>
-        {Object.entries(dividerThemes).map(([k, t]) => <label key={k} className="check"><input type="radio" name="divider" checked={(c.divider ?? defaultDivider) === k} onChange={() => setC({ ...c, divider: k })} />
+        {Object.entries(dividerThemes).map(([k, t]) => <label key={k} className="check"><input type="radio" name="divider" checked={(dividerRenamed[c.divider ?? ''] ?? c.divider ?? defaultDivider) === k} onChange={() => setC({ ...c, divider: k })} />
           <span><b>{t.name}</b> <span className="small muted">{t.about}</span><Garland theme={k} /></span></label>)}</fieldset>
       <label className="f">Pickup note<span className="h">Public. Never the street address; that goes in the confirmation.</span><textarea value={c.pickup} onChange={e => setC({ ...c, pickup: e.target.value })} /></label>
       <label className="f">Our kitchen page<span className="h">One paragraph per blank line.</span><textarea rows={10} value={c.story.join('\n\n')} onChange={e => setC({ ...c, story: e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) })} /></label>
