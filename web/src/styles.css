@@ -73,8 +73,7 @@ nav.main a:hover{color:var(--ink)}
 .days{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:28px 0 6px;scroll-margin-top:80px}
 .days>span{font-weight:600;margin-right:6px}
 .days button{display:grid;justify-items:start;align-self:stretch;align-content:start;border:1px solid var(--line);background:none;border-radius:12px;padding:8px 16px;min-height:48px;cursor:pointer;font-weight:600;text-align:left}
-.days button small{font-weight:400;font-size:13px;color:var(--ink2)}
-.days button small.loaf{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:14px;font-weight:520;color:var(--crust)}
+.days button small{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:14px;font-weight:520;line-height:1.35;color:var(--crust)}   /* every item on a day button looks the same */
 .days button[aria-pressed=true]{background:var(--ink);color:var(--stone);border-color:var(--ink)}
 .days button[aria-pressed=true] small{color:inherit;opacity:.8}
 .bagbar{position:sticky;bottom:0;z-index:15;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px var(--g);background:var(--lake);color:var(--flour);animation:in .22s ease-out}

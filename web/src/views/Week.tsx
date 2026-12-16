@@ -99,7 +99,7 @@ export function Week() {
     <div className="wrap">
       {days.length > 1 && <div className="days" id="bake" role="group" aria-label="Show what you can pick up on">
         <span>Picking up on</span>
-        {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)}>{dayName(d)}{bread(d) && <small className="loaf">Sourdough</small>}{only(d).length > 0 && <small>{only(d).length > 1 ? plural(only(d).length, 'special') : only(d)[0]}</small>}</button>)}
+        {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)}>{dayName(d)}{bread(d) && <small>Sourdough</small>}{only(d).length > 0 && <small>{only(d).length > 1 ? plural(only(d).length, 'special') : only(d)[0]}</small>}</button>)}
       </div>}
       <section className="items" id={days.length > 1 ? undefined : 'bake'} aria-label="In this release">
         {shown.map(it => { const p = ps.find(x => x.id === it.productId); if (!p) return null
