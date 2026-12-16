@@ -156,8 +156,11 @@ make it animated but close to life like"; also "replace the lake animation with 
   its name glowing in Fraunces on the valance. Through the parlor windows you see the bakery inside: shelves of bread on an
   old brick wall, a marble counter with loaves on stands, pendant lights (no wreaths in those windows).
   The front door carries the bakery's logo in place of a wreath (Logan 2026-12-16: "remove purple wreath on door. lets
-  build a logo and post it there instead"): a round plaque in the awning's green with a brass ring, a sourdough boule on a
-  three-step stoop, the name lettered round it in Fraunces (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
+  build a logo and post it there instead"): a round plaque in the awning's green with a brass ring and the name lettered
+  round it in Fraunces. Inside, the bakery's own brownstone at dusk: green awning over two windows of loaves, an arched red
+  door with a fanlight under a stone hood, a head-on stoop with flared iron railings, a shop window of bread below, a lamp
+  post and water towers on the roofs behind (Logan 2026-12-16 picked this from five options, "fix the stairs and door, make
+  this better") (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
   at 1024 px, `web/scripts/brownstone-kitchen-logo.png`).
   Every street tree is wrapped in warm white Christmas lights, round the trunk and up each main limb, with more scattered
   through the branches (Logan: "wrapped in white Christmas lights", "Fix all the trees and do the same"). The basement shop
