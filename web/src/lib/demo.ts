@@ -1,13 +1,14 @@
 // Browser-only adapter for the preview: the whole store lives in localStorage and follows the same rules as the
 // shared database functions (bk_place_order, bk_cancel_my_order, row-level security), so going live changes no screen.
-import type { ActivityEvent, DataStore, Order, OrderStatus, Product, Profile, Release, SiteContent } from './types'
+import type { ActivityEvent, DataStore, Notice, Order, OrderStatus, Product, Profile, Release, SiteContent } from './types'
 import { isStaff } from './types'
 import { previewReleases, seedContent, seedProducts } from '../content/seed'
 import { dayOf, wrongDay } from './days'
 
 const KEY = 'bk.v2'
-type User = Profile & { hash: string }
-interface Db { previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; events: ActivityEvent[]; content: SiteContent; seq: number }
+type User = Profile & { hash: string; readNotices?: string[] }
+type StoredNotice = Omit<Notice, 'read'>
+interface Db { previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; notices?: StoredNotice[]; events: ActivityEvent[]; content: SiteContent; seq: number }
 
 let db: Db | null = null
 const listeners = new Set<() => void>()
@@ -15,7 +16,7 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
-    content: { ...clone(seedContent), mode: 'store', phase: 'shared' },   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
+    content: { ...clone(seedContent), mode: 'store', phase: 'shared' }, notices: welcome(),   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
     previewLines: 9,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
@@ -45,8 +46,13 @@ function load(): Db {
     const cur = db.releases.find(r => r.id === 'rel-preview-2'); if (cur?.title === 'First bake') cur.title = 'First Bake'
     try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
   }
+  // notes from the baker came after the first previews: start a saved preview with the welcome note
+  if (db && !db.notices) { db.notices = welcome(); try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ } }
   return db!
 }
+/** The preview's first note from the baker, so the profile page shows what a note looks like. */
+const welcome = (): StoredNotice[] => [{ id: 'n-welcome', kind: 'note', title: 'Welcome to the kitchen', profileId: null, at: new Date().toISOString(),
+  body: 'Thanks for joining. Notes from the oven land here: when a release opens, when your order is ready, and anything else worth knowing.' }]
 function save() { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* private mode: memory only */ } listeners.forEach(f => f()) }
 export function resetDemo() { db = fresh(); save() }
 
@@ -135,6 +141,24 @@ export const demoStore: DataStore = {
     if (o.status !== 'confirmed' || Date.now() > Date.parse(r.closesAt)) throw new Error('This order can no longer be cancelled online. Message the kitchen.')
     o.status = 'cancelled'; o.updatedAt = now(); log(d, 'order', o.id, 'cancelled_by_customer', { code: o.code }); save(); return clone(o)
   },
+  async notices() {
+    const d = load(); const u = me(d); if (!u) return []
+    const read = new Set(u.readNotices ?? [])
+    return clone((d.notices ?? []).filter(n => !n.profileId || n.profileId === u.id || staff(d))).map(n => ({ ...n, read: read.has(n.id) })).sort((a, b) => b.at.localeCompare(a.at))
+  },
+  async markNoticesRead(ids) {
+    const d = load(); const u = me(d); if (!u || !ids.length) return
+    u.readNotices = [...new Set([...(u.readNotices ?? []), ...ids])].slice(-300); save()
+  },
+  async sendNotice(n) {
+    const d = load(); needStaff(d)
+    const title = n.title.trim(), body = n.body.trim()
+    if (title.length < 2 || title.length > 90) throw new Error('Give the note a title of 2 to 90 characters.')
+    if (body.length > 600) throw new Error('Keep the note under 600 characters.')
+    const x: StoredNotice = { id: uid('n'), kind: n.kind, title, body, profileId: n.profileId, at: now() }
+    d.notices = [x, ...(d.notices ?? [])]; log(d, 'notice', x.id, 'insert', { kind: x.kind, to: x.profileId ? 'one' : 'all' }); save()
+  },
+  async deleteNotice(id) { const d = load(); needStaff(d); d.notices = (d.notices ?? []).filter(n => n.id !== id); log(d, 'notice', id, 'delete', {}); save() },
   async saveRelease(r) {
     const d = load(); needStaff(d)
     if (Date.parse(r.closesAt) <= Date.parse(r.opensAt)) throw new Error('Ordering has to close after it opens.')

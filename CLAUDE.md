@@ -41,7 +41,8 @@ In the package zip the same tree sits under `repo/`, next to `docs/` (business p
   (`needs_licensed_kitchen` for pasta and pickles), `bk_releases` (one live release a week; `week_of` is a Monday),
   `bk_release_items` (quantity, per-person limit, price), `bk_pickup_slots` (capacity), `bk_orders` (codes like
   `BK-2612-0001`), `bk_order_items`, `bk_transactions` (insert only), `bk_events` (activity log the app syncs from),
-  `bk_content` (site text and settings), `bk_product_costs` (staff only), storage bucket `bk-media`.
+  `bk_content` (site text and settings), `bk_product_costs` (staff only), `bk_notices` + `bk_notice_reads` (notes from the
+  baker on the member profile page; staff write, members read their own), storage bucket `bk-media`.
 - Orders go only through `bk_place_order` (checks stock, limits, slot capacity, open window, the kitchen switch) and
   `bk_cancel_my_order`.
 - Settings in `bk_content`: `kitchen.phase` = `{"phase":"apartment"}` or `{"phase":"shared"}`; `site.mode` =

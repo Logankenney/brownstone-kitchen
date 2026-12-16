@@ -1,7 +1,7 @@
 // Live adapter for the shared Supabase schema (tables bk_*). Customers read through row-level security and order
 // only through bk_place_order / bk_cancel_my_order; staff write tables directly (RLS: bk_is_staff()).
 import { createClient } from '@supabase/supabase-js'
-import type { ActivityEvent, DataStore, Order, Product, Profile, Release, SiteContent } from './types'
+import type { ActivityEvent, DataStore, Notice, Order, Product, Profile, Release, SiteContent } from './types'
 import { seedContent } from '../content/seed'
 import { visitTags } from './track'
 
@@ -10,7 +10,8 @@ export function supabaseStore(url: string, key: string): DataStore {
   const listeners = new Set<() => void>(); const ping = () => listeners.forEach(f => f())
   sb.auth.onAuthStateChange(() => ping())
   sb.channel('bk-live').on('postgres_changes', { event: '*', schema: 'public', table: 'bk_orders' }, ping)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'bk_release_items' }, ping).subscribe()
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bk_release_items' }, ping)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bk_notices' }, ping).subscribe()
   const ok = ({ data, error }: { data: any; error: any }): any => { if (error) throw new Error(sentence(error.message)); return data }
   const sentence = (m: string) => m ? m.charAt(0).toUpperCase() + m.slice(1).replace(/\.?$/, '.') : 'Something went wrong. Try again.'
 
@@ -83,6 +84,21 @@ export function supabaseStore(url: string, key: string): DataStore {
     },
     async order(code) { const r = ok(await sb.from('bk_orders').select(ORDER).eq('code', code.toUpperCase()).maybeSingle()); return r ? order(r) : null },
     async cancelOrder(id) { const r = ok(await sb.rpc('bk_cancel_my_order', { p_order: id })) as any; ping(); return (await store.order(r.code))! },
+    async notices(): Promise<Notice[]> {
+      const { data: { user } } = await sb.auth.getUser(); if (!user) return []
+      const [ns, rd] = await Promise.all([sb.from('bk_notices').select('*').order('created_at', { ascending: false }).limit(100), sb.from('bk_notice_reads').select('notice_id')])
+      const read = new Set(ok(rd).map((x: any) => x.notice_id))
+      return ok(ns).map((n: any) => ({ id: n.id, kind: n.kind, title: n.title, body: n.body ?? '', profileId: n.profile_id, at: n.created_at, read: read.has(n.id) }))
+    },
+    async markNoticesRead(ids) {
+      const { data: { user } } = await sb.auth.getUser(); if (!user || !ids.length) return
+      ok(await sb.from('bk_notice_reads').upsert(ids.map(id => ({ notice_id: id, profile_id: user.id })), { ignoreDuplicates: true })); ping()
+    },
+    async sendNotice(n) {
+      const { data: { user } } = await sb.auth.getUser()
+      ok(await sb.from('bk_notices').insert({ kind: n.kind, title: n.title.trim(), body: n.body.trim(), profile_id: n.profileId, created_by: user?.id })); ping()
+    },
+    async deleteNotice(id) { ok(await sb.from('bk_notices').delete().eq('id', id)); ping() },
     async saveRelease(r) {
       ok(await sb.from('bk_releases').upsert({ id: r.id, week_of: r.weekOf, title: r.title, story: r.story, status: r.status, opens_at: r.opensAt, closes_at: r.closesAt, per_order_limit: r.perOrderLimit }))
       if (r.items.length) ok(await sb.from('bk_release_items').upsert(r.items.map(i => ({ id: i.id, release_id: r.id, product_id: i.productId, qty_total: i.stock, per_customer_limit: i.limitPerCustomer, price_cents: i.priceCents, sort: i.sort, pickup_days: i.pickupDays?.length ? i.pickupDays : null }))))

@@ -147,3 +147,31 @@ do $$ declare msg text; begin
 end $$;
 reset role;
 update public.bk_products set pickup_days = null where id = '10000000-0000-0000-0000-000000000001';
+-- notes from the baker: staff write them, a member sees notes to everyone and to them only, and marks only their own read
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+insert into public.bk_notices (id, kind, title, body, profile_id) values
+  ('50000000-0000-0000-0000-000000000001', 'release', 'Week two is open', 'Orders close Tuesday.', null),
+  ('50000000-0000-0000-0000-000000000002', 'pickup', 'Your loaf is ready', 'See you Friday.', '00000000-0000-0000-0000-00000000000b');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+do $$ declare n int; begin
+  select count(*) into n from public.bk_notices;
+  if n <> 1 then raise exception 'FAIL Ben sees % notes, expected only the one to everyone', n; end if;
+  begin
+    insert into public.bk_notices (title) values ('Not from the kitchen');
+    raise exception 'FAIL a customer wrote a note';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.bk_notice_reads (notice_id, profile_id) values ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b');
+    raise exception 'FAIL Ben marked a note read for Ana';
+  exception when insufficient_privilege then null; end;
+  insert into public.bk_notice_reads (notice_id, profile_id) values ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000c');
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$ declare n int; r int; begin
+  select count(*) into n from public.bk_notices;
+  select count(*) into r from public.bk_notice_reads;
+  if n <> 2 or r <> 0 then raise exception 'FAIL Ana sees % notes and % read marks, expected 2 and 0', n, r; end if;
+  raise notice 'PASS member notes: each member sees notes to everyone and their own, only staff write them, read marks stay private';
+end $$;
+reset role;

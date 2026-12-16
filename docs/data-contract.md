@@ -15,6 +15,11 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
   and cancels with `rpc('bk_cancel_my_order', {p_order})`. Both need a signed-in Supabase Auth user. Errors come back as
   plain sentences safe to show the customer.
 - A customer's account page reads their own `bk_profiles`, `bk_orders`, `bk_order_items`, `bk_transactions` (RLS limits rows).
+- Notes from the baker (migration `20261216100000_brownstone_member_notes.sql`): `bk_notices` (`kind` release, pickup or note;
+  `title`, `body`; `profile_id` null = every member, else one member) written by staff on the site's Kitchen page, Notes to
+  members tab, and shown on the member's profile under "From the kitchen". `bk_notice_reads` (notice_id, profile_id) holds each
+  member's read marks; a member sees and writes only their own. Nothing is emailed or texted from these. The desktop app does
+  not read or write them yet.
 - Payment default is `pay_at_pickup`; online card payment waits on Logan's yes, and records go to `bk_transactions` with
   a processor id only. (The business plan wants prepaid drops; that needs a payment processor he hasn't chosen.)
 - Media go in public bucket `bk-media` (`products/<slug>/...`, `releases/<week_of>/...`, `site/...`); `image_path` holds the

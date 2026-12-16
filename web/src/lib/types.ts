@@ -73,6 +73,9 @@ export interface Profile {
   smsOptIn: boolean
   allergyNote: string
 }
+/** A note from the baker to every member (profileId null) or to one member, shown on the profile page. */
+export type NoticeKind = 'release' | 'pickup' | 'note'
+export interface Notice { id: string; kind: NoticeKind; title: string; body: string; profileId: string | null; at: string; read: boolean }
 export interface HistoryEntry { date: string; title: string; text: string }
 export interface SiteContent {
   mode: 'waitlist' | 'store'      // store unless Logan switches the front page to the waitlist
@@ -100,6 +103,8 @@ export interface DataStore {
   myOrders(): Promise<Order[]>
   order(code: string): Promise<Order | null>
   cancelOrder(id: string): Promise<Order>
+  notices(): Promise<Notice[]>                       // the signed-in member's notes, newest first (staff: every note)
+  markNoticesRead(ids: string[]): Promise<void>
   // staff
   saveRelease(r: Release): Promise<void>
   saveProduct(p: Product): Promise<void>
@@ -108,5 +113,7 @@ export interface DataStore {
   setStatus(id: string, status: OrderStatus): Promise<void>
   recordPayment(id: string, method: 'card' | 'cash', amountCents: number): Promise<void>
   activity(): Promise<ActivityEvent[]>
+  sendNotice(n: { kind: NoticeKind; title: string; body: string; profileId: string | null }): Promise<void>
+  deleteNotice(id: string): Promise<void>
   subscribe(fn: () => void): () => void
 }

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../App'
-import { fmtTime, money, payWords, statusWords, store } from '../lib/store'
-import type { Profile } from '../lib/types'
+import { fmtDay, fmtTime, money, payWords, slotLabel, statusWords, store } from '../lib/store'
+import type { Notice, Order, Profile, Release } from '../lib/types'
 import { useLive } from './ui'
 
 export function AuthForm({ start = 'in', join = false }: { start?: 'in' | 'up'; join?: boolean }) {
@@ -40,45 +40,135 @@ export function Join() {
   </div></div>
 }
 
+/** One page for a member (Logan 2026-12-16): what's coming up, notes from the kitchen, past orders, their details, and
+ *  the release email and order texts. Each part stays short and opens up on request. */
 export function Account() {
   const { me, setQty, openBag } = useApp()
-  const [orders] = useLive(() => me ? store.myOrders() : Promise.resolve([]), [me?.id])
-  const [cur] = useLive(() => store.currentRelease())
-  const [p, setP] = useState<Profile | null>(null); const [saved, setSaved] = useState('')
-  useEffect(() => { setP(me ?? null) }, [me])
+  const [d] = useLive(async () => me ? { orders: await store.myOrders(), releases: await store.releases(), notes: await store.notices() } : null, [me?.id])
   if (me === undefined) return <div className="wrap page muted">Loading…</div>
-  if (!me || !p) return <div className="wrap page"><h1>Sign in</h1><div className="cols"><div className="card"><AuthForm /></div>
+  if (!me) return <div className="wrap page"><h1>Sign in</h1><div className="cols"><div className="card"><AuthForm /></div>
     <div><p className="prose">An account keeps your pickup orders together, lets you follow an order on pickup day, and can email you when a release opens.</p></div></div></div>
+  if (!d) return <div className="wrap page muted">Loading your account…</div>
+  const cur = d.releases.find(r => r.status === 'open') ?? null
+  const slotOf = (o: Order) => d.releases.find(r => r.id === o.releaseId)?.slots.find(s => s.id === o.slotId)
+  const coming = d.orders.filter(o => (o.status === 'confirmed' || o.status === 'ready') && Date.parse(slotOf(o)?.end ?? o.createdAt) > Date.now() - 864e5)
+  const past = d.orders.filter(o => !coming.includes(o))
   const reorder = (lines: { productId: string; qty: number }[]) => {
     lines.forEach(l => { const it = cur?.items.find(i => i.productId === l.productId); if (it) setQty(it.id, Math.min(l.qty, it.limitPerCustomer, it.stock - it.sold)) })
     openBag()
   }
-  const save = async (e: React.FormEvent) => { e.preventDefault(); setSaved(''); try { await store.saveProfile(p); setSaved('Profile saved.') } catch (x: any) { setSaved(x.message) } }
-  return <div className="wrap page">
-    <h1>{me.fullName ? `Hello, ${me.fullName.split(' ')[0]}` : 'Your account'}</h1>
-    <div className="cols">
-      <div className="card"><h2>Your orders</h2>
-        {!orders?.length ? <p className="muted">No orders yet.{cur?.status === 'open' && <> This week’s release is open. <a href="#week">See what’s in it</a>.</>}</p> :
-          <ul className="hist">{orders.map(o => <li key={o.id}>
-            <div><a href={'#order-' + o.code}>{o.code}</a>
-              <div className="small muted">{o.lines.map(l => `${l.qty} × ${l.name}`).join(', ')}. Placed {fmtTime(o.createdAt)}.</div></div>
-            <div style={{ textAlign: 'right' }}><span className={'chip' + (o.status === 'ready' ? ' g' : '')}>{statusWords[o.status]}</span>
-              <div>{money(o.totalCents)} <span className="small muted">{payWords[o.paymentStatus]}</span></div>
-              {cur?.status === 'open' && cur.id !== o.releaseId && <button className="btn quiet" onClick={() => reorder(o.lines)}>Order again</button>}</div>
-          </li>)}</ul>}
+  const first = me.fullName.trim().split(' ')[0]
+  return <div className="wrap page acct">
+    <div className="acct-head">
+      <div><h1>{first ? `Hello, ${first}` : 'Your account'}</h1>
+        <p className="muted">{me.email} · {d.orders.length ? `${d.orders.length} order${d.orders.length === 1 ? '' : 's'}` : 'No orders yet'} · {me.emailOptIn ? 'On the release list' : 'Not on the release list'}</p></div>
+      <button type="button" className="btn quiet" onClick={() => store.signOut()}>Sign out</button>
+    </div>
+
+    {coming.length > 0 && <section className="acct-next" aria-label="Coming up">{coming.map(o => { const s = slotOf(o)
+      return <a key={o.id} className={'acct-pick' + (o.status === 'ready' ? ' ready' : '')} href={'#order-' + o.code}>
+        <span className={'chip' + (o.status === 'ready' ? ' g' : '')}>{statusWords[o.status]}</span>
+        <b>{s ? slotLabel(s) : 'Pickup time to be set'}</b>
+        <span className="small">{o.lines.map(l => `${l.qty} × ${l.name}`).join(', ')}</span>
+        <span className="small muted">{o.code} · {money(o.totalCents)} · {payWords[o.paymentStatus]} · <span className="go">Follow this order</span></span>
+      </a> })}</section>}
+
+    <div className="acct-grid">
+      <div className="acct-main">
+        <Notes notes={d.notes} cur={cur} />
+        <section className="card" aria-labelledby="acct-orders"><h2 id="acct-orders">Past orders</h2>
+          {!past.length ? <p className="muted small">{coming.length ? 'Your first order is above.' : 'Nothing here yet.'}{!d.orders.length && cur && <> {cur.title} is open. <a href="#week">See what’s in it</a>.</>}</p>
+            : <Orders orders={past} cur={cur} reorder={reorder} />}
+        </section>
       </div>
-      <form className="card" onSubmit={save} noValidate><h2>Profile</h2>
-        <label className="f">Name<input type="text" autoComplete="name" value={p.fullName} onChange={e => setP({ ...p, fullName: e.target.value })} /></label>
-        <label className="f">Email<input type="email" value={p.email} disabled /></label>
-        <label className="f">Mobile<span className="h">Optional, for a text when your order is ready.</span><input type="tel" autoComplete="tel" value={p.phone} onChange={e => setP({ ...p, phone: e.target.value })} /></label>
-        <label className="check"><input type="checkbox" checked={p.emailOptIn} onChange={e => setP({ ...p, emailOptIn: e.target.checked })} />Email me when a release opens</label>
-        <label className="check"><input type="checkbox" checked={p.smsOptIn} onChange={e => setP({ ...p, smsOptIn: e.target.checked })} />Text me when my order is ready</label>
-        <label className="f" style={{ marginTop: 12 }}>Allergies we should know about<span className="h">Only the kitchen sees this, at pickup. Every ingredient is listed on each item; our kitchen handles wheat and sesame.</span>
-          <textarea maxLength={500} value={p.allergyNote} onChange={e => setP({ ...p, allergyNote: e.target.value })} /></label>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button className="btn">Save profile</button><button type="button" className="btn quiet" onClick={() => store.signOut()}>Sign out</button>
-          {saved && <span className="small" role="status">{saved}</span>}</div>
-      </form>
+      <div className="acct-side">
+        <Details me={me} />
+        <Prefs me={me} />
+      </div>
     </div>
   </div>
+}
+
+/** Notes from the baker, with this week's release at the top while it is open. New ones are marked until opened. */
+function Notes({ notes, cur }: { notes: Notice[]; cur: Release | null }) {
+  const [all, setAll] = useState(false)
+  const unread = notes.filter(n => !n.read)
+  const shown = all ? notes : notes.slice(0, 3)
+  return <section className="card acct-notes" aria-labelledby="acct-notes">
+    <div className="acct-h"><h2 id="acct-notes">From the kitchen</h2>
+      {unread.length > 0 && <><span className="acct-new">{unread.length} new</span>
+        <button type="button" className="btn quiet" onClick={() => store.markNoticesRead(unread.map(n => n.id))}>Mark all read</button></>}</div>
+    {cur && <a className="acct-note live" href="#week"><span className="k">Open now</span>
+      <b>{cur.title} is taking orders</b><span className="small muted">Orders close {fmtTime(cur.closesAt)}.</span></a>}
+    {!notes.length && !cur && <p className="muted small">Notes from the baker land here: new releases, pickup reminders and the odd bit of news.</p>}
+    {shown.map(n => <details key={n.id} className={'acct-note' + (n.read ? '' : ' unread')} onToggle={e => { if ((e.target as HTMLDetailsElement).open && !n.read) store.markNoticesRead([n.id]) }}>
+      <summary><span className="k">{kindWords[n.kind]} · {fmtDay(n.at, { month: 'short', day: 'numeric' })}</span><b>{n.title}</b></summary>
+      {n.body && <p className="small">{n.body}</p>}
+    </details>)}
+    {notes.length > 3 && <button type="button" className="btn quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${notes.length} notes`}</button>}
+  </section>
+}
+const kindWords: Record<Notice['kind'], string> = { release: 'New release', pickup: 'Pickup', note: 'From the baker' }
+
+function Orders({ orders, cur, reorder }: { orders: Order[]; cur: Release | null; reorder: (l: Order['lines']) => void }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? orders : orders.slice(0, 4)
+  return <>
+    <ul className="acct-orders">{shown.map(o => <li key={o.id}>
+      <div><a href={'#order-' + o.code}>{fmtDay(o.createdAt, { month: 'short', day: 'numeric', year: 'numeric' })}</a>
+        <div className="small muted">{o.lines.map(l => `${l.qty} × ${l.name}`).join(', ')}</div></div>
+      <div className="r"><span className={'chip' + (o.status === 'picked_up' ? ' g' : '')}>{statusWords[o.status]}</span>
+        <div className="small">{money(o.totalCents)}</div>
+        {cur && cur.id !== o.releaseId && o.lines.some(l => cur.items.some(i => i.productId === l.productId)) &&
+          <button type="button" className="btn quiet" onClick={() => reorder(o.lines)}>Order again</button>}</div>
+    </li>)}</ul>
+    {orders.length > 4 && <button type="button" className="btn quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${orders.length} orders`}</button>}
+  </>
+}
+
+/** Name, mobile and allergies: a short summary, edited in place. */
+function Details({ me }: { me: Profile }) {
+  const [edit, setEdit] = useState(false); const [p, setP] = useState(me); const [msg, setMsg] = useState('')
+  useEffect(() => { if (!edit) setP(me) }, [me, edit])
+  const save = async (e: React.FormEvent) => { e.preventDefault(); setMsg(''); try { await store.saveProfile(p); setEdit(false); setMsg('Saved.') } catch (x: any) { setMsg(x.message) } }
+  if (!edit) return <section className="card" aria-labelledby="acct-me">
+    <div className="acct-h"><h2 id="acct-me">Your details</h2><button type="button" className="btn quiet" onClick={() => { setMsg(''); setEdit(true) }}>Edit</button></div>
+    <dl className="acct-dl">
+      <dt>Name</dt><dd>{me.fullName || <span className="muted">Not set</span>}</dd>
+      <dt>Email</dt><dd>{me.email}</dd>
+      <dt>Mobile</dt><dd>{me.phone || <span className="muted">Not set</span>}</dd>
+      <dt>Allergies</dt><dd>{me.allergyNote || <span className="muted">None noted</span>}</dd>
+    </dl>
+    {msg && <p className="small" role="status">{msg}</p>}
+  </section>
+  return <form className="card" onSubmit={save} noValidate aria-labelledby="acct-me"><h2 id="acct-me">Your details</h2>
+    <label className="f">Name<input type="text" autoComplete="name" value={p.fullName} onChange={e => setP({ ...p, fullName: e.target.value })} /></label>
+    <label className="f">Email<input type="email" value={p.email} disabled /></label>
+    <label className="f">Mobile<span className="h">Optional, for a text when your order is ready.</span><input type="tel" autoComplete="tel" value={p.phone} onChange={e => setP({ ...p, phone: e.target.value })} /></label>
+    <label className="f">Allergies we should know about<span className="h">Only the kitchen sees this, at pickup. Every ingredient is listed on each item; our kitchen handles wheat and sesame.</span>
+      <textarea maxLength={500} value={p.allergyNote} onChange={e => setP({ ...p, allergyNote: e.target.value })} /></label>
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+      <button className="btn">Save</button><button type="button" className="btn quiet" onClick={() => setEdit(false)}>Cancel</button>
+      {msg && <span className="small" role="status">{msg}</span>}</div>
+  </form>
+}
+
+/** The release email (the newsletter) and the order-ready text. Each switch saves as soon as it is flipped. */
+function Prefs({ me }: { me: Profile }) {
+  const [msg, setMsg] = useState('')
+  const flip = async (k: 'emailOptIn' | 'smsOptIn', v: boolean) => {
+    setMsg(''); try { await store.saveProfile({ ...me, [k]: v }); setMsg(v ? 'Turned on.' : 'Turned off.') } catch (x: any) { setMsg(x.message) }
+  }
+  const rows = useMemo(() => [
+    { k: 'emailOptIn' as const, t: 'Newsletter', h: 'One email when a release opens, with what’s in it and the pickup times. Nothing else.' },
+    { k: 'smsOptIn' as const, t: 'Order ready text', h: me.phone ? `A text to ${me.phone} when your order is ready.` : 'Add a mobile number in your details first.' },
+  ], [me.phone])
+  return <section className="card" aria-labelledby="acct-prefs"><h2 id="acct-prefs">Emails and texts</h2>
+    {rows.map(r => <label key={r.k} className="acct-switch">
+      <span><b>{r.t}</b><span className="small muted">{r.h}</span></span>
+      <input type="checkbox" role="switch" checked={me[r.k]} disabled={r.k === 'smsOptIn' && !me.phone && !me.smsOptIn} onChange={e => flip(r.k, e.target.checked)} />
+    </label>)}
+    <p className="small muted" style={{ margin: '10px 0 0' }}>Notes from the kitchen always show on this page.</p>
+    {msg && <p className="small" role="status" style={{ margin: '6px 0 0' }}>{msg}</p>}
+  </section>
 }
