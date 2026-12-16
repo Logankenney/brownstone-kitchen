@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { media, productRender } from '../content/media'
+import { media } from '../content/media'
 import type { Product } from '../lib/types'
 import { cropFor, mediaUrl, store } from '../lib/store'
 import { defaultDivider, dividerRenamed, dividerThemes, Mini, type MiniKind } from '../content/dividers'
@@ -18,7 +18,7 @@ const SWIRL = Array.from({ length: 71 }, (_, i) => { const a = i / 20 * 2 * Math
  *  of the generated flat lay, else a line drawing. Logan 2026-12-16: each picture shows the one product alone. */
 export function ProductPic({ p }: { p: Product }) {
   const [failed, setFailed] = useState(false)
-  const own = mediaUrl(p) ?? productRender(p.slug), crop = cropFor(p)
+  const own = mediaUrl(p), crop = cropFor(p)
   if (failed || (!own && crop == null)) return <div className="pic"><Shape shape={shapeFor(p)} /></div>
   if (own) return <div className="pic"><img src={own} alt={p.name} loading="lazy" onError={() => setFailed(true)} /></div>
   const x = Math.min(1, Math.max(0, (crop! * ASPECT - BOX / 2) / (ASPECT - BOX)))
