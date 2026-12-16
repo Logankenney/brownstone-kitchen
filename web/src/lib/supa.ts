@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { ActivityEvent, DataStore, Order, Product, Profile, Release, SiteContent } from './types'
 import { seedContent } from '../content/seed'
+import { visitTags } from './track'
 
 export function supabaseStore(url: string, key: string): DataStore {
   const sb = createClient(url, key)
@@ -60,8 +61,10 @@ export function supabaseStore(url: string, key: string): DataStore {
       if (p) localStorage.removeItem(pend)
       return p ? { id: p.id, email: p.email ?? user.email ?? '', fullName: p.full_name, phone: p.phone ?? '', role: p.role, emailOptIn: p.email_opt_in, smsOptIn: p.sms_opt_in, allergyNote: p.allergy_note ?? '' } : null
     },
-    async signUp(email, password, fullName, emailOptIn) {
-      const r = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo: location.origin + location.pathname + '#account' } })) as any
+    async signUp(email, password, fullName, emailOptIn, zip) {
+      // bk_attr: the ZIP (reduced to a neighborhood in the database) and this visit's campaign tags, for the marketing numbers
+      const bk_attr = { zip: /^\d{5}$/.test(zip ?? '') ? zip : null, utm: visitTags() }
+      const r = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: fullName, bk_attr }, emailRedirectTo: location.origin + location.pathname + '#account' } })) as any
       if (r.session && emailOptIn) await sb.from('bk_profiles').update({ email_opt_in: true }).eq('id', r.user.id)
       if (!r.session) { if (emailOptIn) localStorage.setItem('bk.optin.' + email.toLowerCase(), '1'); throw new Error('Check your email to confirm your account, then sign in.') }
       return store.me()
@@ -71,6 +74,7 @@ export function supabaseStore(url: string, key: string): DataStore {
     async saveProfile(p: Profile) { ok(await sb.from('bk_profiles').update({ full_name: p.fullName, phone: p.phone || null, email_opt_in: p.emailOptIn, sms_opt_in: p.smsOptIn, allergy_note: p.allergyNote || null }).eq('id', p.id)); ping() },
     async placeOrder({ releaseId, slotId, lines, note }) {
       const o = ok(await sb.rpc('bk_place_order', { p_release: releaseId, p_slot: slotId, p_items: lines.map(l => ({ release_item_id: l.releaseItemId, qty: l.qty })), p_note: note || null })) as any
+      sb.rpc('bk_attribute_order', { p_order: o.id, p_utm: visitTags() }).then(() => {}, () => {})   // marketing tag; never blocks the order
       ping(); return (await store.order(o.code))!
     },
     async myOrders() {

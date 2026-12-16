@@ -9,6 +9,7 @@ import { media } from '../content/media'
 import { money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { ProductPic, Qty, Ticks, useLive } from './ui'
+import { track } from '../lib/track'
 
 /** The front of the page: Logan's own photo when there is one (media.front), otherwise the rendered Upper West Side
  *  street with its live layer (media.street), otherwise the painted lake film. Text sits over it. */
@@ -113,6 +114,7 @@ export function Week() {
               <Qty value={q} max={Math.min(it.limitPerCustomer, left)} label={p.name} onChange={n => setQty(it.id, n)} />
               {q > 0 && <button className="btn ghost" onClick={openBag}>View bag</button>}
             </div>}
+            {open && left === 0 && <a className="small" href="#join" onClick={() => track('week', { kind: 'sold_out_tap' })}>Gone this week. Get the next release email</a>}
           </>} /> })}
       </section>
       <section className="band" aria-labelledby="how">

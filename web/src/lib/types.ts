@@ -92,7 +92,7 @@ export interface DataStore {
   currentRelease(): Promise<Release | null>
   content(): Promise<SiteContent>
   me(): Promise<Profile | null>
-  signUp(email: string, password: string, fullName: string, emailOptIn: boolean): Promise<Profile | null>
+  signUp(email: string, password: string, fullName: string, emailOptIn: boolean, zip?: string): Promise<Profile | null>
   signIn(email: string, password: string): Promise<Profile>
   signOut(): Promise<void>
   saveProfile(p: Profile): Promise<void>
