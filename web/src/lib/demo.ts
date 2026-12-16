@@ -16,25 +16,33 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
     content: { ...clone(seedContent), mode: 'store', phase: 'shared' },   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
-    previewLines: 6,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
+    previewLines: 9,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
   if (db) return db
   try { const raw = localStorage.getItem(KEY); db = raw ? JSON.parse(raw) : fresh() } catch { db = fresh() }
   // a preview saved by an earlier build: turn the commercial line on once, add the new items, pickup days and windows, keep its orders
-  if (db && (db.previewLines ?? 1) < 6) {
-    const f = fresh(); db.content.phase = 'shared'; db.previewLines = 6
-    // the Margherita was first listed as a focaccia; it is a pizza
-    db.products = db.products.filter(x => x.id !== 'p-focaccia-margherita')
-    for (const r of db.releases) r.items = r.items.filter(i => i.productId !== 'p-focaccia-margherita')
-    for (const p of f.products) { const have = db.products.find(x => x.id === p.id); if (!have) db.products.push(p); else have.pickupDays = p.pickupDays ?? null }   // a product carries its own pickup day
+  if (db && (db.previewLines ?? 1) < 8) {
+    const f = fresh(); db.content.phase = 'shared'; db.previewLines = 8
+    // the Margherita was first listed as a focaccia; it is a pizza. The babka is off the menu (Logan, 2026-12-15)
+    // the seeded loaf became the scallion chili sourdough (Logan, 2026-12-15)
+    const cut = ['p-focaccia-margherita', 'p-cinnamon-babka', 'p-seeded-whole-grain']
+    db.products = db.products.filter(x => !cut.includes(x.id))
+    for (const r of db.releases) r.items = r.items.filter(i => !cut.includes(i.productId))
+    for (const p of f.products) { const have = db.products.find(x => x.id === p.id); if (!have) db.products.push(p); else { have.pickupDays = p.pickupDays ?? null; have.priceCents = p.priceCents } }   // a product carries its own pickup day; prices follow the catalogue
     const cur = db.releases.find(r => r.id === 'rel-preview-2'), src = f.releases.find(r => r.id === 'rel-preview-2')
     if (cur && src) {
-      for (const i of src.items) { const have = cur.items.find(x => x.id === i.id); if (have) have.pickupDays = i.pickupDays ?? null; else cur.items.push(i) }
+      for (const i of src.items) { const have = cur.items.find(x => x.id === i.id); if (have) { have.pickupDays = i.pickupDays ?? null; have.priceCents = i.priceCents } else cur.items.push(i) }
       for (const sl of src.slots) if (!cur.slots.some(x => x.id === sl.id)) cur.slots.push(sl)   // Sunday and Monday windows
       cur.story = src.story
     }
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
+  // Logan, 2026-12-16: "Capitalize Bake"
+  if (db && (db.previewLines ?? 1) < 9) {
+    db.previewLines = 9
+    const cur = db.releases.find(r => r.id === 'rel-preview-2'); if (cur?.title === 'First bake') cur.title = 'First Bake'
     try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
   }
   return db!

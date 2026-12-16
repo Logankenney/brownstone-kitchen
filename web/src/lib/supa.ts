@@ -49,7 +49,7 @@ export function supabaseStore(url: string, key: string): DataStore {
       return { mode: get('site.mode')?.mode === 'waitlist' ? 'waitlist' : 'store', phase: get('kitchen.phase')?.phase === 'apartment' ? 'apartment' : 'shared',
         story: Array.isArray(story?.paragraphs) ? story.paragraphs : typeof story?.text === 'string' ? story.text.split(/\n\s*\n/) : seedContent.story,
         history: Array.isArray(history) ? history : Array.isArray(history?.entries) ? history.entries : seedContent.history,
-        pickup: get('site.pickup')?.text ?? seedContent.pickup } satisfies SiteContent
+        pickup: get('site.pickup')?.text ?? seedContent.pickup, divider: get('site.divider')?.theme ?? seedContent.divider } satisfies SiteContent
     },
     async me() {
       const { data: { user } } = await sb.auth.getUser(); if (!user) return null
@@ -96,6 +96,7 @@ export function supabaseStore(url: string, key: string): DataStore {
       if (c.story) rows.push({ key: 'site.story', body: { paragraphs: c.story } })
       if (c.history) rows.push({ key: 'site.history', body: c.history })
       if (c.pickup !== undefined) rows.push({ key: 'site.pickup', body: { text: c.pickup } })
+      if (c.divider) rows.push({ key: 'site.divider', body: { theme: c.divider } })
       ok(await sb.from('bk_content').upsert(rows)); ping()
     },
     async allOrders(releaseId) { return ok(await sb.from('bk_orders').select(ORDER + ', bk_profiles(full_name, email, allergy_note)').eq('release_id', releaseId).order('created_at')).map(order) },

@@ -5,6 +5,8 @@ import { fmtTime, money, payWords, slotLabel, statusWords, store } from '../lib/
 import { isStaff } from '../lib/types'
 import type { Category, HistoryEntry, Order, OrderStatus, Product, Release, SiteContent, Unit } from '../lib/types'
 import { useLive } from './ui'
+import { Garland } from './ui'
+import { defaultDivider, dividerRenamed, dividerThemes } from '../content/dividers'
 import { dayName, dayOf, dayWords } from '../lib/days'
 
 const newId = () => crypto.randomUUID()
@@ -124,6 +126,7 @@ function Releases() {
       <label className="f">Ordering closes<input type="datetime-local" value={local(r.closesAt)} onChange={e => setR({ ...r, closesAt: fromLocal(e.target.value) })} /></label>
       <label className="f">Most items in one order<input type="number" min={1} value={r.perOrderLimit} onChange={e => setR({ ...r, perOrderLimit: +e.target.value })} /></label>
       <h3>What’s in it</h3>
+      <p className="small muted">Set Made to 0 to list an item before it is on sale. It shows as “Not on the rack yet” and cannot be ordered.</p>
       <table className="k"><thead><tr><th>Item</th><th>Made</th><th>Each person</th><th>Price $</th><th>Pickup days</th></tr></thead><tbody>{r.items.map((i, n) => { const p = d.ps.find(x => x.id === i.productId)
         const up = (c: Partial<typeof i>) => setR({ ...r, items: r.items.map((x, k) => k === n ? { ...x, ...c } : x) })
         return <tr key={i.id}><td>{p?.name}<div className="small muted">{i.sold} reserved</div></td>
@@ -199,6 +202,9 @@ function SiteText() {
       <fieldset className="slots"><legend>Kitchen</legend>
         <label className="check"><input type="radio" name="phase" checked={c.phase === 'apartment'} onChange={() => setC({ ...c, phase: 'apartment' })} />Phase 1: home line only</label>
         <label className="check"><input type="radio" name="phase" checked={c.phase === 'shared'} onChange={() => setC({ ...c, phase: 'shared' })} />Phase 2 on: home line and commercial kitchen line</label></fieldset>
+      <fieldset className="slots dividers"><legend>Divider between items</legend>
+        {Object.entries(dividerThemes).map(([k, t]) => <label key={k} className="check"><input type="radio" name="divider" checked={(dividerRenamed[c.divider ?? ''] ?? c.divider ?? defaultDivider) === k} onChange={() => setC({ ...c, divider: k })} />
+          <span><b>{t.name}</b> <span className="small muted">{t.about}</span><Garland theme={k} /></span></label>)}</fieldset>
       <label className="f">Pickup note<span className="h">Public. Never the street address; that goes in the confirmation.</span><textarea value={c.pickup} onChange={e => setC({ ...c, pickup: e.target.value })} /></label>
       <label className="f">Our kitchen page<span className="h">One paragraph per blank line.</span><textarea rows={10} value={c.story.join('\n\n')} onChange={e => setC({ ...c, story: e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) })} /></label>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn" onClick={save}>Save site text</button>{msg && <span className="small" role="status">{msg}</span>}</div>

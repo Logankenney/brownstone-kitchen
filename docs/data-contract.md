@@ -22,7 +22,8 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
 - `bk_content` keys the site reads, in these shapes: `site.mode` (`{"mode":"store"}` or `{"mode":"waitlist"}`; missing
   means store), `site.story`
   (`{"paragraphs":[...]}`), `site.history` (`[{"date","title","text"}]`), `site.pickup` (`{"text"}`, never the street
-  address), and `kitchen.phase` (`{"phase":"apartment"}` or `{"phase":"shared"}`). The desktop app edits all five
+  address), `site.divider` (`{"theme":"pantry"}`, a key of `dividerThemes` in `web/src/content/dividers.tsx`; missing or unknown
+  means pantry; the website sets it, the desktop app does not read it), and `kitchen.phase` (`{"phase":"apartment"}` or `{"phase":"shared"}`). The desktop app edits all five
   (Site text and Sync views); `web/supabase-seed.sql` sets their starting values.
 - Phase switch (Dec 15): `needs_licensed_kitchen` marks the commercial kitchen line; everything else is the home line.
   `kitchen.phase` = `apartment` is Phase 1 (home line only: the commercial line is hidden from customers through RLS and

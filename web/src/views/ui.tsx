@@ -1,14 +1,18 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { media } from '../content/media'
 import type { Product } from '../lib/types'
 import { cropFor, mediaUrl, store } from '../lib/store'
+import { defaultDivider, dividerRenamed, dividerThemes, Mini, type MiniKind } from '../content/dividers'
 
 const ASPECT = 1280 / 542   // the flat-lay photo
 const BOX = 4 / 5           // product frame
 
-type ShapeKey = 'boule' | 'batard' | 'slab' | 'crackers' | 'pasta' | 'jar' | 'pizza'
-const shapeFor = (p: Product): ShapeKey => p.unit === 'jar' ? 'jar' : /pizza/.test(p.slug) ? 'pizza' : p.category === 'crackers' ? 'crackers' : p.category === 'pasta' ? 'pasta' : p.category === 'pickles' ? 'jar'
+type ShapeKey = 'boule' | 'batard' | 'slab' | 'crackers' | 'pasta' | 'jar' | 'pizza' | 'pinwheel'
+const shapeFor = (p: Product): ShapeKey => p.unit === 'jar' ? 'jar' : /pizza/.test(p.slug) ? 'pizza' : /pinwheel/.test(p.slug) ? 'pinwheel' : p.category === 'crackers' ? 'crackers' : p.category === 'pasta' ? 'pasta' : p.category === 'pickles' ? 'jar'
   : p.category === 'artisan' ? 'slab' : /rye|seed|grain/.test(p.slug) ? 'batard' : 'boule'
+/** the little drawing that stands for one of this product on the rack */
+const miniFor = (p: Product): MiniKind => /sauce/.test(p.slug) ? 'sauce' : p.category === 'pantry' ? (p.unit === 'box' ? 'box' : 'bag') : shapeFor(p)
+const SWIRL = Array.from({ length: 71 }, (_, i) => { const a = i / 20 * 2 * Math.PI, q = 58 * i / 70; return `${i ? 'L' : 'M'}${(100 + q * Math.cos(a)).toFixed(1)} ${(125 + q * Math.sin(a)).toFixed(1)}` }).join('')
 
 /** The product's own photo if the kitchen uploaded one, else its crop of the generated flat lay, else a line drawing. */
 export function ProductPic({ p }: { p: Product }) {
@@ -31,15 +35,37 @@ export function Shape({ shape }: { shape: ShapeKey }) {
     pizza: <><circle cx="100" cy="125" r="70" {...s} /><circle cx="100" cy="125" r="58" {...s} />{[[78, 100], [120, 98], [100, 130], [72, 145], [128, 142], [102, 162]].map(([x, y]) => <circle key={x + '' + y} cx={x} cy={y} r="9" {...s} />)}</>,
     jar: <><rect x="62" y="62" width="76" height="130" rx="14" {...s} /><rect x="70" y="48" width="60" height="16" rx="3" {...s} />
       <path d="M85 90v80M100 86v88M115 92v76" {...s} /></>,
+    pinwheel: <><circle cx="100" cy="125" r="70" {...s} /><path d={SWIRL} {...s} /></>,
   }
   return <svg viewBox="0 0 200 250" role="img" aria-label="" style={{ color: 'var(--ink2)' }}>{body[shape]}</svg>
 }
-export function Ticks({ stock, sold }: { stock: number; sold: number }) {
-  const left = Math.max(0, stock - sold)
-  return <div>
-    <div className="ticks" aria-hidden="true">{Array.from({ length: stock }, (_, i) => <i key={i} className={i < left ? '' : 's'} />)}</div>
-    <div className={'left' + (left > 0 && left <= 4 ? ' low' : '')}>{left === 0 ? 'Gone for this week' : `${left} of ${stock} left`}</div>
+const NOUNS: Record<Product['unit'], [string, string] | null> = { loaf: ['loaf', 'loaves'], bag: ['bag', 'bags'], jar: ['jar', 'jars'], box: ['box', 'boxes'], lb: ['pound', 'pounds'], half_lb: ['half pound', 'half pounds'], each: null }
+
+/** The rack: one little loaf, jar or bag for each one still to be had, crumbs where one has been taken, and a line that
+ *  says there is still one for you and that it will not wait. `open` is false when ordering is not open, so nothing nudges. */
+export function Ticks({ stock, sold, p, open = true }: { stock: number; sold: number; p?: Product; open?: boolean }) {
+  const left = Math.max(0, stock - sold), shown = Math.min(stock, 36), on = Math.ceil(left / Math.max(1, stock) * shown)
+  const words = p && NOUNS[p.unit], n = (k: number) => words ? `${k} ${words[k === 1 ? 0 : 1]}` : `${k}`
+  const low = left > 0 && (left <= 3 || left * 4 <= stock)
+  const cols = Math.min(12, shown <= 8 ? Math.max(shown, 5) : Math.ceil(shown / (shown <= 16 ? 2 : 3)))   // one, two or three shelves
+  const [head, nudge] = left === 0 ? ['All spoken for this week', 'The oven is on again in a few days.']
+    : left === 1 ? ['The very last one', 'Still warm, and yours if you’re quick.']
+    : low ? [`Only ${n(left)} left`, 'One is still yours. Don’t let it cool.']
+    : left < stock ? [`${n(left)} left of ${stock}`, 'Neighbors are calling theirs. One is still yours.']
+    : [`All ${n(left)} still on the rack`, 'Baked to order, never extra. Call yours early.']
+  return <div className={'rackbox' + (low ? ' low' : '') + (left ? '' : ' gone')}>
+    <div className="rack" aria-hidden="true" style={{ '--cols': cols, '--w': Math.min(30, Math.floor((246 - 3 * (cols - 1)) / cols)) + 'px' } as CSSProperties}>{Array.from({ length: shown }, (_, i) => i < on ? <Mini key={i} kind={p ? miniFor(p) : 'boule'} />
+      : <svg key={i} className="crumbs" viewBox="0 0 24 22"><circle cx="7.5" cy="19.5" r="1.2" /><circle cx="12.5" cy="20.5" r=".9" /><circle cx="16.5" cy="19" r="1.1" /></svg>)}</div>
+    <div className="left">{head}</div>
+    {(open || left === 0) && <div className="nudge">{nudge}</div>}
   </div>
+}
+
+/** The divider between two items: a slow garland of little drawings from the divider repository (content/dividers.tsx). */
+export function Garland({ theme }: { theme?: string }) {
+  const seq = (dividerThemes[dividerRenamed[theme ?? ''] ?? theme ?? ''] ?? dividerThemes[defaultDivider]).minis, n = Math.ceil(28 / seq.length) * seq.length
+  const half = Array.from({ length: n }, (_, i) => <Mini key={i} kind={seq[i % seq.length]} className={seq[i % seq.length] === 'pinwheel' ? 'spin' : undefined} />)
+  return <div className="garland" aria-hidden="true"><div className="run"><div>{half}</div><div>{half}</div></div></div>
 }
 
 export function Qty({ value, max, onChange, label }: { value: number; max: number; onChange: (n: number) => void; label: string }) {

@@ -23,7 +23,8 @@ insert into public.bk_content (key, body) values
   ('kitchen.phase', ${j({ phase: seedContent.phase })}),
   ('site.story', ${j({ paragraphs: seedContent.story })}),
   ('site.history', ${j(seedContent.history)}),
-  ('site.pickup', ${j({ text: seedContent.pickup })})
+  ('site.pickup', ${j({ text: seedContent.pickup })}),
+  ('site.divider', ${j({ theme: seedContent.divider })})
 on conflict (key) do nothing;
 commit;
 `
