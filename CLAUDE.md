@@ -160,7 +160,9 @@ make it animated but close to life like"; also "replace the lake animation with 
   round it in Fraunces. Inside, the bakery's own brownstone at dusk: green awning over two windows of loaves, an arched red
   door with a fanlight under a stone hood, a head-on stoop with flared iron railings, a shop window of bread below, a lamp
   post and water towers on the roofs behind (Logan 2026-12-16 picked this from five options, "fix the stairs and door, make
-  this better") (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
+  this better"). The same logo is the site's icon (Logan 2026-12-16: "use this logo as the favicon"): `web/public`
+  holds favicon.ico and favicon-32.png (the brownstone without the lettering, which can't be read that small),
+  apple-touch-icon.png and the manifest icons (the full logo). Print-ready sticker sheets are kept outside the repo (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
   at 1024 px, `web/scripts/brownstone-kitchen-logo.png`).
   Every street tree is wrapped in warm white Christmas lights, round the trunk and up each main limb, with more scattered
   through the branches (Logan: "wrapped in white Christmas lights", "Fix all the trees and do the same"). The basement shop
