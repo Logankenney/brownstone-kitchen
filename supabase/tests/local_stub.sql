@@ -11,7 +11,12 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
 end $$;
+-- auth.jwt(): the claims a request carries. aal defaults to aal2 here so older checks run as a fully signed-in kitchen;
+-- security_test.sql sets request.jwt.claim.aal = 'aal1' to check what a password-only session can do.
+create or replace function auth.jwt() returns jsonb language sql stable as
+  $$ select jsonb_build_object('sub', nullif(current_setting('request.jwt.claim.sub', true), ''),
+                               'aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal2')) $$;
 grant usage on schema public, auth to anon, authenticated;
-grant execute on function auth.uid() to anon, authenticated;
+grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on sequences to anon, authenticated;

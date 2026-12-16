@@ -9,11 +9,14 @@ import { Account, Join } from './views/Account'
 import { OrderView } from './views/Order'
 import { Archive } from './views/Archive'
 import { Story } from './views/Story'
+import { Starter } from './views/Starter'
 import { useLive } from './views/ui'
 import { track } from './lib/track'
 
 // Staff pages load only when staff open them, so customers never download them.
-const Kitchen = lazy(() => import('./views/Kitchen').then(m => ({ default: m.Kitchen })))
+// Behind the two-step sign-in gate: the code from an authenticator app is asked for before the Kitchen loads.
+const Kitchen = lazy(() => Promise.all([import('./views/Kitchen'), import('./views/StaffGate')])
+  .then(([k, g]) => ({ default: () => <g.StaffGate><k.Kitchen /></g.StaffGate> })))
 
 export type BagLines = Record<string, number>
 interface Ctx { bag: BagLines; setQty: (id: string, n: number) => void; clear: () => void; me: Profile | null | undefined; go: (h: string) => void; openBag: () => void }
@@ -38,9 +41,9 @@ export function App() {
     go: h => { setDrawer(false); location.hash = h },
   }
   const count = Object.values(bag).reduce((a, b) => a + b, 0)
-  const route = hash.startsWith('order-') ? 'order' : hash || 'week'
+  const route = hash.startsWith('order-') ? 'order' : hash.startsWith('starter') ? 'starter' : hash || 'week'
   // Logan 2026-12-16: no This week link (the name goes home); the header is see-through, its links flush right
-  const nav = [['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
+  const nav = [['starter', 'Create your own baby'], ['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
   return <App$.Provider value={ctx}>
     <header className={'top' + (route === 'week' ? ' over' : '')}><div className="wrap">
       <a className="mark" href="#week">Brownstone Kitchen</a>
@@ -56,13 +59,14 @@ export function App() {
       {route === 'order' && <OrderView code={hash.slice(6)} />}
       {route === 'archive' && <Archive />}
       {route === 'story' && <Story />}
+      {route === 'starter' && <Starter path={hash.slice(8)} />}
       {route === 'kitchen' && <Suspense fallback={<div className="wrap page muted">Loading the kitchen…</div>}><Kitchen /></Suspense>}
     </main>
     <footer><div className="wrap">
-      <div><span className="mark">Brownstone Kitchen</span><p>Sourdough, artisan bread and crackers, made in small numbers in Harlem. One release a week, picked up Friday through Monday.</p>
-        <p className="small" style={{ opacity: .7 }}>The pickup address comes with your confirmation.</p>
+      <div><span className="mark">Brownstone Kitchen</span><p>Sourdough, country breads and crackers from a Harlem kitchen. A fresh bake each week, picked up Friday to Monday.</p>
+        <p className="small" style={{ opacity: .7 }}>The pickup address arrives with your confirmation.</p>
         <p className="small" style={{ opacity: .7 }}>A <a href="https://mentisveritas.com/" rel="noopener" style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}>Mentis Veritas</a> product.</p></div>
-      <div><a href="#week">This week</a><a href="#archive">Past releases</a><a href="#story">Our kitchen</a></div>
+      <div><a href="#week">This week’s bake</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a><a href="#starter">Create your own baby</a></div>
       <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">Join the list</a>}</div>
     </div></footer>
     {store.mode === 'demo' && <div className="demo">{showcase ? 'A first look at the shop. Ordering and accounts open with the first release.' : 'Preview: orders and accounts stay in this browser and nothing is charged. To see the kitchen side, sign in as kitchen@brownstone.test with the password bake-demo.'}</div>}

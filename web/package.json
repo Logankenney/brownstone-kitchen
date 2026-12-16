@@ -13,6 +13,7 @@
     "seed:sql": "esbuild src/content/seed.ts --bundle --format=cjs --platform=node --outfile=.seed.cjs --log-level=warning && node scripts/make-seed-sql.cjs ./.seed.cjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.2",
     "@supabase/supabase-js": "^2.120.0",
     "react": "^18.3.1",
@@ -23,6 +24,6 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "typescript": "^5.9.3",
-    "vite": "^5.4.21"
+    "vite": "^7.3.8"
   }
 }

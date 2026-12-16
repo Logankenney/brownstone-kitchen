@@ -1,0 +1,155 @@
+-- Security checks (supabase/migrations/20261216120000_brownstone_security.sql). Runs on its own fresh data after
+-- store_test.sql in the same throwaway database. Each check raises on failure; the run prints PASS lines.
+\set ON_ERROR_STOP on
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('50000000-0000-0000-0000-00000000000a', 'boss@example.test',  '{"full_name":"Boss"}'),
+  ('50000000-0000-0000-0000-00000000000b', 'baker@example.test', '{"full_name":"Baker"}'),
+  ('50000000-0000-0000-0000-00000000000c', 'cara@example.test',  '{"full_name":"Cara"}'),
+  ('50000000-0000-0000-0000-00000000000d', 'dev@example.test',   '{"full_name":"Dev"}');
+update public.bk_profiles set role = 'owner' where id = '50000000-0000-0000-0000-00000000000a';
+update public.bk_profiles set role = 'staff' where id = '50000000-0000-0000-0000-00000000000b';
+
+insert into public.bk_products (id, slug, name, category, price_cents) values
+  ('60000000-0000-0000-0000-000000000001', 'sec-loaf', 'Security loaf', 'sourdough', 1000);
+insert into public.bk_releases (id, week_of, title, status, opens_at, closes_at, per_order_limit) values
+  ('70000000-0000-0000-0000-000000000001', date_trunc('week', now())::date + 70, 'Security week', 'open', now() - interval '1 hour', now() + interval '2 days', 10);
+insert into public.bk_release_items (id, release_id, product_id, qty_total, per_customer_limit) values
+  ('80000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', 50, 2);
+insert into public.bk_pickup_slots (id, release_id, starts_at, ends_at, capacity) values
+  ('90000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', now() + interval '3 days', now() + interval '3 days 1 hour', 100);
+
+set role authenticated;
+
+-- 1. a password-only kitchen session (aal1) has no kitchen powers
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000b', false);
+select set_config('request.jwt.claim.aal', 'aal1', false);
+do $$ declare n int; begin
+  if public.bk_is_staff() then raise exception 'FAIL staff powers without a second factor'; end if;
+  if not public.bk_staff_needs_mfa() then raise exception 'FAIL site not told to ask for the code'; end if;
+  select count(*) into n from public.bk_orders; if n <> 0 then raise exception 'FAIL aal1 staff sees % orders', n; end if;
+  update public.bk_products set price_cents = 1 where id = '60000000-0000-0000-0000-000000000001';
+  get diagnostics n = row_count; if n <> 0 then raise exception 'FAIL aal1 staff changed a price'; end if;
+  raise notice 'PASS password-only kitchen session has no kitchen powers';
+end $$;
+select set_config('request.jwt.claim.aal', 'aal2', false);
+do $$ begin
+  if not public.bk_is_staff() or public.bk_staff_needs_mfa() then raise exception 'FAIL aal2 staff refused'; end if;
+  raise notice 'PASS kitchen powers return after the authenticator code';
+end $$;
+
+-- 2. roles: staff cannot promote anyone; the owner cannot touch the owner role or their own; customers never
+do $$ begin
+  begin update public.bk_profiles set role = 'staff' where id = '50000000-0000-0000-0000-00000000000c';
+        raise exception 'FAIL staff promoted a customer';
+  exception when insufficient_privilege then raise notice 'PASS staff cannot change roles'; end;
+  begin update public.bk_profiles set full_name = 'Hacked' where id = '50000000-0000-0000-0000-00000000000a';
+        raise exception 'FAIL staff edited the owner';
+  exception when insufficient_privilege then raise notice 'PASS staff cannot edit the owner''s profile'; end;
+end $$;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000a', false);
+do $$ declare r text; begin
+  update public.bk_profiles set role = 'staff' where id = '50000000-0000-0000-0000-00000000000d';
+  select role into r from public.bk_profiles where id = '50000000-0000-0000-0000-00000000000d';
+  if r <> 'staff' then raise exception 'FAIL owner could not make staff'; end if;
+  begin update public.bk_profiles set role = 'owner' where id = '50000000-0000-0000-0000-00000000000d';
+        raise exception 'FAIL owner role given through the API';
+  exception when insufficient_privilege then null; end;
+  begin update public.bk_profiles set role = 'staff' where id = auth.uid();
+        raise exception 'FAIL owner changed own role';
+  exception when insufficient_privilege then null; end;
+  raise notice 'PASS owner sets staff, never the owner role or their own';
+end $$;
+select set_config('request.jwt.claim.aal', 'aal1', false);
+do $$ declare n int; begin
+  begin update public.bk_profiles set role = 'customer' where id = '50000000-0000-0000-0000-00000000000d';
+        get diagnostics n = row_count;
+        if n <> 0 then raise exception 'FAIL password-only owner changed a role'; end if;
+  exception when insufficient_privilege then null; end;
+  raise notice 'PASS owner needs the authenticator code to change roles';
+end $$;
+select set_config('request.jwt.claim.aal', 'aal2', false);
+do $$ declare n int; begin
+  select count(*) into n from public.bk_security_log where action = 'profile.role';
+  if n < 1 then raise exception 'FAIL role change not logged'; end if;
+  raise notice 'PASS role changes land in the security log';
+end $$;
+
+-- 3. a customer cannot point order emails at someone else
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000c', false);
+do $$ declare n int; begin
+  begin update public.bk_profiles set email = 'victim@example.test' where id = auth.uid();
+        raise exception 'FAIL customer changed their profile email';
+  exception when insufficient_privilege then null; end;
+  update public.bk_profiles set full_name = 'Cara B', phone = '212 555 0100' where id = auth.uid();
+  select count(*) into n from public.bk_security_log; if n <> 0 then raise exception 'FAIL customer reads the security log'; end if;
+  raise notice 'PASS profile email locked to the sign-in email; name and phone still editable; log hidden';
+end $$;
+reset role;
+update auth.users set email = 'cara.new@example.test' where id = '50000000-0000-0000-0000-00000000000c';
+do $$ begin
+  if (select email from public.bk_profiles where id = '50000000-0000-0000-0000-00000000000c') <> 'cara.new@example.test' then
+    raise exception 'FAIL confirmed email change not copied'; end if;
+  raise notice 'PASS confirmed sign-in email change is copied to the profile';
+end $$;
+set role authenticated;
+
+-- 4. repeating an item in one bag does not get round the per-person limit
+do $$ begin
+  perform public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001',
+        '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":2},{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":2}]');
+  raise exception 'FAIL duplicate lines beat the limit';
+exception when sqlstate 'P0001' then raise notice 'PASS duplicate lines refused: %', sqlerrm; end $$;
+-- and one account cannot fire off orders without pause
+do $$ declare i int; begin
+  for i in 1..5 loop
+    perform public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001',
+          '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":1}]');
+    perform public.bk_cancel_my_order((select id from public.bk_orders where profile_id = auth.uid() and status = 'confirmed' limit 1));
+  end loop;
+  perform public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001',
+        '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":1}]');
+  raise exception 'FAIL sixth order in ten minutes accepted';
+exception when sqlstate 'P0001' then raise notice 'PASS order rate limit: %', sqlerrm; end $$;
+
+-- 6. no sign-in, no access
+reset role;
+set role anon;
+do $$ begin
+  begin perform 1 from public.bk_profiles limit 1; raise exception 'FAIL anon reads profiles';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.bk_events limit 1; raise exception 'FAIL anon reads events';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.bk_security_settings limit 1; raise exception 'FAIL anon reads security settings';
+  exception when insufficient_privilege then null; end;
+  if public.bk_is_staff() then raise exception 'FAIL anon is staff'; end if;
+  raise notice 'PASS anon has no grants on private tables';
+end $$;
+reset role;
+set role authenticated;
+do $$ begin
+  begin perform 1 from public.bk_security_settings limit 1; raise exception 'FAIL signed-in reads security settings';
+  exception when insufficient_privilege then null; end;
+  begin truncate public.bk_content; raise exception 'FAIL truncate allowed';
+  exception when insufficient_privilege then null; end;
+  raise notice 'PASS security switch hidden from the API; no truncate';
+end $$;
+reset role;
+
+-- 1b. turning the requirement off is a database-owner step, and it is logged
+update public.bk_security_settings set enabled = false where key = 'staff_mfa';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000b', false);
+select set_config('request.jwt.claim.aal', 'aal1', false);
+do $$ begin
+  if not public.bk_is_staff() then raise exception 'FAIL switch off not honoured'; end if;
+  raise notice 'PASS the database owner can switch the code requirement off in an emergency';
+end $$;
+reset role;
+update public.bk_security_settings set enabled = true where key = 'staff_mfa';
+do $$ declare n int; begin
+  select count(*) into n from public.bk_security_log where action = 'setting.staff_mfa';
+  if n < 2 then raise exception 'FAIL switch changes not logged (%)', n; end if;
+  raise notice 'PASS switch changes logged';
+end $$;
+select set_config('request.jwt.claim.aal', '', false);

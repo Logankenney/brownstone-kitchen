@@ -4,9 +4,15 @@ import { createClient } from '@supabase/supabase-js'
 import type { ActivityEvent, DataStore, Order, Product, Profile, Release, SiteContent } from './types'
 import { seedContent } from '../content/seed'
 import { visitTags } from './track'
+import { checkNewPassword } from './password'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+// The live client, for the Kitchen's two-step sign-in (views/StaffGate.tsx). null in the browser preview.
+export let liveClient: SupabaseClient | null = null
 
 export function supabaseStore(url: string, key: string): DataStore {
   const sb = createClient(url, key)
+  liveClient = sb
   const listeners = new Set<() => void>(); const ping = () => listeners.forEach(f => f())
   sb.auth.onAuthStateChange(() => ping())
   sb.channel('bk-live').on('postgres_changes', { event: '*', schema: 'public', table: 'bk_orders' }, ping)
@@ -63,6 +69,7 @@ export function supabaseStore(url: string, key: string): DataStore {
     },
     async signUp(email, password, fullName, emailOptIn, zip) {
       // bk_attr: the ZIP (reduced to a neighborhood in the database) and this visit's campaign tags, for the marketing numbers
+      await checkNewPassword(password, email)
       const bk_attr = { zip: /^\d{5}$/.test(zip ?? '') ? zip : null, utm: visitTags() }
       const r = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: fullName, bk_attr }, emailRedirectTo: location.origin + location.pathname + '#account' } })) as any
       if (r.session && emailOptIn) await sb.from('bk_profiles').update({ email_opt_in: true }).eq('id', r.user.id)

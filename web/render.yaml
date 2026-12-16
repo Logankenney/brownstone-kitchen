@@ -12,13 +12,44 @@ services:
         sync: false
       - key: VITE_SUPABASE_ANON_KEY
         sync: false
+    # Security headers (2026-12-16). The policy names the Supabase project by its address: if the project ever moves,
+    # change fysavapsfjdjudkbrtlb below too. The site loads nothing from other sites except the Supabase project, the
+    # password breach check (api.pwnedpasswords.com, hash prefix only) and the Artlist copies of the table photo and video
+    # until they are saved into web/src/assets. Check a live site with https://securityheaders.com after deploy.
     headers:
       - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://fysavapsfjdjudkbrtlb.supabase.co https://cms-toolkit-artifacts.artlist.io; media-src 'self' blob: https://fysavapsfjdjudkbrtlb.supabase.co https://cms-toolkit-artifacts.artlist.io; connect-src 'self' https://fysavapsfjdjudkbrtlb.supabase.co wss://fysavapsfjdjudkbrtlb.supabase.co https://api.pwnedpasswords.com; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types 'none'"
+      - path: /*
+        name: Strict-Transport-Security
+        value: "max-age=63072000; includeSubDomains"
+      - path: /*
+        name: X-Content-Type-Options
+        value: "nosniff"
+      - path: /*
         name: X-Frame-Options
-        value: DENY
+        value: "DENY"
       - path: /*
         name: Referrer-Policy
-        value: strict-origin-when-cross-origin
+        value: "strict-origin-when-cross-origin"
+      - path: /*
+        name: Permissions-Policy
+        value: "accelerometer=(), autoplay=(self), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(self), serial=(), usb=(), xr-spatial-tracking=()"
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: "same-origin"
+      - path: /*
+        name: Cross-Origin-Resource-Policy
+        value: "same-origin"
+      - path: /*
+        name: X-Permitted-Cross-Domain-Policies
+        value: "none"
+      - path: /*
+        name: X-DNS-Prefetch-Control
+        value: "off"
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
