@@ -12,7 +12,7 @@ export function Story() {
       <div>
         <h1>Our kitchen</h1>
         <div className="prose">{c?.story.map((t, i) => <p key={i}>{t}</p>)}</div>
-        <p style={{ marginTop: 28 }}><a className="btn ghost" href="#archive">See past releases</a></p>
+        <p style={{ marginTop: 28, display: 'flex', gap: 10, flexWrap: 'wrap' }}><a className="btn" href="#week">See this week’s bake</a><a className="btn ghost" href="#archive">Past bakes</a></p>
       </div>
     </div>
   </div>

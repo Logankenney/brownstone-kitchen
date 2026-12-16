@@ -58,10 +58,10 @@ export function App() {
       {route === 'kitchen' && <Suspense fallback={<div className="wrap page muted">Loading the kitchen…</div>}><Kitchen /></Suspense>}
     </main>
     <footer><div className="wrap">
-      <div><span className="mark">Brownstone Kitchen</span><p>Sourdough, artisan bread and crackers, made in small numbers in Harlem. One release a week, picked up Friday through Monday.</p>
-        <p className="small" style={{ opacity: .7 }}>The pickup address comes with your confirmation.</p>
+      <div><span className="mark">Brownstone Kitchen</span><p>Sourdough, country breads and crackers from a Harlem kitchen. A fresh bake each week, picked up Friday to Monday.</p>
+        <p className="small" style={{ opacity: .7 }}>The pickup address arrives with your confirmation.</p>
         <p className="small" style={{ opacity: .7 }}>A <a href="https://mentisveritas.com/" rel="noopener" style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}>Mentis Veritas</a> product.</p></div>
-      <div><a href="#week">This week</a><a href="#archive">Past releases</a><a href="#story">Our kitchen</a></div>
+      <div><a href="#week">This week’s bake</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a></div>
       <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">Join the list</a>}</div>
     </div></footer>
     {store.mode === 'demo' && <div className="demo">Preview: orders and accounts stay in this browser and nothing is charged. To see the kitchen side, sign in as kitchen@brownstone.test with the password bake-demo.</div>}

@@ -81,10 +81,10 @@ export const seedContent: SiteContent = {
   divider: 'pantry',   // the garland between items; themes live in content/dividers.tsx
   mode: 'store', phase: 'apartment',   // Phase 1: selling is on, the home line only; switch to 'shared' when the commercial kitchen starts producing
   story: [
-    'Brownstone Kitchen starts in an apartment kitchen in Harlem, with one oven and a starter fed twice a day.',
-    'We make a few things and make them carefully. Bread is flour, water, salt and time. When we add something, it’s because it makes the food better, and every ingredient is on the page before you order.',
-    'That’s also why there’s a limit. One oven bakes a set number of loaves, so each week is one small release. When it’s gone, the next one is a few days away.',
-    'As we grow we’ll move into a shared commercial kitchen, bake more each week and add more pickup times.',
+    'Brownstone Kitchen begins in a Harlem apartment kitchen: one oven, a starter fed morning and night, and plenty of patience.',
+    'We bake a short list of things and give each one our full attention. Bread is flour, water, salt and time. Anything more earns its place by making the food better, and every ingredient is on the page before you order.',
+    'One oven bakes a set number of loaves, so each week is a small bake made for the orders in hand. When the rack is empty, the next bake is a few days off.',
+    'Next comes a shared commercial kitchen, with fresh pasta, pickles, more bread each week and more pickup times.',
   ],
   history: [{ date: '2026-12-15', title: 'Brownstone Kitchen begins', text: 'Recipes for country sourdough, seeded loaves and sourdough crackers are tested in a Harlem apartment kitchen.' }],
   pickup: 'The pickup address comes with your order confirmation.',

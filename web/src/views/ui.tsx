@@ -48,11 +48,13 @@ export function Ticks({ stock, sold, p, open = true }: { stock: number; sold: nu
   const words = p && NOUNS[p.unit], n = (k: number) => words ? `${k} ${words[k === 1 ? 0 : 1]}` : `${k}`
   const low = left > 0 && (left <= 3 || left * 4 <= stock)
   const cols = Math.min(12, shown <= 8 ? Math.max(shown, 5) : Math.ceil(shown / (shown <= 16 ? 2 : 3)))   // one, two or three shelves
-  const [head, nudge] = left === 0 ? ['All spoken for this week', 'The oven is on again in a few days.']
+  // the line under the rack changes from item to item, so a page of racks doesn't repeat itself
+  const say = (lines: string[]) => lines[(p?.sort ?? 0) % lines.length]
+  const [head, nudge] = left === 0 ? ['All spoken for this week', say(['The oven is on again in a few days.', 'Another bake is a few days away.'])]
     : left === 1 ? ['The very last one', 'Still warm, and yours if you’re quick.']
-    : low ? [`Only ${n(left)} left`, 'One is still yours. Don’t let it cool.']
-    : left < stock ? [`${n(left)} left of ${stock}`, 'Neighbors are calling theirs. One is still yours.']
-    : [`All ${n(left)} still on the rack`, 'Baked to order, never extra. Call yours early.']
+    : low ? [`${n(left)} left`, say(['One is still yours. Don’t let it cool.', 'Nearly gone. There’s still one with your name on it.'])]
+    : left < stock ? [`${n(left)} left of ${stock}`, say(['Neighbors are calling theirs. One is still yours.', 'Going steadily. Plenty of warmth left on the shelf.', 'Finding homes all week. Save yours.'])]
+    : [`All ${n(left)} on the rack`, say(['Baked to order. Early birds do best.', 'A full shelf, waiting for its people.', 'Fresh for pickup day. Save yours early.', 'Made in small numbers, so the first ones go first.'])]
   return <div className={'rackbox' + (low ? ' low' : '') + (left ? '' : ' gone')}>
     <div className="rack" aria-hidden="true" style={{ '--cols': cols, '--w': Math.min(30, Math.floor((246 - 3 * (cols - 1)) / cols)) + 'px' } as CSSProperties}>{Array.from({ length: shown }, (_, i) => i < on ? <Mini key={i} kind={p ? miniFor(p) : 'boule'} />
       : <svg key={i} className="crumbs" viewBox="0 0 24 22"><circle cx="7.5" cy="19.5" r="1.2" /><circle cx="12.5" cy="20.5" r=".9" /><circle cx="16.5" cy="19" r="1.1" /></svg>)}</div>
