@@ -201,6 +201,10 @@ make it animated but close to life like"; also "replace the lake animation with 
   sea salt, cracked black pepper, four seed, za'atar, a seasonal one (winter: orange, fennel and pepper) on the home line
   with store-bought dried spices and seeds, plus rosemary and thyme on the commercial line. The four new ones have stand-in
   recipes and prices and sit in `unconfirmedSlugs`; the plan wants each new home product added to the registration first.
+- Pasta specials (Logan 2026-12-16: "offer pasta on limited release and specialty items"): lemon and black pepper tagliatelle,
+  saffron pappardelle and winter squash and sage ravioli join the egg tagliatelle and sage ravioli on the commercial line, as
+  small limited batches (low stock, one or two each). Fresh pasta needs the commercial kitchen (New York's home processor list
+  has no pasta, and nothing kept cold is allowed), so they are hidden in Phase 1. Stand-in recipes and prices, in `unconfirmedSlugs`.
 - "How pickup works" has an animated bake strip (`web/src/views/BakeLine.tsx`): three brick ovens, steam, and covered pots
   whose lids lift one after another to show the loaf (Logan 2026-12-16: "more ovens and steam and lid reveals").
 - Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.

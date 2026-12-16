@@ -44,6 +44,16 @@ export const seedProducts: Product[] = [
     ['00 flour', 'eggs', 'semolina'], ['wheat', 'egg'], 'lb', 1600, 100, true),
   P('sage-ravioli', 'Sage and brown butter ravioli', 'pasta', 'Twelve ravioli, filled and frozen the day they are made.',
     ['00 flour', 'eggs', 'ricotta', 'butter', 'sage', 'sea salt'], ['wheat', 'egg', 'milk'], 'box', 1600, 110, true),
+  // Pasta specials (Logan 2026-12-16: "offer pasta on limited release and specialty items"). Fresh egg pasta needs the
+  // commercial kitchen: New York's home processor list has no pasta, and anything kept cold is barred. So these sit on the
+  // commercial line with the tagliatelle and ravioli, hidden in Phase 1, and run as small limited batches (low stock, one or
+  // two each) once the shared kitchen is producing. Stand-in recipes and prices until he confirms: in unconfirmedSlugs.
+  P('lemon-pepper-tagliatelle', 'Lemon and black pepper tagliatelle', 'pasta', 'A limited run: egg tagliatelle with lemon zest and cracked black pepper rolled through the dough. Toss with butter and parmesan.',
+    ['00 flour', 'eggs', 'semolina', 'lemon zest', 'black pepper'], ['wheat', 'egg'], 'lb', 1800, 102, true),
+  P('saffron-pappardelle', 'Saffron pappardelle', 'pasta', 'A limited run: wide ribbons of saffron-gold egg pasta, cut by hand. Made for slow braises and rich ragù.',
+    ['00 flour', 'eggs', 'semolina', 'saffron'], ['wheat', 'egg'], 'lb', 2000, 104, true),
+  P('squash-ravioli', 'Winter squash and sage ravioli', 'pasta', 'This season’s ravioli: roasted squash, ricotta and sage. Twelve, frozen the day they are made.',
+    ['00 flour', 'eggs', 'roasted winter squash', 'ricotta', 'parmesan', 'sage', 'nutmeg', 'sea salt'], ['wheat', 'egg', 'milk'], 'box', 1800, 112, true),
   P('garlic-dill-pickles', 'Garlic dill pickles', 'pickles', 'Cucumbers with our own dill and chilies.',
     ['cucumbers', 'water', 'vinegar', 'sea salt', 'garlic', 'dill', 'chili'], [], 'jar', 1200, 120, true),
   // PLACEHOLDERS, not Logan's recipes: giardiniera, Sunday sauce, the Margherita pizza and the two pinwheels were added on 2026-12-15 with stand-in
@@ -67,7 +77,7 @@ export const seedProducts: Product[] = [
 
 // Products whose recipe, allergens and price Logan has not confirmed. The preview shows them; the database seed adds them
 // switched off, so they cannot appear on the live store until he turns each one on in the Kitchen page. Remove a slug once confirmed.
-export const unconfirmedSlugs = ['black-pepper-crackers', 'seeded-crackers', 'zaatar-crackers', 'seasonal-crackers', 'giardiniera', 'sunday-sauce', 'margherita-pizza', 'saturday-pinwheel', 'special-pinwheel', 'scallion-chili-sourdough']
+export const unconfirmedSlugs = ['lemon-pepper-tagliatelle', 'saffron-pappardelle', 'squash-ravioli', 'black-pepper-crackers', 'seeded-crackers', 'zaatar-crackers', 'seasonal-crackers', 'giardiniera', 'sunday-sauce', 'margherita-pizza', 'saturday-pinwheel', 'special-pinwheel', 'scallion-chili-sourdough']
 
 // Which part of the generated flat-lay photo shows a product (0 = left edge, 1 = right edge). Empty since 2026-12-16:
 // every product has its own render, and Logan wants no picture to show items from another category ("only show crackers",
@@ -131,7 +141,7 @@ export function previewReleases(now = new Date()): Release[] {
     { id: 'rel-preview-2', number: 2, title: 'First Bake', weekOf: monday, story: 'Bread and crackers, Monday baguettes, plus fresh pasta, sauce, pickles and a Margherita pizza from the commercial kitchen.',
       status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
       perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('scallion-chili-sourdough', 10, 0, 2, 2), item('baguette', 16, 0, 3, 13), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('black-pepper-crackers', 16, 0, 3, 15), item('seeded-crackers', 16, 0, 3, 16), item('zaatar-crackers', 16, 0, 3, 18), item('seasonal-crackers', 12, 0, 2, 17), item('saturday-pinwheel', 12, 0, 2, 5),
-        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10), item('margherita-pizza', 8, 0, 2, 11),   // day specials: Saturday only, Sunday only, Monday only
+        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('lemon-pepper-tagliatelle', 6, 0, 1, 7), item('saffron-pappardelle', 6, 0, 1, 7), item('squash-ravioli', 8, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10), item('margherita-pizza', 8, 0, 2, 11),   // day specials: Saturday only, Sunday only, Monday only
         item('special-pinwheel', 0, 0, 2, 14)],   // listed, none made yet: shows as not on the rack
       slots: slots(pickupFri, 'p2') },
     { id: 'rel-preview-1', number: 1, title: 'Test bake for neighbors', weekOf: addDays(monday, -7), story: 'A small test run to set oven times and portions.',
