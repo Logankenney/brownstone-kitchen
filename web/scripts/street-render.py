@@ -239,7 +239,7 @@ def logo_plaque(loc, rad):
     """The bakery's logo as a painted round plaque: the picture on a disc with a thin brass edge behind it."""
     import os
     here = os.path.dirname(os.path.abspath(__file__))
-    for src in (os.path.join(here, '..', 'src', 'assets', 'brownstone-kitchen-logo.png'), os.path.join(os.path.dirname(OUT) or '.', 'brownstone-kitchen-logo.png')):
+    for src in (os.path.join(here, 'brownstone-kitchen-logo.png'), os.path.join(os.path.dirname(OUT) or '.', 'brownstone-kitchen-logo.png')):
         if os.path.exists(src): break
     else: return
     m, nt, p = node_mat('logo'); n = nt.nodes
@@ -334,7 +334,7 @@ def rowhouse(x0, w, kind, flip, floors=4, bakery=False, seed=0, dim=False):
     add_box(trimm, dx0 - .5, dx1 + .5, -.32, .05, 4.6, 4.95); add_box(trimm, dx0 - .6, dx1 + .6, -.42, .05, 4.95, 5.08)
     if bakery:
         # Logan 2026-12-16: "remove purple wreath on door. lets build a logo and post it there instead": the round
-        # Brownstone Kitchen plaque (src/assets/brownstone-kitchen-logo.svg, as a 1024 px picture) hangs on the door
+        # Brownstone Kitchen plaque (src/assets/brownstone-kitchen-logo.svg; scripts/brownstone-kitchen-logo.png is it at 1024 px) hangs on the door
         logo_plaque((door_bay, .245, 3.5), .29)   # just proud of the door's raised panels (their faces are at y .27)
         for sx in (dx0 - .55, dx1 + .55):   # lanterns either side of the door
             add_box(IRON, sx - .1, sx + .1, -.26, -.06, 3.0, 3.42); add_box(LAMPGLASS, sx - .07, sx + .07, -.23, -.09, 3.05, 3.36)

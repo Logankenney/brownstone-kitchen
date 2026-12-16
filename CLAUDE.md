@@ -155,8 +155,8 @@ make it animated but close to life like"; also "replace the lake animation with 
   old brick wall, a marble counter with loaves on stands, pendant lights (no wreaths in those windows).
   The front door carries the bakery's logo in place of a wreath (Logan 2026-12-16: "remove purple wreath on door. lets
   build a logo and post it there instead"): a round plaque in the awning's green with a brass ring, a sourdough boule on a
-  three-step stoop, the name lettered round it in Fraunces (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses the
-  1024 px PNG beside it).
+  three-step stoop, the name lettered round it in Fraunces (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
+  at 1024 px, `web/scripts/brownstone-kitchen-logo.png`).
   Every street tree is wrapped in warm white Christmas lights, round the trunk and up each main limb, with more scattered
   through the branches (Logan: "wrapped in white Christmas lights", "Fix all the trees and do the same"). The basement shop
   window shows boules, batards, focaccia, pinwheels, baguettes and cracker bags, with two little lit trees (no blade sign). Its upper windows are dressed
