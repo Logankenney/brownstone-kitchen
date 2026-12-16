@@ -3,11 +3,13 @@ import { useApp } from '../App'
 import { resetDemo } from '../lib/demo'
 import { fmtTime, money, payWords, slotLabel, statusWords, store } from '../lib/store'
 import { isStaff } from '../lib/types'
-import type { Category, HistoryEntry, Order, OrderStatus, Product, Release, SiteContent, Unit } from '../lib/types'
+import type { Category, HistoryEntry, Newsletter, NoticeKind, Order, OrderStatus, Product, Release, SiteContent, Unit } from '../lib/types'
 import { useLive } from './ui'
 import { Garland } from './ui'
 import { defaultDivider, dividerRenamed, dividerThemes } from '../content/dividers'
 import { dayName, dayOf, dayWords } from '../lib/days'
+import { renderNewsletter } from '../../supabase/functions/_shared/newsletter'
+import { campaignFor, draftFromRelease } from '../lib/newsletterDraft'
 
 const newId = () => crypto.randomUUID()
 const dollars = (c: number) => (c / 100).toFixed(2)
@@ -19,16 +21,16 @@ const fromLocal = (v: string) => { const guess = new Date(v + 'Z'); const off = 
 
 export function Kitchen() {
   const { me } = useApp()
-  const [tab, setTab] = useState<'orders' | 'release' | 'products' | 'site' | 'activity'>('orders')
+  const [tab, setTab] = useState<'orders' | 'release' | 'products' | 'newsletter' | 'notes' | 'site' | 'activity'>('orders')
   if (me === undefined) return <div className="wrap page muted">Loading…</div>
   if (!isStaff(me)) return <div className="wrap page"><h1>Kitchen</h1><p className="muted">This page is for the kitchen team. Sign in with a kitchen account on <a href="#account">the sign-in page</a>.</p></div>
   return <div className="wrap page">
     <h1>Kitchen</h1>
     <div className="tabs" role="tablist">
-      {([['orders', 'Orders and prep'], ['release', 'Releases'], ['products', 'Products'], ['site', 'Site text'], ['activity', 'Jarvis activity']] as const).map(([k, l]) =>
+      {([['orders', 'Orders and prep'], ['release', 'Releases'], ['products', 'Products'], ['newsletter', 'Newsletter'], ['notes', 'Notes to members'], ['site', 'Site text'], ['activity', 'Jarvis activity']] as const).map(([k, l]) =>
         <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
     </div>
-    {tab === 'orders' && <Orders />}{tab === 'release' && <Releases />}{tab === 'products' && <Products />}{tab === 'site' && <SiteText />}{tab === 'activity' && <Activity />}
+    {tab === 'orders' && <Orders />}{tab === 'release' && <Releases />}{tab === 'products' && <Products />}{tab === 'newsletter' && <NewsletterTab />}{tab === 'notes' && <Notes />}{tab === 'site' && <SiteText />}{tab === 'activity' && <Activity />}
   </div>
 }
 
@@ -183,6 +185,89 @@ function Products() {
       <label className="check"><input type="checkbox" checked={p.active} onChange={e => setP({ ...p, active: e.target.checked })} />In use</label>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 12, flexWrap: 'wrap' }}><button className="btn">Save product</button>{msg && <span className="small" role="status">{msg}</span>}</div>
     </form>}
+  </div>
+}
+
+/** The newsletter: write or start an issue from this week's release, see it exactly as members will, send a test to
+ *  yourself, then send it to every member who turned the newsletter on. A sent issue is kept and cannot change. */
+function NewsletterTab() {
+  const [d, err] = useLive(async () => ({ list: await store.newsletters(), cur: await store.currentRelease(), ps: await store.products(), n: await store.newsletterAudience() }))
+  const [ed, setEd] = useState<Newsletter | null>(null); const [msg, setMsg] = useState(''); const [armed, setArmed] = useState(false); const [busy, setBusy] = useState(false)
+  if (!d) return <p className="muted">{err || 'Loading…'}</p>
+  const site = location.origin + location.pathname
+  const blank = (): Newsletter => ({ id: newId(), subject: '', preheader: '', body: '', releaseId: d.cur?.id ?? null, campaign: d.cur ? campaignFor(d.cur) : 'oven-' + new Date().toISOString().slice(0, 7),
+    status: 'draft', draftedBy: 'kitchen', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), sentAt: null, sentCount: 0 })
+  const open = (n: Newsletter) => { setEd(n); setMsg(''); setArmed(false) }
+  const fromRelease = () => d.cur && setEd({ ...(ed ?? blank()), ...draftFromRelease(d.cur, d.ps, site) })
+  const run = async (f: () => Promise<string>) => { setBusy(true); setMsg(''); try { setMsg(await f()) } catch (x: any) { setMsg(x.message) } finally { setBusy(false); setArmed(false) } }
+  const save = () => run(async () => { await store.saveNewsletter(ed!); return 'Draft saved.' })
+  const test = () => run(async () => { await store.saveNewsletter(ed!); await store.sendNewsletter(ed!.id, true); return store.mode === 'demo' ? 'The preview sends no email; on the live site a test goes to your own address.' : 'Test sent to your own address.' })
+  const send = () => armed ? run(async () => { await store.saveNewsletter(ed!); const r = await store.sendNewsletter(ed!.id, false); setEd(null)
+    return `Sent to ${r.sent} member${r.sent === 1 ? '' : 's'}.${r.failed ? ` ${r.failed} could not be sent; the email service refused them.` : ''}${store.mode === 'demo' ? ' (The preview sends no email.)' : ''}` }) : setArmed(true)
+  const mail = ed && renderNewsletter(ed, { siteUrl: site, unsubscribeUrl: site + '#unsubscribe-preview', canReply: true })
+  const sent = ed?.status !== undefined && ed.status !== 'draft'
+  return <div className="cols">
+    <div className="card">
+      {!ed ? <><h2>Issues</h2>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+          {d.cur && <button className="btn" onClick={() => { const n = blank(); setEd({ ...n, ...draftFromRelease(d.cur!, d.ps, site) }); setMsg('') }}>Start from {d.cur.title}</button>}
+          <button className="btn ghost" onClick={() => open(blank())}>Blank issue</button></div>
+        <p className="small muted">{d.n} member{d.n === 1 ? '' : 's'} have the newsletter on. Members turn it on and off on their profile, and every issue has a stop link.</p>
+        {!d.list.length ? <p className="muted">No issues yet.</p> : <ul className="hist">{d.list.map(n => <li key={n.id}><div><b>{n.subject}</b>
+          <div className="small muted">{n.status === 'sent' ? `Sent ${fmtTime(n.sentAt!)} to ${n.sentCount}` : n.status === 'sending' ? 'Sending…' : `Draft${n.draftedBy === 'duet' ? ' from Claude Duet' : ''}, saved ${fmtTime(n.updatedAt)}`} · {n.campaign}</div></div>
+          <div style={{ display: 'flex', gap: 4 }}><button className="btn quiet" onClick={() => open(n)}>{n.status === 'draft' ? 'Open' : 'View'}</button>
+            {n.status === 'draft' && <button className="btn quiet" onClick={() => store.deleteNewsletter(n.id).catch(e => setMsg(e.message))}>Delete</button>}</div></li>)}</ul>}
+        {msg && <p className="small" role="status">{msg}</p>}</>
+      : <><h2>{sent ? 'Sent issue' : 'Write the issue'}</h2>
+        <fieldset disabled={sent || busy} style={{ border: 0, padding: 0, margin: 0 }}>
+          <label className="f">Subject<input value={ed.subject} maxLength={120} onChange={e => setEd({ ...ed, subject: e.target.value })} /></label>
+          <label className="f">Inbox line<span className="h">The grey line inboxes show after the subject.</span><input value={ed.preheader} maxLength={160} onChange={e => setEd({ ...ed, preheader: e.target.value })} /></label>
+          <label className="f">Letter<span className="h">A blank line starts a paragraph. “## ” starts a heading, “- ” a list line, and a link on its own line becomes a button. Never the pickup street address.</span>
+            <textarea rows={14} maxLength={8000} value={ed.body} onChange={e => setEd({ ...ed, body: e.target.value })} /></label>
+          <label className="f">Campaign tag<span className="h">For the email numbers: justproofed-YYYY-wNN for a weekly issue, oven-YYYY-MM for the monthly one.</span>
+            <input value={ed.campaign} onChange={e => setEd({ ...ed, campaign: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} /></label>
+        </fieldset>
+        {!sent && <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button className="btn" disabled={busy || ed.subject.trim().length < 2} onClick={send}>{armed ? `Press again to send to ${d.n}` : `Send to ${d.n} member${d.n === 1 ? '' : 's'}`}</button>
+          <button className="btn ghost" disabled={busy || ed.subject.trim().length < 2} onClick={test}>Send a test to me</button>
+          <button className="btn quiet" disabled={busy || ed.subject.trim().length < 2} onClick={save}>Save draft</button>
+          {d.cur && <button className="btn quiet" disabled={busy} onClick={fromRelease}>Refill from {d.cur.title}</button>}</div>}
+        <button className="btn quiet" onClick={() => { setEd(null); setArmed(false) }}>Back to issues</button>
+        {msg && <p className="small" role="status">{msg}</p>}</>}
+    </div>
+    <div className="card"><h2>As members see it</h2>
+      {mail ? <><p className="small muted" style={{ margin: '0 0 8px' }}><b>{mail.subject || 'No subject yet'}</b> · {ed!.preheader}</p>
+        <iframe title="Newsletter preview" srcDoc={mail.html} sandbox="" style={{ width: '100%', height: 640, border: '1px solid var(--line)', borderRadius: 6, background: '#e3e4e0' }} /></>
+        : <p className="muted small">Open or start an issue to see it here, exactly as it will arrive.</p>}
+    </div>
+  </div>
+}
+
+/** Notes from the baker: they show on each member's profile page under "From the kitchen". Nothing is emailed. */
+function Notes() {
+  const [d, err] = useLive(async () => { const r = await store.currentRelease(); return { notes: await store.notices(), os: r ? await store.allOrders(r.id) : [] } })
+  const blank = { kind: 'note' as NoticeKind, title: '', body: '', profileId: null as string | null }
+  const [n, setN] = useState(blank); const [msg, setMsg] = useState('')
+  if (!d) return <p className="muted">{err || 'Loading…'}</p>
+  const people = [...new Map(d.os.filter(o => o.profileId).map(o => [o.profileId!, o.customerName || o.customerEmail || o.code])).entries()]
+  const who = (id: string | null) => !id ? 'Every member' : people.find(([k]) => k === id)?.[1] ?? 'One member'
+  const send = async (e: React.FormEvent) => { e.preventDefault(); setMsg(''); try { await store.sendNotice(n); setN(blank); setMsg('Sent. It shows on their profile now.') } catch (x: any) { setMsg(x.message) } }
+  return <div className="cols">
+    <form className="card" onSubmit={send} noValidate><h2>Write a note</h2>
+      <p className="small muted">It shows on the member's profile under “From the kitchen”, marked new until they open it. No email or text is sent.</p>
+      <label className="f">Kind<select value={n.kind} onChange={e => setN({ ...n, kind: e.target.value as NoticeKind })}>
+        <option value="note">From the baker</option><option value="release">New release</option><option value="pickup">Pickup</option></select></label>
+      <label className="f">To<select value={n.profileId ?? ''} onChange={e => setN({ ...n, profileId: e.target.value || null })}>
+        <option value="">Every member</option>{people.map(([id, name]) => <option key={id} value={id}>{name} (ordered this week)</option>)}</select></label>
+      <label className="f">Title<input value={n.title} maxLength={90} onChange={e => setN({ ...n, title: e.target.value })} /></label>
+      <label className="f">Note<span className="h">A sentence or two. Never the pickup street address.</span><textarea maxLength={600} value={n.body} onChange={e => setN({ ...n, body: e.target.value })} /></label>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn" disabled={n.title.trim().length < 2}>Send note</button>{msg && <span className="small" role="status">{msg}</span>}</div>
+    </form>
+    <div className="card"><h2>Sent notes</h2>
+      {!d.notes.length ? <p className="muted">None yet.</p> : <ul className="hist">{d.notes.map(x => <li key={x.id}><div><b>{x.title}</b>
+        <div className="small muted">{fmtTime(x.at)} · {who(x.profileId)}</div>{x.body && <div className="small">{x.body}</div>}</div>
+        <button type="button" className="btn quiet" onClick={() => store.deleteNotice(x.id).catch(e => setMsg(e.message))}>Remove</button></li>)}</ul>}
+    </div>
   </div>
 }
 

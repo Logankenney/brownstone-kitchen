@@ -426,3 +426,53 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
   .sb-feeds th:nth-child(4),.sb-feeds td:nth-child(4){display:none}
 }
 @media print{header.top,footer,.demo,.sb-go,.sb .kicker:first-child{display:none!important}.sb-cert{border-color:#8a4f27}body::after{display:none}}
+
+/* member profile (Logan 2026-12-16): one condensed page for what's coming up, notes from the kitchen, past orders,
+   details and the release email. Colours come from the shared variables only. */
+.page.acct{padding-left:var(--g);padding-right:var(--g)}   /* .page resets .wrap's side padding; keep it here */
+.acct-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 20px;flex-wrap:wrap;margin-bottom:22px}
+.acct-head h1{font-size:clamp(38px,5.2vw,64px);margin-bottom:8px}
+.acct-head p{margin:0;font-size:15px}
+.acct-next{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-bottom:18px}
+.acct-pick{display:grid;gap:4px;justify-items:start;padding:16px 18px;border-radius:8px;background:var(--paper);border-left:4px solid var(--line);text-decoration:none}
+.acct-pick.ready{border-left-color:var(--dill)}
+.acct-pick b{font-family:var(--display);font-variation-settings:'SOFT' 100;font-weight:520;font-size:22px;line-height:1.2}
+.acct-pick .go{text-decoration:underline}
+.acct-pick:hover .go{color:var(--ink)}
+.acct-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.acct-grid .card+.card{margin-top:16px}
+@media(max-width:860px){.acct-grid{grid-template-columns:1fr}}
+.acct-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.acct-h h2{margin:0 auto 0 0}
+.acct-h .btn.quiet{min-height:36px}
+.acct-new{background:var(--dill);color:var(--on-dill);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600}
+.acct-note{display:grid;gap:2px;padding:10px 0 10px 14px;border-top:1px solid var(--line);border-left:3px solid transparent;margin-left:-17px;text-decoration:none}
+.acct-note summary{display:grid;gap:2px;cursor:pointer;list-style:none}
+.acct-note summary::-webkit-details-marker{display:none}
+.acct-note .k{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+.acct-note b{font-weight:600}
+.acct-note.unread{border-left-color:var(--dill)}
+.acct-note.unread b::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dill);margin-left:8px;vertical-align:middle}
+.acct-note p{margin:6px 0 2px;max-width:60ch}
+.acct-note.live{border-left-color:var(--crust)}
+.acct-note.live .k{color:var(--crust);font-weight:600}
+.acct-orders{list-style:none;margin:0;padding:0}
+.acct-orders li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.acct-orders a{font-weight:600}
+.acct-orders .r{text-align:right;display:grid;justify-items:end;align-content:start;gap:2px}
+.acct-orders .r .btn.quiet{min-height:32px;padding:0}
+.acct-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;font-size:15px}
+.acct-dl dt{color:var(--ink2)}
+.acct-dl dd{margin:0;overflow-wrap:anywhere}
+.acct-switch{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.acct-switch>span{display:grid;gap:2px}
+.acct-switch input{appearance:none;flex:none;width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+.acct-switch input::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--paper);transition:transform .15s}
+.acct-switch input:checked{background:var(--dill)}
+.acct-switch input:checked::after{transform:translateX(18px)}
+.acct-switch input:disabled{opacity:.45;cursor:not-allowed}
+.acct-issues{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.acct-issues>summary{cursor:pointer;font-weight:600;font-size:15px;padding:4px 0}
+.acct-issues .acct-note{margin-left:0;padding-left:0;border-left:0}
+.acct-letter h3{font-size:17px;margin:12px 0 4px}
+.acct-letter p{margin:6px 0}.acct-letter ul{margin:4px 0;padding-left:18px}
