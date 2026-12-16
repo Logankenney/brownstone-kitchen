@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { lake, type Film } from '../lib/lake'
+import { street, streetFocus } from '../lib/street'
 import { allowsDay, dayName, dayOf, dayWords, listWords } from '../lib/days'
 import { Garland } from './ui'
 import { useApp } from '../App'
@@ -9,13 +10,23 @@ import { fmtDay, fmtTime, money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { ProductPic, Qty, Ticks, useLive } from './ui'
 
-/** The front of the page: the brownstone photo when there is one (media.front), otherwise the lake film. Text sits over it. */
+/** The front of the page: Logan's own photo when there is one (media.front), otherwise the rendered Upper West Side
+ *  street with its live layer (media.street), otherwise the painted lake film. Text sits over it. */
 function Hero({ children }: { children: React.ReactNode }) {
   const cv = useRef<HTMLCanvasElement>(null)
-  useEffect(() => { if (media.front.src || !cv.current) return; const f: Film = lake(cv.current); return () => f.stop() }, [])
+  const mode = media.front.src ? 'photo' : media.street.src ? 'street' : 'lake'
+  useEffect(() => {
+    if (!cv.current) return
+    if (mode === 'street') { const phone = matchMedia('(max-width: 860px)'), f = street(cv.current, () => phone.matches ? streetFocus.phone : streetFocus.desktop); return () => f.stop() }
+    if (mode === 'lake') { const f: Film = lake(cv.current); return () => f.stop() }
+  }, [mode])
   return <section className="hero" aria-label="This week">
-    <div className="film">
-      {media.front.src ? <img src={media.front.src} alt={media.front.alt} fetchPriority="high" />
+    <div className={'film' + (mode === 'street' ? ' street' : '')}>
+      {mode === 'photo' ? <img src={media.front.src} alt={media.front.alt} fetchPriority="high" />
+        : mode === 'street' ? <div className="push">
+          <img src={media.street.src} srcSet={media.street.small ? `${media.street.small} 1280w, ${media.street.src} 2560w` : undefined} sizes="100vw" alt={media.street.alt} fetchPriority="high" />
+          <canvas ref={cv} aria-hidden="true" />
+        </div>
         : <><canvas ref={cv} role="img" aria-label="A cabin bakery on a dock over a still lake in the pine woods. Its windows are lit, the baker is at the oven, loaves cool on the sill and smoke rises from the chimney." />
           {media.lakeVideo.src && <video src={media.lakeVideo.src} autoPlay muted loop playsInline aria-hidden="true" onError={e => (e.currentTarget.style.display = 'none')} />}</>}
     </div>

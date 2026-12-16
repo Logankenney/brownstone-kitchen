@@ -1,7 +1,7 @@
 // Generated media for Brownstone Kitchen (made with the Nano Banana / Artlist tools; nothing taken from other sites).
 // Files in src/assets win: `npm run media:fetch` downloads the full-resolution originals there,
 // so the deployed site never depends on the generator's CDN. Until then the remote copy is used.
-const files = import.meta.glob('../assets/*.{jpg,png,mp4}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const files = import.meta.glob('../assets/*.{jpg,png,webp,mp4}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const pick = (...names: string[]) => names.map(n => files['../assets/' + n]).find(Boolean)
 
 const remote = {
@@ -17,6 +17,12 @@ export const media = {
   tableVideo: { src: pick('table-video.mp4') ?? remote.tableVideo },
   // A filmed lake clip, if one is ever saved as src/assets/lake.mp4, plays over the painted scene on the home page.
   lakeVideo: { src: pick('lake.mp4') },
-  // the front page photo: save it as src/assets/front.jpg (or .png, .webp). While there is none, the painted lake film shows.
+  // A photo of Logan's own saved as src/assets/front.jpg (or .png, .webp) wins over everything below.
   front: { src: pick('front.jpg', 'front.png', 'front.webp'), alt: 'A New York City brownstone' },
+  // The Upper West Side street, rendered in 3D (scripts/street-render.py) with the live layer from lib/street.ts on top.
+  // The painted lake film shows only if this file is missing.
+  street: {
+    src: pick('street.webp'), small: pick('street-1280.webp'),
+    alt: 'A quiet Upper West Side street of brownstones at dusk in the snow. One stoop is wound with little lights, and under a green awning the bakery window glows with loaves on the shelves.',
+  },
 }

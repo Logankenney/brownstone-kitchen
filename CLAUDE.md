@@ -138,22 +138,28 @@ Logan 2026-12-15: pickup on Friday, Saturday, Sunday and Monday, with items that
   kitchen app's new-release defaults are still Friday and Saturday only, and it does not read or set `pickup_days` yet.
 - Sunday and Monday window times in the browser preview are stand-ins until Logan sets them.
 
-## Home page film (web/src/lib/lake.ts)
+## Home page street scene (web/src/lib/street.ts)
 
-Logan 2026-12-15: the home page opens on "the most homey and country baking scene in the woods over a lake".
+Logan 2026-12-16: "instead of the lake make it a tranquil UWS street with one special bakery themed standout brownstone,
+make it animated but close to life like"; also "replace the lake animation with a city scene".
 
-- The film is painted live on a canvas by `lake.ts` (cabin bakery on a dock, baker at the oven, smoke, mirrored water).
-  Nothing is downloaded and nothing from another site is used. The light follows New York time (the dawn/noon/dusk/night
-  buttons were removed at Logan's request). It pauses off screen and shows one still frame when reduced motion is asked for.
-- Logan 2026-12-15: the front image should be a real-looking photo of a New York City brownstone, not painted. Save it as
-  `web/src/assets/front.jpg` (or .png, .webp; `media.front`) and it replaces the film. None yet: Artlist had no credits.
+- `web/src/assets/street.webp` (and `street-1280.webp` for phones) is a Blender Cycles render of a snowy Upper West Side
+  brownstone block at dusk, made by `web/scripts/street-render.py` (open source `bpy`; every object is built in that file,
+  nothing from another site). The bakery is the one with the green awning, gold lettering, a shop window of loaves, a blade
+  sign, wreaths, string lights and two little lit trees.
+- `street.ts` draws the live layer over it on a canvas: falling snow, lamp and sconce glow, twinkling string lights, the
+  shop window's breathing glow, chimney steam and, every 16 to 34 seconds, a car's headlights coming up the street. The
+  points come from the same scene (`web/src/content/street-points.json`, written by the script's `points` mode); re-run it
+  whenever the camera or the bakery changes. CSS pushes in slowly toward the bakery. Reduced motion gets the still only.
+  The image's `object-position` in `styles.css` must match `streetFocus` in `street.ts` (phones crop to the bakery).
+- Order on the page: Logan's own photo saved as `web/src/assets/front.jpg` (or .png, .webp; `media.front`) wins; then the
+  street (`media.street`); the old painted lake film (`lake.ts`, kept) shows only if the street image is missing.
+- The site copy still says Harlem while the picture is the Upper West Side; Logan hasn't confirmed either.
 - Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer) and the Any day button
   (tap the chosen pickup day again to see every day).
 - Each item shows its pickup days under its name ("Pick up Friday, Saturday, Sunday or Monday", "Pick up Sunday only"), and
   each day button says "Sourdough" above that day's special when a sourdough loaf can be picked up that day (Logan 2026-12-15).
-- A filmed clip saved as `web/src/assets/lake.mp4` plays over the painted scene (`media.lakeVideo`). None exists yet:
-  the Artlist account had no credits or free generations left on 2026-12-15.
-- Under the film each item shows a rack (`Ticks` in `web/src/views/ui.tsx`): one little loaf, jar or bag for each one left on a
+- Under the front picture each item shows a rack (`Ticks` in `web/src/views/ui.tsx`): one little loaf, jar or bag for each one left on a
   wooden shelf, crumbs where one was taken, and a line that is hopeful and urgent. Logan 2026-12-15: no big ingredient-count number.
 - The divider between items is a moving garland. Its themes are the divider repository, `web/src/content/dividers.tsx` (pantry,
   bake day, day in the city, kitchen garden, holiday; Logan swapped "by the lake" for the city on 2026-12-15, and a saved
