@@ -67,7 +67,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: powershell -ExecutionPolicy Bypass -File packaging\build-windows.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: brownstone-kitchen-windows
           path: apps/desktop/dist/Brownstone Kitchen
