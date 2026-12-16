@@ -191,5 +191,17 @@ make it animated but close to life like"; also "replace the lake animation with 
   commercial kitchen loaf, so it is hidden in Phase 1 and seeded off until he confirms the recipe), baguette $9 (Monday only, home
   line), olive oil focaccia $24, sea salt crackers $11, egg tagliatelle $16, Margherita pizza $28, pinwheels $7 and $9. The business
   plan copy still has the old prices and the seeded loaf.
+- Product pictures (Logan 2026-12-16: "each render an object", "remove all other items from the view", "only show crackers"):
+  each product has its own render in `web/src/assets/products/<slug>.webp`, made by `web/scripts/product-render.py` (bpy,
+  every object built in the file) and packed by `web/scripts/pack-products.sh`. The product alone on an oat backdrop:
+  sourdough as several loaves in a lined willow basket (his pick of "single or multiple loafs in a basket"), crackers as
+  thin rolled sourdough rectangles with nothing else in frame. Order in `ProductPic`: the kitchen's uploaded photo, then the
+  render, then the old flat-lay crop, then a line drawing. Add a product: add a builder to PRODUCTS and render its slug.
+- Crackers come in a range (Logan 2026-12-16: "a multitude of cracker spice ranges of the same sourdough rolled style"):
+  sea salt, cracked black pepper, four seed, za'atar, a seasonal one (winter: orange, fennel and pepper) on the home line
+  with store-bought dried spices and seeds, plus rosemary and thyme on the commercial line. The four new ones have stand-in
+  recipes and prices and sit in `unconfirmedSlugs`; the plan wants each new home product added to the registration first.
+- "How pickup works" has an animated bake strip (`web/src/views/BakeLine.tsx`): three brick ovens, steam, and covered pots
+  whose lids lift one after another to show the loaf (Logan 2026-12-16: "more ovens and steam and lid reveals").
 - Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.
 - The Kitchen pages are a separate chunk that only staff download. The footer credits Mentis Veritas (mentisveritas.com).

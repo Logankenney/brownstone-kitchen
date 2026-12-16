@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { media } from '../content/media'
+import { media, productRender } from '../content/media'
 import type { Product } from '../lib/types'
 import { cropFor, mediaUrl, store } from '../lib/store'
 import { defaultDivider, dividerRenamed, dividerThemes, Mini, type MiniKind } from '../content/dividers'
@@ -7,17 +7,18 @@ import { defaultDivider, dividerRenamed, dividerThemes, Mini, type MiniKind } fr
 const ASPECT = 1280 / 542   // the flat-lay photo
 const BOX = 4 / 5           // product frame
 
-type ShapeKey = 'boule' | 'batard' | 'slab' | 'crackers' | 'pasta' | 'jar' | 'pizza' | 'pinwheel'
-const shapeFor = (p: Product): ShapeKey => p.unit === 'jar' ? 'jar' : /pizza/.test(p.slug) ? 'pizza' : /pinwheel/.test(p.slug) ? 'pinwheel' : p.category === 'crackers' ? 'crackers' : p.category === 'pasta' ? 'pasta' : p.category === 'pickles' ? 'jar'
+type ShapeKey = 'boule' | 'batard' | 'slab' | 'crackers' | 'pasta' | 'jar' | 'pizza' | 'pinwheel' | 'bag'
+const shapeFor = (p: Product): ShapeKey => p.unit === 'jar' ? 'jar' : /pizza/.test(p.slug) ? 'pizza' : /pinwheel/.test(p.slug) ? 'pinwheel' : p.category === 'pantry' ? 'bag' : p.category === 'crackers' ? 'crackers' : p.category === 'pasta' ? 'pasta' : p.category === 'pickles' ? 'jar'
   : p.category === 'artisan' ? 'slab' : /rye|seed|grain/.test(p.slug) ? 'batard' : 'boule'
 /** the little drawing that stands for one of this product on the rack */
 const miniFor = (p: Product): MiniKind => /sauce/.test(p.slug) ? 'sauce' : p.category === 'pantry' ? (p.unit === 'box' ? 'box' : 'bag') : shapeFor(p)
 const SWIRL = Array.from({ length: 71 }, (_, i) => { const a = i / 20 * 2 * Math.PI, q = 58 * i / 70; return `${i ? 'L' : 'M'}${(100 + q * Math.cos(a)).toFixed(1)} ${(125 + q * Math.sin(a)).toFixed(1)}` }).join('')
 
-/** The product's own photo if the kitchen uploaded one, else its crop of the generated flat lay, else a line drawing. */
+/** The product's own photo if the kitchen uploaded one, else its rendered picture (scripts/product-render.py), else its crop
+ *  of the generated flat lay, else a line drawing. Logan 2026-12-16: each picture shows the one product alone. */
 export function ProductPic({ p }: { p: Product }) {
   const [failed, setFailed] = useState(false)
-  const own = mediaUrl(p), crop = cropFor(p)
+  const own = mediaUrl(p) ?? productRender(p.slug), crop = cropFor(p)
   if (failed || (!own && crop == null)) return <div className="pic"><Shape shape={shapeFor(p)} /></div>
   if (own) return <div className="pic"><img src={own} alt={p.name} loading="lazy" onError={() => setFailed(true)} /></div>
   const x = Math.min(1, Math.max(0, (crop! * ASPECT - BOX / 2) / (ASPECT - BOX)))
@@ -36,6 +37,7 @@ export function Shape({ shape }: { shape: ShapeKey }) {
     jar: <><rect x="62" y="62" width="76" height="130" rx="14" {...s} /><rect x="70" y="48" width="60" height="16" rx="3" {...s} />
       <path d="M85 90v80M100 86v88M115 92v76" {...s} /></>,
     pinwheel: <><circle cx="100" cy="125" r="70" {...s} /><path d={SWIRL} {...s} /></>,
+    bag: <><path d="M62 190l-6-104 14-26h60l14 26-6 104z" {...s} /><path d="M70 60h60M58 86h84" {...s} /><rect x="78" y="112" width="44" height="34" rx="4" {...s} /></>,
   }
   return <svg viewBox="0 0 200 250" role="img" aria-label="" style={{ color: 'var(--ink2)' }}>{body[shape]}</svg>
 }
