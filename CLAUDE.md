@@ -68,7 +68,7 @@ npm run dev                      # preview mode, data stays in the browser
 npm run build                    # production build in dist/
 ```
 
-The website's README points to the schema at `../shared/supabase`; in this repository it is `../supabase`. The site copy names Harlem as the neighbourhood (front page, story, footer); Logan hasn't confirmed that, so check it before go-live.
+The website's README points to the schema at `../shared/supabase`; in this repository it is `../supabase`. The site copy names Harlem as the neighbourhood (front page, story, footer); Logan confirmed pickup stays in Harlem on 2026-12-16.
 
 ## Deploy (each step is Logan's; nothing is created yet)
 
@@ -145,16 +145,19 @@ make it animated but close to life like"; also "replace the lake animation with 
 
 - `web/src/assets/street.webp` (and `street-1280.webp` for phones) is a Blender Cycles render of a snowy Upper West Side
   brownstone block at dusk, made by `web/scripts/street-render.py` (open source `bpy`; every object is built in that file,
-  nothing from another site). The bakery is the one with the green awning, gold lettering, a shop window of loaves, a blade
-  sign, wreaths, string lights and two little lit trees.
-- `street.ts` draws the live layer over it on a canvas: falling snow, lamp and sconce glow, twinkling string lights, the
-  shop window's breathing glow, chimney steam and, every 16 to 34 seconds, a car's headlights coming up the street. The
+  nothing from another site). The bakery is the one with the big lit "Brownstone Kitchen" sign (Fraunces, ringed with
+  bulbs) above the parlor windows, a green awning, a shop window of boules, batards, focaccia, pinwheels, baguettes and
+  cracker bags, a blade sign, wreaths, string lights and two little lit trees. Its upper windows are dressed for
+  Christmas: a candle on every sill, swags of greens with coloured lights, a lit tree in one window. Logan 2026-12-16 asked
+  for that, for the sign moved up from the awning "bigger and more lit up", and for fewer lit windows on the neighbours.
+- `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly"), lamp and sconce glow,
+  twinkling string lights, the sign's chasing bulbs, flickering candles, twinkling coloured lights, the shop window's glow, chimney steam and, every 16 to 34 seconds, a car's headlights coming up the street. The
   points come from the same scene (`web/src/content/street-points.json`, written by the script's `points` mode); re-run it
   whenever the camera or the bakery changes. CSS pushes in slowly toward the bakery. Reduced motion gets the still only.
   The image's `object-position` in `styles.css` must match `streetFocus` in `street.ts` (phones crop to the bakery).
 - Order on the page: Logan's own photo saved as `web/src/assets/front.jpg` (or .png, .webp; `media.front`) wins; then the
   street (`media.street`); the old painted lake film (`lake.ts`, kept) shows only if the street image is missing.
-- The site copy still says Harlem while the picture is the Upper West Side; Logan hasn't confirmed either.
+- Logan 2026-12-16: "Keep pick up as Harlem". The copy says Harlem; the picture stays an Upper West Side street.
 - Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer) and the Any day button
   (tap the chosen pickup day again to see every day).
 - Each item shows its pickup days under its name ("Pick up Friday, Saturday, Sunday or Monday", "Pick up Sunday only"), and

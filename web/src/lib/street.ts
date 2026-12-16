@@ -1,13 +1,14 @@
 // The live layer over the Upper West Side street render (src/assets/street.webp).
 // The render is a still made in Blender Cycles (scripts/street-render.py). This canvas adds what a still can't:
-// snow falling at three depths, the lamps and string lights breathing and twinkling, the bakery window's warm
+// snow falling at three depths, the lamps and string lights breathing and twinkling, the bulbs round the bakery's sign
+// chasing, candles flickering and coloured Christmas lights twinkling in its windows, the bakery window's warm
 // glow, a soft plume from the bakery chimney, and now and then a car's lights passing down the wet street.
 // Points come from the same 3D scene (street-points.json), so the glows sit exactly on the lamps and bulbs.
 // It pauses off screen and in a hidden tab, and draws nothing at all when reduced motion is asked for.
 import pts from '../content/street-points.json'
 
 type P = number[]
-export interface StreetPoints { size: number[]; lamps: P[]; bulbs: P[]; sconces: P[]; chimney: P; shop: P[]; lane: P[][]; laneWet: P[] }
+export interface StreetPoints { size: number[]; lamps: P[]; bulbs: P[]; sconces: P[]; chimney: P; shop: P[]; lane: P[][]; laneWet: P[]; marquee: P[]; candles: P[]; xmas: P[] }
 export interface Street { stop(): void }
 
 const TAU = Math.PI * 2
@@ -22,11 +23,13 @@ export function street(cv: HTMLCanvasElement, focus: () => number[], p: StreetPo
   let raf = 0, last = 0, T = 0, seen = true, w = 1, h = 1, dpr = 1, s = 1, ox = 0, oy = 0, nextCar = 6, car = -1
   const r = seeded(7)
   // three depths of snow: far flakes are small and slow, near ones big and soft
-  const flakes = Array.from({ length: 260 }, (_, i) => {
-    const d = i < 150 ? 0 : i < 230 ? 1 : 2
-    return { x: r(), y: r(), d, sz: [.7, 1.4, 2.8][d] * (.7 + r() * .6), v: [.025, .05, .1][d] * (.8 + r() * .4), sw: r() * TAU, a: [.45, .65, .5][d] }
+  const flakes = Array.from({ length: 380 }, (_, i) => {
+    const d = i < 220 ? 0 : i < 335 ? 1 : 2
+    return { x: r(), y: r(), d, sz: [.8, 1.5, 3][d] * (.7 + r() * .6), v: [.028, .055, .11][d] * (.8 + r() * .4), sw: r() * TAU, a: [.5, .7, .55][d] }
   })
   const twinkle = p.bulbs.map(() => ({ ph: r() * TAU, v: .6 + r() * 1.6 }))
+  const xtw = p.xmas.map(() => ({ ph: r() * TAU, v: .4 + r() * 1.2 }))
+  const XC = ['255 60 40', '70 255 110', '255 180 60', '90 140 255']
   const puffs = Array.from({ length: 16 }, (_, i) => ({ age: i / 16 * 7, sw: r() * TAU }))
 
   const at = (q: P) => [ox + q[0] * IW * s, oy + q[1] * IH * s]
@@ -65,6 +68,16 @@ export function street(cv: HTMLCanvasElement, focus: () => number[], p: StreetPo
     glow(cx, cy, Math.abs(b[0] - a[0]) * .9, '255 150 70', .1 + .04 * Math.sin(T * .7) + .02 * Math.sin(T * 2.9))
     // string lights on the stoop, the window boxes and the little trees
     p.bulbs.forEach((q, i) => { const tw = twinkle[i], [x, y] = at(q), v = .5 + .5 * Math.sin(T * tw.v + tw.ph); glow(x, y, 9 * u, '255 205 130', .25 + .5 * v * v) })
+    // the sign: a soft halo, and its bulbs chasing round like an old shop marquee
+    const n = p.marquee.length
+    p.marquee.forEach((q, i) => { const [x, y] = at(q), on = (Math.floor(T * 3) + i) % 4 < 2 ? 1 : 0; glow(x, y, 11 * u, '255 214 150', .18 + .5 * on) })
+    if (n) {
+      const xs = p.marquee.map(q => at(q)), x0 = Math.min(...xs.map(q => q[0])), x1 = Math.max(...xs.map(q => q[0])), y0 = Math.min(...xs.map(q => q[1])), y1 = Math.max(...xs.map(q => q[1]))
+      glow((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) * .62, '255 190 110', .08 + .015 * Math.sin(T * 1.3))
+    }
+    // candles in the upstairs windows, and the coloured lights on the swags and the tree
+    p.candles.forEach((q, i) => { const [x, y] = at(q), f = .5 + .3 * Math.sin(T * 9 + i * 3) * Math.sin(T * 5.3 + i); glow(x, y, 14 * u, '255 170 80', .25 + .25 * f) })
+    p.xmas.forEach((q, i) => { const tw = xtw[i], [x, y] = at(q), v = .5 + .5 * Math.sin(T * tw.v + tw.ph); glow(x, y, 10 * u, XC[q[2]] ?? XC[2], .15 + .45 * v * v) })
 
     // now and then a car comes up the street from the avenue: two headlights growing nearer, their glow on the wet road
     if (car < 0 && T > nextCar) car = 0
