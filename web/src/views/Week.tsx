@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { lake, type Film } from '../lib/lake'
+import { showcase } from '../lib/showcase'
 import { street, streetFocus } from '../lib/street'
 import { allowsDay, dayName, dayOf, dayWords } from '../lib/days'
 import { Garland } from './ui'
@@ -40,7 +41,7 @@ function Hero({ children }: { children: React.ReactNode }) {
 /** Under the picture: this week's bake, whether ordering is open and until when, and the three things people ask first. */
 function Welcome({ r, open }: { r: Release; open: boolean }) {
   const when = (iso: string) => `${fmtDay(iso, { weekday: 'long' })} at ${clock(iso)}`
-  const state = open ? `Ordering open until ${when(r.closesAt)}` : Date.now() < Date.parse(r.opensAt) ? `Ordering opens ${when(r.opensAt)}` : 'Ordering has closed for this bake'
+  const state = showcase ? 'Ordering opens with the first release' : open ? `Ordering open until ${when(r.closesAt)}` : Date.now() < Date.parse(r.opensAt) ? `Ordering opens ${when(r.opensAt)}` : 'Ordering has closed for this bake'
   return <section className="welcome" aria-labelledby="this-week">
     <p className="kicker">This week’s bake</p>
     <h2 id="this-week">{r.title}</h2>
