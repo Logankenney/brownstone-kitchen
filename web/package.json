@@ -12,6 +12,7 @@
     "seed:sql": "esbuild src/content/seed.ts --bundle --format=cjs --platform=node --outfile=.seed.cjs --log-level=warning && node scripts/make-seed-sql.cjs ./.seed.cjs"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.2",
     "@supabase/supabase-js": "^2.120.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

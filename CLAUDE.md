@@ -53,7 +53,7 @@ Full field list: `docs/data-contract.md`.
 ## Run, test, build
 
 ```bash
-# Store: a throwaway local Postgres runs the schema and 9 checks (needs postgres installed)
+# Store: a throwaway local Postgres runs the schema and 11 checks (needs postgres installed)
 supabase/tests/run_local.sh
 
 # Windows kitchen app (Python 3.11+)
@@ -68,7 +68,7 @@ npm run dev                      # preview mode, data stays in the browser
 npm run build                    # production build in dist/
 ```
 
-The website's README points to the schema at `../shared/supabase`; in this repository it is `../supabase`. The site copy names Harlem as the neighbourhood (front page, story, footer); Logan hasn't confirmed that, so check it before go-live.
+The website's README points to the schema at `../shared/supabase`; in this repository it is `../supabase`. The site copy names Harlem as the neighbourhood (front page, story, footer); Logan confirmed pickup stays in Harlem on 2026-12-16.
 
 ## Deploy (each step is Logan's; nothing is created yet)
 
@@ -123,3 +123,68 @@ for others", with a compliant soft rollout. Selling is on from the start (`site.
 - Trace any code (our lot, a supplier's lot number, a batch, an order) in the app's Lots and trace page; the combined
   report is `tracereport.py`. It holds customer contact details: never log it, send it to ML or file it to Jarvis.
 - Staff only in the store (RLS); `bk_trace_batch(uuid)` gives the forward trace in SQL.
+
+## Pickup days and day specials (supabase/migrations/20261215150000_brownstone_pickup_days.sql, web/src/lib/days.ts)
+
+Logan 2026-12-15: pickup on Friday, Saturday, Sunday and Monday, with items that vary by day and day-only specials.
+
+- The day belongs to the product: `bk_products.pickup_days` (New York time, 0 = Sunday ... 6 = Saturday; null = any day).
+  Logan 2026-12-15: "a sunday sauce is only available on sunday". The seed sets Sunday sauce to Sunday, the Margherita
+  pizza to Monday and the seasonal pinwheel to Saturday, so they hold in every release without anyone ticking a box. Set it on the Kitchen page's Products tab.
+- `bk_release_items.pickup_days` is a per-week override; null means the product's own days. The release editor sets it.
+- One order has one pickup window. Checkout offers only windows that suit every item in the bag, and the database refuses
+  a line whose window is on another day (trigger `bk_check_pickup_day`; staff are not held to it).
+- A release's windows are whatever its `bk_pickup_slots` rows say; "Start next week's release" copies them forward. The
+  kitchen app's new-release defaults are still Friday and Saturday only, and it does not read or set `pickup_days` yet.
+- Sunday and Monday window times in the browser preview are stand-ins until Logan sets them.
+
+## Home page street scene (web/src/lib/street.ts)
+
+Logan 2026-12-16: "instead of the lake make it a tranquil UWS street with one special bakery themed standout brownstone,
+make it animated but close to life like"; also "replace the lake animation with a city scene".
+
+- `web/src/assets/street.webp` (and `street-1280.webp` for phones) is a Blender Cycles render of a snowy Upper West Side
+  brownstone block at dusk, made by `web/scripts/street-render.py` (open source `bpy`; every object is built in that file,
+  nothing from another site). The bakery is the one with the green awning across the front above the parlor windows,
+  its name glowing in Fraunces on the valance. Through the parlor windows you see the bakery inside: shelves of bread on an
+  old brick wall, a marble counter with loaves on stands, pendant lights (no wreaths in those windows).
+  Every street tree is wrapped in warm white Christmas lights, round the trunk and up each main limb, with more scattered
+  through the branches (Logan: "wrapped in white Christmas lights", "Fix all the trees and do the same"). The basement shop
+  window shows boules, batards, focaccia, pinwheels, baguettes and cracker bags, with two little lit trees (no blade sign). Its upper windows are dressed
+  for Christmas: wreaths in three of them, a candle on every sill, swags of greens with coloured lights, a lit tree in one window.
+  Logan's calls on 2026-12-16: the sign moved up from the basement awning, then became an awning with no bulbs; the basement
+  awning and the sidewalk chalkboard are gone; fewer lit windows on the neighbours, and four he marked are dark (`DARK` in
+  the script).
+- `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly"), lamp and sconce glow,
+  twinkling string lights, the glowing name and pendant lamps, flickering candles, twinkling coloured lights, the shop window's glow, chimney steam and, every 16 to 34 seconds, a yellow New York cab coming up the street behind its headlights (Logan: "Make the headlights briefly show a taxi attached to them", "Make it a yellow nyc taxi"). The cab is modelled in the same script and rendered alone, lit by the street, at 40 spots along its lane (`taxi` mode); `web/scripts/taxi-sheet.py` packs those cut-outs into `web/src/assets/taxi.webp` and `web/src/content/taxi.json`, and `street.ts` slides the nearest one along with the lights. Re-run both if the camera moves. The
+  points come from the same scene (`web/src/content/street-points.json`, written by the script's `points` mode); re-run it
+  whenever the camera or the bakery changes. CSS pushes in slowly toward the bakery. Reduced motion gets the still only.
+  The image's `object-position` in `styles.css` must match `streetFocus` in `street.ts` (phones crop to the bakery).
+- Order on the page: Logan's own photo saved as `web/src/assets/front.jpg` (or .png, .webp; `media.front`) wins; then the
+  street (`media.street`); the old painted lake film (`lake.ts`, kept) shows only if the street image is missing.
+- Logan 2026-12-16: over the picture it says only "Brownstone Kitchen" (he removed the release line, the release title,
+  the ordering state, the pickup line, the story paragraph and both buttons there). The release title, now "First Bake",
+  still shows elsewhere.
+- Logan 2026-12-16: the header has no band. The name sits left and the links (Our kitchen, Sign in, Bag) flush right; on the
+  home page it floats over the picture in light type and scrolls away. There is no This week link (the name goes home).
+  The browser preview's notice sits at the bottom of the page.
+- Logan 2026-12-16: "Keep pick up as Harlem". The copy says Harlem; the picture stays an Upper West Side street.
+- Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer) and the Any day button
+  (tap the chosen pickup day again to see every day).
+- Each item shows its pickup days under its name ("Pick up Friday, Saturday, Sunday or Monday", "Pick up Sunday only"), and
+  each day button says "Sourdough" above that day's special when a sourdough loaf can be picked up that day (Logan 2026-12-15).
+- Under the front picture each item shows a rack (`Ticks` in `web/src/views/ui.tsx`): one little loaf, jar or bag for each one left on a
+  wooden shelf, crumbs where one was taken, and a line that is hopeful and urgent. Logan 2026-12-15: no big ingredient-count number.
+- The divider between items is a moving garland. Its themes are the divider repository, `web/src/content/dividers.tsx` (pantry,
+  bake day, day in the city, kitchen garden, holiday; Logan swapped "by the lake" for the city on 2026-12-15, and a saved
+  `lakeside` choice shows the city): add a theme there and it shows in the Kitchen page's Site text tab, where
+  Logan picks the one in use (`bk_content` key `site.divider` = `{"theme":"pantry"}`). Every drawing is made in that file.
+- A release item with 0 made is listed as "Not on the rack yet" and cannot be ordered (the Special pinwheel starts this way).
+- Logan 2026-12-15: the babka is off the menu; the Saturday seasonal pinwheel (Saturday pickup only) and the Special pinwheel are
+  on the commercial line with stand-in recipes and prices until he confirms them. The business plan still lists the babka.
+- Logan 2026-12-15 prices: country sourdough $18, scallion chili sourdough $22 (replaces the seeded loaf; fresh scallions make it a
+  commercial kitchen loaf, so it is hidden in Phase 1 and seeded off until he confirms the recipe), baguette $9 (Monday only, home
+  line), olive oil focaccia $24, sea salt crackers $11, egg tagliatelle $16, Margherita pizza $28, pinwheels $7 and $9. The business
+  plan copy still has the old prices and the seeded loaf.
+- Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.
+- The Kitchen pages are a separate chunk that only staff download. The footer credits Mentis Veritas (mentisveritas.com).

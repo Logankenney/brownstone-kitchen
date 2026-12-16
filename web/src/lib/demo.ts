@@ -3,10 +3,11 @@
 import type { ActivityEvent, DataStore, Order, OrderStatus, Product, Profile, Release, SiteContent } from './types'
 import { isStaff } from './types'
 import { previewReleases, seedContent, seedProducts } from '../content/seed'
+import { dayOf, wrongDay } from './days'
 
 const KEY = 'bk.v2'
 type User = Profile & { hash: string }
-interface Db { products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; events: ActivityEvent[]; content: SiteContent; seq: number }
+interface Db { previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; events: ActivityEvent[]; content: SiteContent; seq: number }
 
 let db: Db | null = null
 const listeners = new Set<() => void>()
@@ -14,12 +15,36 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
-    content: { ...clone(seedContent), mode: 'store' },   // the preview shows the store working; the live site starts on the waitlist
+    content: { ...clone(seedContent), mode: 'store', phase: 'shared' },   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
+    previewLines: 9,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
   if (db) return db
   try { const raw = localStorage.getItem(KEY); db = raw ? JSON.parse(raw) : fresh() } catch { db = fresh() }
+  // a preview saved by an earlier build: turn the commercial line on once, add the new items, pickup days and windows, keep its orders
+  if (db && (db.previewLines ?? 1) < 8) {
+    const f = fresh(); db.content.phase = 'shared'; db.previewLines = 8
+    // the Margherita was first listed as a focaccia; it is a pizza. The babka is off the menu (Logan, 2026-12-15)
+    // the seeded loaf became the scallion chili sourdough (Logan, 2026-12-15)
+    const cut = ['p-focaccia-margherita', 'p-cinnamon-babka', 'p-seeded-whole-grain']
+    db.products = db.products.filter(x => !cut.includes(x.id))
+    for (const r of db.releases) r.items = r.items.filter(i => !cut.includes(i.productId))
+    for (const p of f.products) { const have = db.products.find(x => x.id === p.id); if (!have) db.products.push(p); else { have.pickupDays = p.pickupDays ?? null; have.priceCents = p.priceCents } }   // a product carries its own pickup day; prices follow the catalogue
+    const cur = db.releases.find(r => r.id === 'rel-preview-2'), src = f.releases.find(r => r.id === 'rel-preview-2')
+    if (cur && src) {
+      for (const i of src.items) { const have = cur.items.find(x => x.id === i.id); if (have) { have.pickupDays = i.pickupDays ?? null; have.priceCents = i.priceCents } else cur.items.push(i) }
+      for (const sl of src.slots) if (!cur.slots.some(x => x.id === sl.id)) cur.slots.push(sl)   // Sunday and Monday windows
+      cur.story = src.story
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
+  // Logan, 2026-12-16: "Capitalize Bake"
+  if (db && (db.previewLines ?? 1) < 9) {
+    db.previewLines = 9
+    const cur = db.releases.find(r => r.id === 'rel-preview-2'); if (cur?.title === 'First bake') cur.title = 'First Bake'
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
   return db!
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* private mode: memory only */ } listeners.forEach(f => f()) }
@@ -41,7 +66,7 @@ const log = (d: Db, entity: string, entityId: string, action: string, data: unkn
 const visible = (d: Db, p: Product) => staff(d) || (p.active && (!p.needsLicensedKitchen || d.content.phase === 'shared'))
 const reserved = (d: Db, releaseItemId: string) => d.orders.filter(o => o.status !== 'cancelled').flatMap(o => o.lines).filter(l => l.releaseItemId === releaseItemId).reduce((s, l) => s + l.qty, 0)
 const withLive = (d: Db, r: Release): Release => ({ ...r,
-  items: r.items.filter(i => { const p = d.products.find(x => x.id === i.productId); return p && visible(d, p) }).map(i => ({ ...i, sold: r.status === 'closed' && !d.orders.some(o => o.releaseId === r.id) ? i.sold : reserved(d, i.id) })),
+  items: r.items.filter(i => { const p = d.products.find(x => x.id === i.productId); return p && visible(d, p) }).map(i => ({ ...i, pickupDays: [i.pickupDays, d.products.find(x => x.id === i.productId)?.pickupDays].find(x => x?.length) ?? null, sold: r.status === 'closed' && !d.orders.some(o => o.releaseId === r.id) ? i.sold : reserved(d, i.id) })),
   slots: r.slots.map(s => ({ ...s, booked: d.orders.filter(o => o.slotId === s.id && o.status !== 'cancelled').length })) })
 const code = (d: Db) => 'BK-' + new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', year: '2-digit', month: '2-digit' }).split('/').reverse().join('') + '-' + String(d.orders.length + 1).padStart(4, '0')
 
@@ -87,6 +112,8 @@ export const demoStore: DataStore = {
       const it = r.items.find(i => i.id === l.releaseItemId); const p = it && d.products.find(x => x.id === it.productId)
       if (!it || !p) throw new Error('An item is not in this release.')
       if (p.needsLicensedKitchen && d.content.phase !== 'shared') throw new Error(`${p.name} is not available yet.`)
+      const days = [it.pickupDays, p.pickupDays].find(x => x?.length)
+      if (days && !days.includes(dayOf(s.start))) throw new Error(wrongDay(p.name, days))
       if (!(l.qty >= 1)) throw new Error('Quantities start at 1.')
       const mine = d.orders.filter(o => o.profileId === u.id && o.status !== 'cancelled').flatMap(o => o.lines).filter(x => x.releaseItemId === it.id).reduce((a, x) => a + x.qty, 0)
       if (mine + l.qty > it.limitPerCustomer) throw new Error(`${p.name} is limited to ${it.limitPerCustomer} per person this week.`)

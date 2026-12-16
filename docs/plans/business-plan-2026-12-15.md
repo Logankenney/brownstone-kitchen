@@ -38,6 +38,9 @@ Every product has one home. The split below is fixed by what each kitchen is set
 | Fresh pasta and ravioli | Commercial | 2 | Made fresh, kept cold or frozen |
 | House blends from your own dried herbs | Commercial | 2 | Dried and jarred there |
 | Pickles | Commercial | 3 | Jarred; each recipe reviewed before sale |
+| Giardiniera (proposed 2026-12-15, recipe not yet on file) | Commercial | 3 | Jarred vegetables; a pickle recipe, reviewed before sale |
+| Sunday sauce (proposed 2026-12-15, recipe not yet on file; Sunday pickup) | Commercial | 2 | Jarred and kept cold; recipe reviewed before sale. Asked for Phase 1, but a sauce cannot be a home-kitchen product, so it starts when the commercial kitchen does |
+| Monday Margherita pizza with fresh buffalo mozzarella (proposed 2026-12-15, recipe not yet on file; Monday pickup) | Commercial | 2 | Fresh cheese, tomato and basil; kept cold |
 
 **House rules for the home line**
 

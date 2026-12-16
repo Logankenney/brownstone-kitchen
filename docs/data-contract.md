@@ -6,6 +6,11 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
   (tables bk_*: profiles, products, releases, release_items, pickup_slots, orders, order_items, transactions, events, content).
 - The site reads `bk_products`, `bk_releases` (status open/scheduled), `bk_release_items`, `bk_release_stock` (qty_left),
   `bk_pickup_slots` + `bk_slot_load`, and `bk_content` (about, story, history, pickup notes; keys below).
+- `bk_products.pickup_days` (same migration): the days of the week a product is made for (0 = Sunday ... 6 = Saturday, New York); null = any pickup day. It holds in every release; a release item's own `pickup_days` wins when set.
+- `bk_release_items.pickup_days` (migration `20261215150000_brownstone_pickup_days.sql`): days of the week an item can be picked
+  up, New York time, 0 = Sunday ... 6 = Saturday; null = any pickup day of the release. The site shows "Sunday pickup only" and
+  offers only matching windows; the database refuses an order line whose window is on another day ("... is picked up on Sunday
+  only"), staff excepted. The kitchen app does not read or set this column yet.
 - The site places an order only with `rpc('bk_place_order', {p_release, p_slot, p_items:[{release_item_id, qty}], p_note})`
   and cancels with `rpc('bk_cancel_my_order', {p_order})`. Both need a signed-in Supabase Auth user. Errors come back as
   plain sentences safe to show the customer.
@@ -17,7 +22,8 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
 - `bk_content` keys the site reads, in these shapes: `site.mode` (`{"mode":"store"}` or `{"mode":"waitlist"}`; missing
   means store), `site.story`
   (`{"paragraphs":[...]}`), `site.history` (`[{"date","title","text"}]`), `site.pickup` (`{"text"}`, never the street
-  address), and `kitchen.phase` (`{"phase":"apartment"}` or `{"phase":"shared"}`). The desktop app edits all five
+  address), `site.divider` (`{"theme":"pantry"}`, a key of `dividerThemes` in `web/src/content/dividers.tsx`; missing or unknown
+  means pantry; the website sets it, the desktop app does not read it), and `kitchen.phase` (`{"phase":"apartment"}` or `{"phase":"shared"}`). The desktop app edits all five
   (Site text and Sync views); `web/supabase-seed.sql` sets their starting values.
 - Phase switch (Dec 15): `needs_licensed_kitchen` marks the commercial kitchen line; everything else is the home line.
   `kitchen.phase` = `apartment` is Phase 1 (home line only: the commercial line is hidden from customers through RLS and
