@@ -153,20 +153,29 @@ make it animated but close to life like"; also "replace the lake animation with 
   nothing from another site). The bakery is the one with the green awning across the front above the parlor windows,
   its name glowing in Fraunces on the valance. Through the parlor windows you see the bakery inside: shelves of bread on an
   old brick wall, a marble counter with loaves on stands, pendant lights (no wreaths in those windows).
+  The front door carries the bakery's logo in place of a wreath (Logan 2026-12-16: "remove purple wreath on door. lets
+  build a logo and post it there instead"): a round plaque in the awning's green with a brass ring, a sourdough boule on a
+  three-step stoop, the name lettered round it in Fraunces (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
+  at 1024 px, `web/scripts/brownstone-kitchen-logo.png`).
   Every street tree is wrapped in warm white Christmas lights, round the trunk and up each main limb, with more scattered
   through the branches (Logan: "wrapped in white Christmas lights", "Fix all the trees and do the same"). The basement shop
   window shows boules, batards, focaccia, pinwheels, baguettes and cracker bags, with two little lit trees (no blade sign). Its upper windows are dressed
   for Christmas: wreaths in three of them, a candle on every sill, swags of greens with coloured lights, a lit tree in one window.
   Logan's calls on 2026-12-16: the sign moved up from the basement awning, then became an awning with no bulbs; the basement
   awning and the sidewalk chalkboard are gone; fewer lit windows on the neighbours, and four he marked are dark (`DARK` in
-  the script).
-- `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly"), lamp and sconce glow,
-  twinkling string lights, the glowing name and pendant lamps, flickering candles, twinkling coloured lights, the shop window's glow, chimney steam and, every 16 to 34 seconds, a yellow New York cab coming up the street behind its headlights (Logan: "Make the headlights briefly show a taxi attached to them", "Make it a yellow nyc taxi"). The cab is modelled in the same script and rendered alone, lit by the street, at 40 spots along its lane (`taxi` mode); `web/scripts/taxi-sheet.py` packs those cut-outs into `web/src/assets/taxi.webp` and `web/src/content/taxi.json`, and `street.ts` slides the nearest one along with the lights. Re-run both if the camera moves. The
+  the script). Along the curb the trees stand 12 m apart with a lamp post halfway between each pair; the tree that was right
+  of the bakery stands left of its stoop, where a lamp post was (Logan 2026-12-16: "switch the blue box tree with the blue box
+  light post", "add a lightpost and space the tress, keep the tress exaclty as they are", "make the left aligned trees space
+  properly"). Each tree keeps its shape and lights.
+- `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly", then "increase snowfall": 620 flakes), lamp and sconce glow,
+  twinkling string lights, the glowing name and pendant lamps, flickering candles, twinkling coloured lights, the shop window's glow, and chimney steam. No traffic: the passing headlights and the yellow cab that rode behind them were removed (Logan 2026-12-16: "remove the taxi and headlights"; the cab's model and cut-outs are in the history at commit 0295a5d). The
   points come from the same scene (`web/src/content/street-points.json`, written by the script's `points` mode); re-run it
   whenever the camera or the bakery changes. CSS pushes in slowly toward the bakery. Reduced motion gets the still only.
   The image's `object-position` in `styles.css` must match `streetFocus` in `street.ts` (phones crop to the bakery).
 - Order on the page: Logan's own photo saved as `web/src/assets/front.jpg` (or .png, .webp; `media.front`) wins; then the
   street (`media.street`); the old painted lake film (`lake.ts`, kept) shows only if the street image is missing.
+- Logan 2026-12-16: the name over the picture sits on one line with a soft warm glow that rises from faint over a few seconds
+  ("make this fit onto one line and make it mildly illuminated, start low").
 - Logan 2026-12-16: over the picture it says only "Brownstone Kitchen" (he removed the release line, the release title,
   the ordering state, the pickup line, the story paragraph and both buttons there). The release title, now "First Bake",
   still shows elsewhere.

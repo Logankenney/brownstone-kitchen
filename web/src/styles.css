@@ -63,6 +63,12 @@ nav.main a:hover{color:var(--ink)}
 .release-head{display:grid;gap:20px;max-width:580px;animation:rise 1.3s .45s cubic-bezier(.2,.7,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 .release-head h1{font-size:clamp(46px,7.2vw,104px);font-weight:430;line-height:.95;letter-spacing:-.025em;text-wrap:balance}
+/* Logan 2026-12-16: the name over the street "onto one line and make it mildly illuminated, start low": one line, a soft
+   warm glow like the awning's, which starts faint and rises over a few seconds (reduced motion gets the glow at once) */
+.hero .release-head{max-width:none}
+.hero .release-head h1{font-size:clamp(32px,5.6vw,88px);white-space:nowrap;text-wrap:nowrap;color:#fbf3e2;
+  text-shadow:0 0 14px rgb(255 206 140/.42),0 0 38px rgb(255 178 96/.24),0 1px 2px rgb(8 16 20/.35);animation:glowup 4.5s .6s ease-out both}
+@keyframes glowup{from{text-shadow:0 0 4px rgb(255 206 140/.06),0 0 10px rgb(255 178 96/.03),0 1px 2px rgb(8 16 20/.35)}}
 .release-head h1 span{display:block;font-family:var(--sans);font-variation-settings:normal;font-size:15px;font-weight:500;line-height:1.4;letter-spacing:0;margin-bottom:14px;opacity:.86}
 .release-head .facts{display:grid;gap:8px;font-size:17px}
 .release-head .muted{color:inherit;opacity:.8;font-family:var(--serif);font-size:18px;line-height:1.5;max-width:44ch}
