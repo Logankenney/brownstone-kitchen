@@ -69,20 +69,44 @@ class Supabase:
     def configured(self) -> bool:
         return bool(self.url and self.key)
 
-    def _auth(self, grant: str, body: dict) -> dict:
-        code, d, _ = _http("POST", f"{self.url}/auth/v1/token?grant_type={grant}",
-                           {"apikey": self.key, "Content-Type": "application/json"}, body)
-        if code != 200 or not isinstance(d, dict) or not d.get("access_token"):
-            msg = (d or {}).get("error_description") or (d or {}).get("msg") if isinstance(d, dict) else None
-            raise LinkError(msg or f"sign-in refused ({code})")
+    @staticmethod
+    def _refused(code: int, d) -> LinkError:
+        msg = ((d or {}).get("error_description") or (d or {}).get("msg")) if isinstance(d, dict) else None
+        return LinkError(msg or f"sign-in refused ({code})")
+
+    def _keep(self, d: dict) -> dict:
         self.access, self.expires, self.user = d["access_token"], time.time() + int(d.get("expires_in", 3600)) - 60, d.get("user")
         self.session_file.write_text(json.dumps({"refresh_token": d.get("refresh_token"), "user": self.user}), encoding="utf-8")
         return d
 
-    def sign_in(self, email: str, password: str) -> dict:
-        """The password is sent once to the store and never kept."""
-        d = self._auth("password", {"email": email, "password": password})
-        return {"email": (d.get("user") or {}).get("email"), "id": (d.get("user") or {}).get("id")}
+    def _auth(self, grant: str, body: dict, keep: bool = True) -> dict:
+        code, d, _ = _http("POST", f"{self.url}/auth/v1/token?grant_type={grant}",
+                           {"apikey": self.key, "Content-Type": "application/json"}, body)
+        if code != 200 or not isinstance(d, dict) or not d.get("access_token"):
+            raise self._refused(code, d)
+        return self._keep(d) if keep else d
+
+    def sign_in(self, email: str, password: str, mfa_code: str = "") -> dict:
+        """The password is sent once to the store and never kept. Kitchen accounts also need the 6-digit code from
+        their authenticator app: the store gives kitchen powers only to a session verified with it (aal2). The
+        password-only session is never saved; only the verified one is."""
+        d = self._auth("password", {"email": email, "password": password}, keep=False)
+        factors = [f for f in ((d.get("user") or {}).get("factors") or []) if f.get("factor_type") == "totp" and f.get("status") == "verified"]
+        if factors:
+            mfa_code = "".join(ch for ch in (mfa_code or "") if ch.isdigit())
+            if len(mfa_code) < 6:
+                raise LinkError("enter the 6-digit code from your authenticator app as well")
+            h = {"apikey": self.key, "Authorization": f"Bearer {d['access_token']}", "Content-Type": "application/json"}
+            fid = factors[0]["id"]
+            code, ch, _ = _http("POST", f"{self.url}/auth/v1/factors/{fid}/challenge", h, {})
+            if code != 200 or not isinstance(ch, dict) or not ch.get("id"):
+                raise self._refused(code, ch)
+            code, v, _ = _http("POST", f"{self.url}/auth/v1/factors/{fid}/verify", h, {"challenge_id": ch["id"], "code": mfa_code})
+            if code != 200 or not isinstance(v, dict) or not v.get("access_token"):
+                raise LinkError("that code did not match; wait for the next one and try again")
+            d = v
+        self._keep(d)
+        return {"email": (d.get("user") or {}).get("email"), "id": (d.get("user") or {}).get("id"), "mfa": bool(factors)}
 
     def sign_out(self) -> None:
         self.access, self.expires, self.user = "", 0.0, None

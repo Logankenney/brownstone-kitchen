@@ -13,7 +13,9 @@ import { useLive } from './views/ui'
 import { track } from './lib/track'
 
 // Staff pages load only when staff open them, so customers never download them.
-const Kitchen = lazy(() => import('./views/Kitchen').then(m => ({ default: m.Kitchen })))
+// Behind the two-step sign-in gate: the code from an authenticator app is asked for before the Kitchen loads.
+const Kitchen = lazy(() => Promise.all([import('./views/Kitchen'), import('./views/StaffGate')])
+  .then(([k, g]) => ({ default: () => <g.StaffGate><k.Kitchen /></g.StaffGate> })))
 
 export type BagLines = Record<string, number>
 interface Ctx { bag: BagLines; setQty: (id: string, n: number) => void; clear: () => void; me: Profile | null | undefined; go: (h: string) => void; openBag: () => void }

@@ -385,3 +385,38 @@ class Server(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TwoStepSignIn(unittest.TestCase):
+    """Kitchen accounts with an authenticator: the code is required, and only the verified session is saved."""
+    def setUp(self):
+        self.calls, self._orig = [], sync._http
+        user = {"id": "u1", "email": "o@example.test", "factors": [{"id": "f1", "factor_type": "totp", "status": "verified"}]}
+        def fake(method, url, headers, body=None, timeout=30):
+            self.calls.append(url)
+            if url.endswith("grant_type=password"):
+                return 200, {"access_token": "aal1", "refresh_token": "r1", "expires_in": 3600, "user": user}, {}
+            if url.endswith("/factors/f1/challenge"):
+                return 200, {"id": "c1"}, {}
+            if url.endswith("/factors/f1/verify"):
+                ok = body.get("challenge_id") == "c1" and body.get("code") == "123456"
+                return (200, {"access_token": "aal2", "refresh_token": "r2", "expires_in": 3600, "user": user}, {}) if ok else (422, {"msg": "invalid"}, {})
+            return 404, None, {}
+        sync._http = fake
+        self.file = Path(tempfile.mkdtemp(dir=_TMP)) / "session.json"
+        self.sb = sync.Supabase("https://example.supabase.co", "anon", self.file)
+
+    def tearDown(self):
+        sync._http = self._orig
+
+    def test_code_required_and_only_verified_session_saved(self):
+        with self.assertRaises(sync.LinkError):
+            self.sb.sign_in("o@example.test", "pw")
+        self.assertFalse(self.file.exists())
+        with self.assertRaises(sync.LinkError):
+            self.sb.sign_in("o@example.test", "pw", "000000")
+        self.assertFalse(self.file.exists())
+        who = self.sb.sign_in("o@example.test", "pw", "123 456")
+        self.assertTrue(who["mfa"])
+        self.assertEqual(self.sb.access, "aal2")
+        self.assertEqual(json.loads(self.file.read_text())["refresh_token"], "r2")
