@@ -129,6 +129,12 @@ nav.main a:hover{color:var(--ink)}
 @keyframes puff{0%,32%{opacity:0;transform:translateY(10px) scale(.7)}40%{opacity:.9}70%{opacity:0;transform:translateY(-70px) scale(1.4)}100%{opacity:0}}
 @keyframes reveal{0%,34%{filter:brightness(.85)}48%,70%{filter:brightness(1.12)}84%,100%{filter:brightness(.85)}}
 @media(prefers-reduced-motion:reduce){.bakeline .lid{transform:translate(-26px,-52px) rotate(-20deg)}.bakeline .p{opacity:.6}}
+/* Logan's own kitchen photos (content/kitchen.ts), in a row with a line under each */
+.counter{list-style:none;margin:6px 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:clamp(12px,2vw,22px);width:100%}
+.counter li{display:grid;gap:10px;align-content:start}
+.counter img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--blob);box-shadow:0 14px 30px -18px rgb(51 34 28/.45)}
+.counter li:nth-child(even) img{border-radius:var(--blob2)}
+.counter span{font-family:var(--serif);font-size:16px;line-height:1.45;color:var(--ink2)}
 /* checkout steps */
 .crumbsteps{list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;margin:-8px 0 26px;padding:0;font-size:15px;color:var(--ink2)}
 .crumbsteps li{display:flex;align-items:center;gap:8px}
