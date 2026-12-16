@@ -25,9 +25,14 @@ p{margin:0 0 1em}
 .small{font-size:14px}
 
 /* header */
-.demo{background:var(--ink);color:var(--stone);font-size:13px;padding:7px var(--g);text-align:center}
-header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--stone) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-header.top .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap}
+.demo{background:var(--ink);color:var(--stone);font-size:13px;padding:10px var(--g);text-align:center}
+/* the header has no band of its own (Logan 2026-12-16): the name on the left, the links flush right; over the home page picture it floats in light type */
+header.top{position:relative;z-index:20;background:none}
+header.top .wrap{display:flex;align-items:center;gap:20px;min-height:72px;flex-wrap:wrap;max-width:none;padding:0 clamp(16px,3vw,40px)}
+header.top.over{position:absolute;inset:0 0 auto;color:var(--flour);text-shadow:0 1px 10px rgb(6 12 20/.55)}
+header.top.over nav.main a,header.top.over nav.main a[aria-current=page],header.top.over nav.main a:hover{color:var(--flour)}
+header.top.over .bagbtn{border-color:rgb(246 242 231/.7);color:var(--flour);background:rgb(10 18 26/.18);backdrop-filter:blur(4px)}
+header.top.over::before{content:'';position:absolute;inset:0 0 -30px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgb(8 14 22/.45),rgb(8 14 22/0))}
 .mark{font-family:var(--display);font-variation-settings:'SOFT' 100;font-weight:600;font-size:19px;text-decoration:none;letter-spacing:-.01em;margin-right:auto}
 nav.main{display:flex;gap:4px;flex-wrap:wrap}
 nav.main a{text-decoration:none;padding:10px 12px;border-radius:6px;font-size:15px;color:var(--ink2)}

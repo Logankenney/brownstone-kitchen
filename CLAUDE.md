@@ -147,21 +147,27 @@ make it animated but close to life like"; also "replace the lake animation with 
   brownstone block at dusk, made by `web/scripts/street-render.py` (open source `bpy`; every object is built in that file,
   nothing from another site). The bakery is the one with the green awning across the front above the parlor windows,
   its name glowing in Fraunces on the valance. Through the parlor windows you see the bakery inside: shelves of bread on an
-  old brick wall, a marble counter with loaves on stands, pendant lights. The basement shop window shows boules, batards,
-  focaccia, pinwheels, baguettes and cracker bags, with two little lit trees and a blade sign. Its upper windows are dressed
-  for Christmas: a wreath, a candle on every sill, swags of greens with coloured lights, a lit tree in one window.
+  old brick wall, a marble counter with loaves on stands, pendant lights (no wreaths in those windows).
+  Every street tree is wrapped in warm white Christmas lights, round the trunk and up each main limb, with more scattered
+  through the branches (Logan: "wrapped in white Christmas lights", "Fix all the trees and do the same"). The basement shop
+  window shows boules, batards, focaccia, pinwheels, baguettes and cracker bags, with two little lit trees (no blade sign). Its upper windows are dressed
+  for Christmas: wreaths in three of them, a candle on every sill, swags of greens with coloured lights, a lit tree in one window.
   Logan's calls on 2026-12-16: the sign moved up from the basement awning, then became an awning with no bulbs; the basement
   awning and the sidewalk chalkboard are gone; fewer lit windows on the neighbours, and four he marked are dark (`DARK` in
   the script).
 - `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly"), lamp and sconce glow,
-  twinkling string lights, the glowing name and pendant lamps, flickering candles, twinkling coloured lights, the shop window's glow, chimney steam and, every 16 to 34 seconds, a car's headlights coming up the street. The
+  twinkling string lights, the glowing name and pendant lamps, flickering candles, twinkling coloured lights, the shop window's glow, chimney steam and, every 16 to 34 seconds, a yellow New York cab coming up the street behind its headlights (Logan: "Make the headlights briefly show a taxi attached to them", "Make it a yellow nyc taxi"). The cab is modelled in the same script and rendered alone, lit by the street, at 40 spots along its lane (`taxi` mode); `web/scripts/taxi-sheet.py` packs those cut-outs into `web/src/assets/taxi.webp` and `web/src/content/taxi.json`, and `street.ts` slides the nearest one along with the lights. Re-run both if the camera moves. The
   points come from the same scene (`web/src/content/street-points.json`, written by the script's `points` mode); re-run it
   whenever the camera or the bakery changes. CSS pushes in slowly toward the bakery. Reduced motion gets the still only.
   The image's `object-position` in `styles.css` must match `streetFocus` in `street.ts` (phones crop to the bakery).
 - Order on the page: Logan's own photo saved as `web/src/assets/front.jpg` (or .png, .webp; `media.front`) wins; then the
   street (`media.street`); the old painted lake film (`lake.ts`, kept) shows only if the street image is missing.
-- Logan 2026-12-16: over the picture the release shows only its title ("First Bake", capitalized at his request), the
-  ordering state and the pickup days. He removed the release-number line, the story paragraph and both buttons there.
+- Logan 2026-12-16: over the picture it says only "Brownstone Kitchen" (he removed the release line, the release title,
+  the ordering state, the pickup line, the story paragraph and both buttons there). The release title, now "First Bake",
+  still shows elsewhere.
+- Logan 2026-12-16: the header has no band. The name sits left and the links (Our kitchen, Sign in, Bag) flush right; on the
+  home page it floats over the picture in light type and scrolls away. There is no This week link (the name goes home).
+  The browser preview's notice sits at the bottom of the page.
 - Logan 2026-12-16: "Keep pick up as Harlem". The copy says Harlem; the picture stays an Upper West Side street.
 - Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer) and the Any day button
   (tap the chosen pickup day again to see every day).

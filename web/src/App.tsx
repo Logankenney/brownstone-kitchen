@@ -35,10 +35,10 @@ export function App() {
   }
   const count = Object.values(bag).reduce((a, b) => a + b, 0)
   const route = hash.startsWith('order-') ? 'order' : hash || 'week'
-  const nav = [['week', 'This week'], ['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
+  // Logan 2026-12-16: no This week link (the name goes home); the header is see-through, its links flush right
+  const nav = [['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
   return <App$.Provider value={ctx}>
-    {store.mode === 'demo' && <div className="demo">Preview: orders and accounts stay in this browser and nothing is charged. To see the kitchen side, sign in as kitchen@brownstone.test with the password bake-demo.</div>}
-    <header className="top"><div className="wrap">
+    <header className={'top' + (route === 'week' ? ' over' : '')}><div className="wrap">
       <a className="mark" href="#week">Brownstone Kitchen</a>
       <nav className="main" aria-label="Main">{nav.map(([h, t]) => <a key={h} href={'#' + h} aria-current={route === h ? 'page' : undefined}>{t}</a>)}
         {isStaff(me) && <a href="#kitchen" aria-current={route === 'kitchen' ? 'page' : undefined}>Kitchen</a>}</nav>
@@ -61,6 +61,7 @@ export function App() {
       <div><a href="#week">This week</a><a href="#archive">Past releases</a><a href="#story">Our kitchen</a></div>
       <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">Join the list</a>}</div>
     </div></footer>
+    {store.mode === 'demo' && <div className="demo">Preview: orders and accounts stay in this browser and nothing is charged. To see the kitchen side, sign in as kitchen@brownstone.test with the password bake-demo.</div>}
     {drawer && <BagDrawer onClose={() => setDrawer(false)} />}
   </App$.Provider>
 }

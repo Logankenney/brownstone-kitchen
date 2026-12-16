@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { lake, type Film } from '../lib/lake'
 import { street, streetFocus } from '../lib/street'
-import { allowsDay, dayName, dayOf, dayWords, listWords } from '../lib/days'
+import { allowsDay, dayName, dayOf, dayWords } from '../lib/days'
 import { Garland } from './ui'
 import { useApp } from '../App'
 import { keeps, keepsBySlug, unitWords } from '../content/seed'
 import { media } from '../content/media'
-import { fmtTime, money, slotLabel, store } from '../lib/store'
+import { money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { ProductPic, Qty, Ticks, useLive } from './ui'
 
@@ -35,11 +35,6 @@ function Hero({ children }: { children: React.ReactNode }) {
 }
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
-/** "1 day 14 hours", "5 hours 12 minutes", "12 minutes" */
-function until(iso: string) {
-  const m = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60)
-  return d ? `${plural(d, 'day')} ${plural(h, 'hour')}` : h ? `${plural(h, 'hour')} ${plural(m % 60, 'minute')}` : plural(m, 'minute')
-}
 const toBake = () => document.getElementById('bake')?.scrollIntoView({ behavior: 'smooth' })
 
 function ProductRow({ p, it, buy, divider, days }: { p: Product; it?: ReleaseItem; buy?: React.ReactNode; divider?: string; days?: number[] }) {
@@ -98,13 +93,8 @@ export function Week() {
   const only = (d: number) => r.items.filter(it => it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
   return <>
     <Hero>
-      {/* Logan 2026-12-16: no release-number line, no story paragraph and no buttons over the picture; the title, the ordering state and pickup only */}
-      <h1>{r.title}</h1>
-      <div className="facts">
-        <span className={'state' + (open ? '' : ' off')}>{open ? `Ordering open until ${fmtTime(r.closesAt)}` : r.status === 'scheduled' || Date.now() < Date.parse(r.opensAt) ? `Ordering opens ${fmtTime(r.opensAt)}` : 'Ordering closed'}
-          {open && <small>{until(r.closesAt)} left</small>}</span>
-        {days.length > 0 && <span>Pickup {listWords(days.map(dayName))} in Harlem</span>}
-      </div>
+      {/* Logan 2026-12-16: over the picture, the name only (no release line, title, ordering state, pickup line, story or buttons) */}
+      <h1>Brownstone Kitchen</h1>
     </Hero>
     <div className="wrap">
       {days.length > 1 && <div className="days" id="bake" role="group" aria-label="Show what you can pick up on">
