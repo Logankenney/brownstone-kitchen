@@ -290,3 +290,8 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
 .acct-switch input:checked{background:var(--dill)}
 .acct-switch input:checked::after{transform:translateX(18px)}
 .acct-switch input:disabled{opacity:.45;cursor:not-allowed}
+.acct-issues{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.acct-issues>summary{cursor:pointer;font-weight:600;font-size:15px;padding:4px 0}
+.acct-issues .acct-note{margin-left:0;padding-left:0;border-left:0}
+.acct-letter h3{font-size:17px;margin:12px 0 4px}
+.acct-letter p{margin:6px 0}.acct-letter ul{margin:4px 0;padding-left:18px}

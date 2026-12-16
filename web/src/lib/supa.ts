@@ -1,7 +1,7 @@
 // Live adapter for the shared Supabase schema (tables bk_*). Customers read through row-level security and order
 // only through bk_place_order / bk_cancel_my_order; staff write tables directly (RLS: bk_is_staff()).
 import { createClient } from '@supabase/supabase-js'
-import type { ActivityEvent, DataStore, Notice, Order, Product, Profile, Release, SiteContent } from './types'
+import type { ActivityEvent, DataStore, Newsletter, Notice, Order, Product, Profile, Release, SiteContent } from './types'
 import { seedContent } from '../content/seed'
 import { visitTags } from './track'
 
@@ -84,6 +84,27 @@ export function supabaseStore(url: string, key: string): DataStore {
     },
     async order(code) { const r = ok(await sb.from('bk_orders').select(ORDER).eq('code', code.toUpperCase()).maybeSingle()); return r ? order(r) : null },
     async cancelOrder(id) { const r = ok(await sb.rpc('bk_cancel_my_order', { p_order: id })) as any; ping(); return (await store.order(r.code))! },
+    async newsletters(): Promise<Newsletter[]> {
+      return ok(await sb.from('bk_newsletters').select('*').order('created_at', { ascending: false }).limit(60)).map((n: any): Newsletter => ({ id: n.id, subject: n.subject,
+        preheader: n.preheader ?? '', body: n.body ?? '', releaseId: n.release_id, campaign: n.campaign, status: n.status, draftedBy: n.drafted_by, createdAt: n.created_at,
+        updatedAt: n.updated_at, sentAt: n.sent_at, sentCount: n.sent_count }))
+    },
+    async unsubscribe(token) {
+      const { data, error } = await sb.functions.invoke('bk-newsletter', { body: { unsubscribe: token } })
+      if (error || data?.error) throw new Error(data?.error ?? 'That link didn’t work. Turn the newsletter off on your profile instead.'); ping()
+    },
+    async saveNewsletter(n) {
+      const { data: { user } } = await sb.auth.getUser()
+      ok(await sb.from('bk_newsletters').upsert({ id: n.id, subject: n.subject.trim(), preheader: n.preheader.trim(), body: n.body, release_id: n.releaseId, campaign: n.campaign,
+        status: 'draft', drafted_by: n.draftedBy, created_by: user?.id })); ping()
+    },
+    async deleteNewsletter(id) { ok(await sb.from('bk_newsletters').delete().eq('id', id).neq('status', 'sent')); ping() },
+    async newsletterAudience() { return ok(await sb.rpc('bk_newsletter_audience')) as number },
+    async sendNewsletter(id, test) {
+      const { data, error } = await sb.functions.invoke('bk-newsletter', { body: { newsletter_id: id, test } })
+      if (error || data?.error) { let m = data?.error; try { m = m ?? (await (error as any)?.context?.json())?.error } catch { /* no body */ } throw new Error(m ?? 'The newsletter could not be sent. Try again.') }
+      ping(); return data
+    },
     async notices(): Promise<Notice[]> {
       const { data: { user } } = await sb.auth.getUser(); if (!user) return []
       const [ns, rd] = await Promise.all([sb.from('bk_notices').select('*').order('created_at', { ascending: false }).limit(100), sb.from('bk_notice_reads').select('notice_id')])

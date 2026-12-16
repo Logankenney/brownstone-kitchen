@@ -20,6 +20,10 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
   members tab, and shown on the member's profile under "From the kitchen". `bk_notice_reads` (notice_id, profile_id) holds each
   member's read marks; a member sees and writes only their own. Nothing is emailed or texted from these. The desktop app does
   not read or write them yet.
+- The newsletter (migration `20261216110000_brownstone_newsletter.sql`): `bk_newsletters` (subject, preheader, body,
+  release_id, campaign, status draft/sending/sent, drafted_by kitchen/duet, sent_at, sent_count). Staff write drafts; only
+  the `bk-newsletter` edge function (service role) marks one sent, and a sent issue can't change. Members read sent issues.
+  `bk_newsletter_audience()` gives staff the list size. Who gets it is `bk_profiles.email_opt_in`. See `web/docs/NEWSLETTER.md`.
 - Payment default is `pay_at_pickup`; online card payment waits on Logan's yes, and records go to `bk_transactions` with
   a processor id only. (The business plan wants prepaid drops; that needs a payment processor he hasn't chosen.)
 - Media go in public bucket `bk-media` (`products/<slug>/...`, `releases/<week_of>/...`, `site/...`); `image_path` holds the

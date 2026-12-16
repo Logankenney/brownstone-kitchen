@@ -175,3 +175,40 @@ do $$ declare n int; r int; begin
   raise notice 'PASS member notes: each member sees notes to everyone and their own, only staff write them, read marks stay private';
 end $$;
 reset role;
+-- the newsletter: staff write drafts, members read only sent issues, nobody but the send function marks one sent
+update public.bk_profiles set email_opt_in = true where email in ('ana@example.test', 'ben@example.test');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+insert into public.bk_newsletters (id, subject, body, campaign) values
+  ('60000000-0000-0000-0000-000000000001', 'Week two is open', 'Country sourdough and crackers.', 'justproofed-2026-w51');
+do $$ declare n int; begin
+  n := public.bk_newsletter_audience();
+  if n <> 2 then raise exception 'FAIL audience % <> 2', n; end if;
+  begin
+    update public.bk_newsletters set status = 'sent' where id = '60000000-0000-0000-0000-000000000001';
+    raise exception 'FAIL staff marked an issue sent by hand';
+  exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+do $$ declare n int; begin
+  select count(*) into n from public.bk_newsletters;
+  if n <> 0 then raise exception 'FAIL a member sees a draft issue'; end if;
+  begin perform public.bk_newsletter_audience(); raise exception 'FAIL a member read the list size';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+update public.bk_newsletters set status = 'sent', sent_at = now(), sent_count = 2 where id = '60000000-0000-0000-0000-000000000001';   -- as the send function (service role)
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+do $$ declare n int; begin
+  select count(*) into n from public.bk_newsletters;
+  if n <> 1 then raise exception 'FAIL a member cannot read a sent issue'; end if;
+end $$;
+reset role;
+do $$ begin
+  begin
+    update public.bk_newsletters set body = 'changed' where id = '60000000-0000-0000-0000-000000000001';
+    raise exception 'FAIL a sent issue was edited';
+  exception when sqlstate 'P0001' then null; end;
+  raise notice 'PASS newsletter: drafts staff only, list size staff only, only the sender marks sent, sent issues readable and fixed';
+end $$;

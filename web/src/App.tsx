@@ -4,7 +4,7 @@ import { isStaff } from './lib/types'
 import type { Profile } from './lib/types'
 import { Week } from './views/Week'
 import { Bag, BagDrawer } from './views/Bag'
-import { Account, Join } from './views/Account'
+import { Account, Join, Unsubscribe } from './views/Account'
 import { OrderView } from './views/Order'
 import { Archive } from './views/Archive'
 import { Story } from './views/Story'
@@ -37,7 +37,7 @@ export function App() {
     go: h => { setDrawer(false); location.hash = h },
   }
   const count = Object.values(bag).reduce((a, b) => a + b, 0)
-  const route = hash.startsWith('order-') ? 'order' : hash || 'week'
+  const route = hash.startsWith('order-') ? 'order' : hash.startsWith('unsubscribe-') ? 'unsubscribe' : hash || 'week'
   // Logan 2026-12-16: no This week link (the name goes home); the header is see-through, its links flush right
   const nav = [['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
   return <App$.Provider value={ctx}>
@@ -52,6 +52,7 @@ export function App() {
       {route === 'bag' && <Bag />}
       {route === 'account' && <Account />}
       {route === 'join' && <Join />}
+      {route === 'unsubscribe' && <Unsubscribe token={hash.slice(12)} />}
       {route === 'order' && <OrderView code={hash.slice(6)} />}
       {route === 'archive' && <Archive />}
       {route === 'story' && <Story />}

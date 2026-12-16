@@ -1,6 +1,6 @@
 // Browser-only adapter for the preview: the whole store lives in localStorage and follows the same rules as the
 // shared database functions (bk_place_order, bk_cancel_my_order, row-level security), so going live changes no screen.
-import type { ActivityEvent, DataStore, Notice, Order, OrderStatus, Product, Profile, Release, SiteContent } from './types'
+import type { ActivityEvent, DataStore, Newsletter, Notice, Order, OrderStatus, Product, Profile, Release, SiteContent } from './types'
 import { isStaff } from './types'
 import { previewReleases, seedContent, seedProducts } from '../content/seed'
 import { dayOf, wrongDay } from './days'
@@ -8,7 +8,7 @@ import { dayOf, wrongDay } from './days'
 const KEY = 'bk.v2'
 type User = Profile & { hash: string; readNotices?: string[] }
 type StoredNotice = Omit<Notice, 'read'>
-interface Db { previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; notices?: StoredNotice[]; events: ActivityEvent[]; content: SiteContent; seq: number }
+interface Db { previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; notices?: StoredNotice[]; newsletters?: Newsletter[]; events: ActivityEvent[]; content: SiteContent; seq: number }
 
 let db: Db | null = null
 const listeners = new Set<() => void>()
@@ -140,6 +140,32 @@ export const demoStore: DataStore = {
     const r = d.releases.find(x => x.id === o.releaseId)!
     if (o.status !== 'confirmed' || Date.now() > Date.parse(r.closesAt)) throw new Error('This order can no longer be cancelled online. Message the kitchen.')
     o.status = 'cancelled'; o.updatedAt = now(); log(d, 'order', o.id, 'cancelled_by_customer', { code: o.code }); save(); return clone(o)
+  },
+  async newsletters() { const d = load(); return clone((d.newsletters ?? []).filter(n => n.status === 'sent' || staff(d))).sort((a, b) => (b.sentAt ?? b.createdAt).localeCompare(a.sentAt ?? a.createdAt)) },
+  async unsubscribe(token) {
+    // the preview has no signed links: a token is the member's id, and only the signed-in member can use their own
+    const d = load(); const u = d.users.find(x => x.id === token.split('.')[0])
+    if (!u) throw new Error('That link didn’t work. Turn the newsletter off on your profile instead.')
+    u.emailOptIn = false; log(d, 'profile', u.id, 'unsubscribe', {}); save()
+  },
+  async saveNewsletter(n) {
+    const d = load(); needStaff(d)
+    if (n.subject.trim().length < 2 || n.subject.length > 120) throw new Error('Give the issue a subject of 2 to 120 characters.')
+    if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(n.campaign)) throw new Error('Use lowercase letters, numbers and dashes for the campaign tag.')
+    const list = d.newsletters ?? (d.newsletters = []); const i = list.findIndex(x => x.id === n.id)
+    if (i >= 0 && list[i].status === 'sent') throw new Error('This issue has been sent and cannot be changed.')
+    const keep = { ...clone(n), status: 'draft' as const, updatedAt: now() }; if (i >= 0) list[i] = keep; else list.unshift(keep)
+    log(d, 'newsletter', n.id, i >= 0 ? 'update' : 'insert', { campaign: n.campaign }); save()
+  },
+  async deleteNewsletter(id) { const d = load(); needStaff(d); d.newsletters = (d.newsletters ?? []).filter(n => n.id !== id || n.status === 'sent'); save() },
+  async newsletterAudience() { const d = load(); needStaff(d); return d.users.filter(u => u.emailOptIn).length },
+  async sendNewsletter(id, test) {
+    // the preview sends nothing: it marks the issue sent and counts who would have had it
+    const d = load(); needStaff(d); const n = (d.newsletters ?? []).find(x => x.id === id); if (!n) throw new Error('No such issue.')
+    if (test) return { sent: 1 }
+    if (n.status !== 'draft') throw new Error('This issue is already sent or being sent.')
+    const count = d.users.filter(u => u.emailOptIn).length
+    Object.assign(n, { status: 'sent', sentAt: now(), sentCount: count }); log(d, 'newsletter', n.id, 'sent', { campaign: n.campaign, sent: count }); save(); return { sent: count }
   },
   async notices() {
     const d = load(); const u = me(d); if (!u) return []

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../App'
 import { fmtDay, fmtTime, money, payWords, slotLabel, statusWords, store } from '../lib/store'
-import type { Notice, Order, Profile, Release } from '../lib/types'
+import type { Newsletter, Notice, Order, Profile, Release } from '../lib/types'
+import { blocks } from '../../supabase/functions/_shared/newsletter'
 import { useLive } from './ui'
 
 export function AuthForm({ start = 'in', join = false }: { start?: 'in' | 'up'; join?: boolean }) {
@@ -44,7 +45,7 @@ export function Join() {
  *  the release email and order texts. Each part stays short and opens up on request. */
 export function Account() {
   const { me, setQty, openBag } = useApp()
-  const [d] = useLive(async () => me ? { orders: await store.myOrders(), releases: await store.releases(), notes: await store.notices() } : null, [me?.id])
+  const [d] = useLive(async () => me ? { orders: await store.myOrders(), releases: await store.releases(), notes: await store.notices(), issues: (await store.newsletters()).filter(n => n.status === 'sent') } : null, [me?.id])
   if (me === undefined) return <div className="wrap page muted">Loading…</div>
   if (!me) return <div className="wrap page"><h1>Sign in</h1><div className="cols"><div className="card"><AuthForm /></div>
     <div><p className="prose">An account keeps your pickup orders together, lets you follow an order on pickup day, and can email you when a release opens.</p></div></div></div>
@@ -83,7 +84,7 @@ export function Account() {
       </div>
       <div className="acct-side">
         <Details me={me} />
-        <Prefs me={me} />
+        <Prefs me={me} issues={d.issues} />
       </div>
     </div>
   </div>
@@ -154,7 +155,7 @@ function Details({ me }: { me: Profile }) {
 }
 
 /** The release email (the newsletter) and the order-ready text. Each switch saves as soon as it is flipped. */
-function Prefs({ me }: { me: Profile }) {
+function Prefs({ me, issues }: { me: Profile; issues: Newsletter[] }) {
   const [msg, setMsg] = useState('')
   const flip = async (k: 'emailOptIn' | 'smsOptIn', v: boolean) => {
     setMsg(''); try { await store.saveProfile({ ...me, [k]: v }); setMsg(v ? 'Turned on.' : 'Turned off.') } catch (x: any) { setMsg(x.message) }
@@ -168,7 +169,29 @@ function Prefs({ me }: { me: Profile }) {
       <span><b>{r.t}</b><span className="small muted">{r.h}</span></span>
       <input type="checkbox" role="switch" checked={me[r.k]} disabled={r.k === 'smsOptIn' && !me.phone && !me.smsOptIn} onChange={e => flip(r.k, e.target.checked)} />
     </label>)}
+    {issues.length > 0 && <details className="acct-issues"><summary>Read past newsletters ({issues.length})</summary>
+      {issues.slice(0, 12).map(n => <details key={n.id} className="acct-note"><summary><span className="k">{fmtDay(n.sentAt ?? n.createdAt, { month: 'short', day: 'numeric', year: 'numeric' })}</span><b>{n.subject}</b></summary>
+        <Letter body={n.body} /></details>)}</details>}
     <p className="small muted" style={{ margin: '10px 0 0' }}>Notes from the kitchen always show on this page.</p>
     {msg && <p className="small" role="status" style={{ margin: '6px 0 0' }}>{msg}</p>}
   </section>
+}
+
+/** A sent newsletter, read on the site: the same blocks the email is built from. */
+function Letter({ body }: { body: string }) {
+  return <div className="small acct-letter">{blocks(body).map((b, i) => b.k === 'h' ? <h3 key={i}>{b.t}</h3> : b.k === 'p' ? <p key={i}>{b.t}</p>
+    : b.k === 'ul' ? <ul key={i}>{b.items.map((x, j) => <li key={j}>{x}</li>)}</ul> : <p key={i}><a href={b.href.includes('#') ? '#' + b.href.split('#')[1] : b.href}>Open the link</a></p>)}</div>
+}
+
+/** The stop link at the foot of every newsletter lands here (#unsubscribe-<token>). One press turns it off. */
+export function Unsubscribe({ token }: { token: string }) {
+  const [state, setState] = useState<'ask' | 'busy' | 'done' | string>('ask')
+  const go = async () => { setState('busy'); try { await store.unsubscribe(token); setState('done') } catch (x: any) { setState(x.message) } }
+  return <div className="wrap page acct"><div className="card" style={{ maxWidth: 560 }}>
+    <h1 style={{ fontSize: 'clamp(30px,4vw,44px)', marginBottom: 14 }}>{state === 'done' ? 'You’re off the newsletter' : 'Stop the newsletter?'}</h1>
+    {state === 'done' ? <p>No more newsletters. Your account and orders stay as they are, and you can turn it back on from <a href="#account">your profile</a>.</p>
+      : <><p>You’ll stop getting the newsletter. Order emails still come with each order.</p>
+        <button className="btn" disabled={state === 'busy'} onClick={go}>Stop the newsletter</button>
+        {state !== 'ask' && state !== 'busy' && <div className="err" role="alert" style={{ marginTop: 12 }}>{state}</div>}</>}
+  </div></div>
 }

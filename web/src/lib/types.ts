@@ -76,6 +76,9 @@ export interface Profile {
 /** A note from the baker to every member (profileId null) or to one member, shown on the profile page. */
 export type NoticeKind = 'release' | 'pickup' | 'note'
 export interface Notice { id: string; kind: NoticeKind; title: string; body: string; profileId: string | null; at: string; read: boolean }
+/** One newsletter issue. Drafts are staff only; members read sent issues on their profile. */
+export interface Newsletter { id: string; subject: string; preheader: string; body: string; releaseId: string | null; campaign: string
+  status: 'draft' | 'sending' | 'sent'; draftedBy: 'kitchen' | 'duet'; createdAt: string; updatedAt: string; sentAt: string | null; sentCount: number }
 export interface HistoryEntry { date: string; title: string; text: string }
 export interface SiteContent {
   mode: 'waitlist' | 'store'      // store unless Logan switches the front page to the waitlist
@@ -103,6 +106,8 @@ export interface DataStore {
   myOrders(): Promise<Order[]>
   order(code: string): Promise<Order | null>
   cancelOrder(id: string): Promise<Order>
+  newsletters(): Promise<Newsletter[]>                // sent issues, newest first (staff: drafts too)
+  unsubscribe(token: string): Promise<void>          // the link at the foot of every issue
   notices(): Promise<Notice[]>                       // the signed-in member's notes, newest first (staff: every note)
   markNoticesRead(ids: string[]): Promise<void>
   // staff
@@ -115,5 +120,9 @@ export interface DataStore {
   activity(): Promise<ActivityEvent[]>
   sendNotice(n: { kind: NoticeKind; title: string; body: string; profileId: string | null }): Promise<void>
   deleteNotice(id: string): Promise<void>
+  saveNewsletter(n: Newsletter): Promise<void>       // drafts only
+  deleteNewsletter(id: string): Promise<void>
+  newsletterAudience(): Promise<number>
+  sendNewsletter(id: string, test: boolean): Promise<{ sent: number; failed?: number }>
   subscribe(fn: () => void): () => void
 }
