@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && VITE_SHOWCASE=1 vite build --outDir dist-pages",
     "build:single": "tsc --noEmit && vite build --mode single && node scripts/inline-single.mjs",
     "preview": "vite preview",
     "media:fetch": "node scripts/fetch-media.mjs",
