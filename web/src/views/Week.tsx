@@ -6,7 +6,7 @@ import { Garland } from './ui'
 import { useApp } from '../App'
 import { keeps, keepsBySlug, unitWords } from '../content/seed'
 import { media } from '../content/media'
-import { fmtDay, fmtTime, money, slotLabel, store } from '../lib/store'
+import { fmtTime, money, slotLabel, store } from '../lib/store'
 import type { Product, ReleaseItem } from '../lib/types'
 import { ProductPic, Qty, Ticks, useLive } from './ui'
 
@@ -98,14 +98,13 @@ export function Week() {
   const only = (d: number) => r.items.filter(it => it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
   return <>
     <Hero>
-      <h1><span>Release {r.number}, week of {fmtDay(r.weekOf + 'T12:00:00Z', { month: 'long', day: 'numeric' })}</span>{r.title}</h1>
+      {/* Logan 2026-12-16: no release-number line, no story paragraph and no buttons over the picture; the title, the ordering state and pickup only */}
+      <h1>{r.title}</h1>
       <div className="facts">
         <span className={'state' + (open ? '' : ' off')}>{open ? `Ordering open until ${fmtTime(r.closesAt)}` : r.status === 'scheduled' || Date.now() < Date.parse(r.opensAt) ? `Ordering opens ${fmtTime(r.opensAt)}` : 'Ordering closed'}
           {open && <small>{until(r.closesAt)} left</small>}</span>
         {days.length > 0 && <span>Pickup {listWords(days.map(dayName))} in Harlem</span>}
-        {r.story && <span className="muted">{r.story}</span>}
       </div>
-      <div className="hero-go"><button className="btn warm" onClick={toBake}>See this week’s bake</button><a className="btn ghost" href="#story">Our kitchen</a></div>
     </Hero>
     <div className="wrap">
       {days.length > 1 && <div className="days" id="bake" role="group" aria-label="Show what you can pick up on">

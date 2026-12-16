@@ -160,6 +160,8 @@ make it animated but close to life like"; also "replace the lake animation with 
   The image's `object-position` in `styles.css` must match `streetFocus` in `street.ts` (phones crop to the bakery).
 - Order on the page: Logan's own photo saved as `web/src/assets/front.jpg` (or .png, .webp; `media.front`) wins; then the
   street (`media.street`); the old painted lake film (`lake.ts`, kept) shows only if the street image is missing.
+- Logan 2026-12-16: over the picture the release shows only its title ("First Bake", capitalized at his request), the
+  ordering state and the pickup days. He removed the release-number line, the story paragraph and both buttons there.
 - Logan 2026-12-16: "Keep pick up as Harlem". The copy says Harlem; the picture stays an Upper West Side street.
 - Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer) and the Any day button
   (tap the chosen pickup day again to see every day).

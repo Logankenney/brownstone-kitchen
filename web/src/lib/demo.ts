@@ -16,7 +16,7 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
     content: { ...clone(seedContent), mode: 'store', phase: 'shared' },   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
-    previewLines: 8,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
+    previewLines: 9,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
@@ -37,6 +37,12 @@ function load(): Db {
       for (const sl of src.slots) if (!cur.slots.some(x => x.id === sl.id)) cur.slots.push(sl)   // Sunday and Monday windows
       cur.story = src.story
     }
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
+  // Logan, 2026-12-16: "Capitalize Bake"
+  if (db && (db.previewLines ?? 1) < 9) {
+    db.previewLines = 9
+    const cur = db.releases.find(r => r.id === 'rel-preview-2'); if (cur?.title === 'First bake') cur.title = 'First Bake'
     try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
   }
   return db!
