@@ -494,3 +494,6 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
 /* lesson film on a Let’s Bake lesson page (only when src/assets/lessons/<id>.mp4 exists) */
 .sb-film { margin: 0 0 1.75rem; padding: 0; overflow: hidden; }
 .sb-film video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #2b2420; object-fit: cover; }
+/* the home page's "Made the slow way" band: six steps in two even rows of three (two columns on phones) */
+.hearth .counter{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.hearth .counter{grid-template-columns:repeat(2,minmax(0,1fr))}}

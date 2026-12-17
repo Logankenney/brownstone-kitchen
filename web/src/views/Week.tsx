@@ -161,7 +161,7 @@ export function Week() {
       {c.story[0] && <section className="band hearth" aria-labelledby="slow">
         <h2 id="slow">Made the slow way</h2>
         <p className="prose">{c.story[0]}</p>
-        <KitchenStrip max={3} />
+        <KitchenStrip max={6} />   {/* Logan 2026-12-17: "make this at least 6 pictures" */}
         <a className="btn ghost" href="#story">Read about our kitchen</a>
       </section>}
     </div>

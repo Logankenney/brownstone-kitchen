@@ -245,7 +245,7 @@ make it animated but close to life like"; also "replace the lake animation with 
   under it, and the Sourdough section has no line.
 - Logan 2026-12-17 picked the pasta-making photos one by one (BKM-0001, 0008, 0010, 0012, 0013, 0014, 0019, in step
   order; `web/src/content/kitchen.ts`). Our kitchen leads with the plated dish and shows the other steps below; the home
-  page's "Made the slow way" shows the first three. He then took BKM-0020 out as a duplicate. The photos are cropped toward the
+  page's "Made the slow way" shows the first six, in two rows of three (Logan: "make this at least 6 pictures"). He then took BKM-0020 out as a duplicate. The photos are cropped toward the
   pasta with the room behind softened (Logan: "clean them up, reduce background").
 
 ## Security (docs/SECURITY.md)
