@@ -322,7 +322,7 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-/* starter series ("Create your own baby", views/Starter.tsx): course page, lessons, check-in, certificate, baby journal */
+/* starter series ("Let’s Bake", was "Create your own baby", views/Starter.tsx): course page, lessons, check-in, certificate, baby journal */
 .sb .kicker a{text-decoration:none}
 .sb h1{font-size:clamp(38px,5.4vw,72px);font-weight:460;margin:6px 0 14px;text-wrap:balance}
 .sb.narrow{max-width:860px}
@@ -476,3 +476,7 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
 .acct-issues .acct-note{margin-left:0;padding-left:0;border-left:0}
 .acct-letter h3{font-size:17px;margin:12px 0 4px}
 .acct-letter p{margin:6px 0}.acct-letter ul{margin:4px 0;padding-left:18px}
+
+/* lesson film on a Let’s Bake lesson page (only when src/assets/lessons/<id>.mp4 exists) */
+.sb-film { margin: 0 0 1.75rem; padding: 0; overflow: hidden; }
+.sb-film video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #2b2420; object-fit: cover; }
