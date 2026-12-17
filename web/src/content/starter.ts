@@ -1,4 +1,4 @@
-// "Create your own baby": the sourdough starter series. Logan 2026-12-16: an educational series that helps people make and
+// "Let’s Bake" (was "Create your own baby", renamed by Logan 2026-12-17): the sourdough starter series. Logan 2026-12-16: an educational series that helps people make and
 // keep their own starter, built after King Bee Ai's Bee-Better Education courses (course page, one page per lesson, a
 // self-check quiz at 80%, a certificate made in the browser). Everything here is copy; the page is views/Starter.tsx.
 // Progress, the quiz result and the certificate stay in the visitor's browser only (localStorage bk.starter.*).
@@ -9,7 +9,7 @@ export interface Question { q: string; options: string[]; ok: number; why: strin
 
 export const series = {
   id: 'starter',
-  name: 'Create your own baby',
+  name: 'Let’s Bake',
   kicker: 'The starter series',
   lede: 'Every loaf we bake starts with a jar of flour and water that is alive. This free series shows you how to raise one of your own, from scratch or from our dried ancient starter, and how to keep it happy for years.',
   meta: ['About 45 minutes to read', '8 short lessons', 'A baby journal that spots trouble early', '10-question check-in'],
@@ -166,7 +166,7 @@ export const lessons = lessonsList
 
 /** Where the extras lead: the other courses this series connects to. Only this one is written so far. */
 export const courses = [
-  { id: 'starter', title: 'Create your own baby', line: 'Raise and keep your own sourdough starter.', live: true },
+  { id: 'starter', title: 'Let’s Bake', line: 'Raise and keep your own sourdough starter.', live: true },
   { id: 'first-loaf', title: 'Your first country loaf', line: 'From a ripe starter to a crackling boule, over two days.', live: false },
   { id: 'discard-kitchen', title: 'The discard kitchen', line: 'Crackers, pancakes, cookies, flatbreads and more from the extras.', live: false },
   { id: 'focaccia', title: 'Sourdough focaccia', line: 'The olive oil focaccia from our rack, made at home.', live: false },

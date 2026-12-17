@@ -6,6 +6,6 @@ export default defineConfig(({ mode }) => ({
   plugins: [react()],
   base: './',
   build: mode === 'single'
-    ? { outDir: 'dist-single', assetsInlineLimit: 100_000_000, cssCodeSplit: false, rollupOptions: { output: { inlineDynamicImports: true } } }
+    ? { outDir: 'dist-single', assetsInlineLimit: 100_000_000, cssCodeSplit: false, rolldownOptions: { output: { codeSplitting: false } } }
     : { outDir: 'dist' },
 }))
