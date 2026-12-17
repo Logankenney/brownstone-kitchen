@@ -6,8 +6,8 @@
 const files = import.meta.glob('../assets/kitchen/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 
 // Logan 2026-12-17 picked these one by one from the full run of 21 ("choose full step pictures of the pasta making", then a
-// "yes" on each), in the order the work happens. BKM-0020 has the dough cut-outs below the board painted out at his ask
-// ("remove characters from bottom below the cutting board").
+// "yes" on each), in the order the work happens. He took BKM-0020 (floured nests) back out the same morning: "remove this
+// its duplicative".
 const list = [
   { id: 'BKM-0001', alt: 'Hands whisking eggs into a well of flour on a white counter', caption: 'Eggs into a well of flour, whisked in by hand.' },
   { id: 'BKM-0008', alt: 'A folded block of rested pasta dough on a wooden board, a wine bottle and a bowl of flour behind', caption: 'Kneaded, folded and left to rest.' },
@@ -15,7 +15,6 @@ const list = [
   { id: 'BKM-0012', alt: 'A white bowl heaped with freshly cut ribbons of pasta', caption: 'Cut into ribbons, by knife.' },
   { id: 'BKM-0013', alt: 'Nests of fresh pasta on a wooden board with a knife beside them', caption: 'Twisted into nests on the board.' },
   { id: 'BKM-0014', alt: 'Nests of fresh pasta on a wooden board, a small bowl beside them', caption: 'A whole batch, ready for the pot.' },
-  { id: 'BKM-0020', alt: 'Close view of floured pasta nests on a wooden board', caption: 'Floured so they keep their shape.' },
   { id: 'BKM-0019', alt: 'A bowl of finished tagliatelle with grated cheese', caption: 'Dinner.' },
 ]
 

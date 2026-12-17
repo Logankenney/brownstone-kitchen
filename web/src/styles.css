@@ -116,25 +116,37 @@ nav.main a:hover{color:var(--ink)}
 .sched{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .sched li{display:grid;gap:2px;padding:14px 16px;background:var(--paper);border-radius:var(--blob);font-size:15px;color:var(--ink2)}
 .sched b{font-family:var(--display);font-variation-settings:'SOFT' 100;font-weight:520;font-size:20px;color:var(--ink);margin-bottom:4px}
-/* the bake, drawn (views/BakeLine.tsx): ovens glow, and each pot's lid lifts in a cloud of steam, one oven after another */
-.bakeline{margin:36px 0 0;padding:clamp(14px,2.5vw,26px) clamp(10px,2vw,22px) 18px;background:var(--paper);border-radius:var(--blob)}
+/* the bake, drawn (views/BakeLine.tsx): fires flicker, embers rise, and each pot's lid lifts in a burst of steam while the
+   loaf inside bakes from pale to dark, one oven after another (a 10.5 s loop, a third apart) */
+.bakeline{margin:36px 0 0;padding:clamp(14px,2.5vw,26px) clamp(10px,2vw,22px) 18px;background:linear-gradient(light-dark(#efe4d3,#231914),var(--paper) 70%);border-radius:var(--blob)}
 .bakeline svg{width:100%;height:auto;display:block;overflow:visible}
 .bakeline figcaption{font-family:var(--serif);font-size:17px;color:var(--ink2);margin-top:12px;max-width:64ch}
-.bakeline .fire{animation:flick 2.6s ease-in-out infinite alternate}.bakeline .o1 .fire{animation-delay:-.9s}.bakeline .o2 .fire{animation-delay:-1.7s}
-@keyframes flick{0%{opacity:.75}30%{opacity:1}55%{opacity:.82}80%{opacity:.97}100%{opacity:.86}}
-.bakeline .w,.bakeline .p{fill:none;stroke:var(--icing);stroke-width:5;stroke-linecap:round;opacity:0;transform-box:fill-box;transform-origin:50% 100%}
-.bakeline .w{stroke-width:4;animation:wisp 5s ease-out infinite}.bakeline .w1{animation-delay:-1.6s}.bakeline .w2{animation-delay:-3.3s}
-@keyframes wisp{0%{opacity:0;transform:translateY(8px) scaleY(.6)}25%{opacity:.55}100%{opacity:0;transform:translateY(-34px) scaleY(1.15)}}
-.bakeline .lid,.bakeline .puff,.bakeline .loaf{animation:7.5s ease-in-out infinite}
-.bakeline .lid{transform-box:fill-box;transform-origin:15% 100%;animation-name:lid}
-.bakeline .p{animation:puff 7.5s ease-out infinite}.bakeline .p1{animation-delay:.25s}.bakeline .p2{animation-delay:.5s}.bakeline .p3{animation-delay:.15s}
-.bakeline .loaf{animation-name:reveal}
-/* each oven's pot opens a little after the one before */
-.bakeline .o1 .lid,.bakeline .o1 .loaf,.bakeline .o1 .p{animation-delay:2.5s}.bakeline .o2 .lid,.bakeline .o2 .loaf,.bakeline .o2 .p{animation-delay:5s}
-@keyframes lid{0%,30%{transform:none}38%{transform:translate(2px,-30px) rotate(-6deg)}46%,70%{transform:translate(-26px,-52px) rotate(-20deg)}82%,100%{transform:none}}
-@keyframes puff{0%,32%{opacity:0;transform:translateY(10px) scale(.7)}40%{opacity:.9}70%{opacity:0;transform:translateY(-70px) scale(1.4)}100%{opacity:0}}
-@keyframes reveal{0%,34%{filter:brightness(.85)}48%,70%{filter:brightness(1.12)}84%,100%{filter:brightness(.85)}}
-@media(prefers-reduced-motion:reduce){.bakeline .lid{transform:translate(-26px,-52px) rotate(-20deg)}.bakeline .p{opacity:.6}}
+.bakeline .fl{transform-box:fill-box;transform-origin:50% 100%;animation:flame 1.3s ease-in-out infinite alternate}
+.bakeline .f1{animation-duration:1.1s;animation-delay:-.4s}.bakeline .f2{animation-duration:1.5s;animation-delay:-.8s}.bakeline .f3{animation-delay:-.2s}.bakeline .f4{animation-duration:.9s}.bakeline .f5{animation-duration:1.2s;animation-delay:-.6s}
+@keyframes flame{0%{transform:scale(1,1) skewX(0)}40%{transform:scale(.9,1.12) skewX(-5deg)}70%{transform:scale(1.06,.92) skewX(4deg)}100%{transform:scale(.95,1.06) skewX(-2deg)}}
+.bakeline .glow,.bakeline .spill{animation:flick 2.4s ease-in-out infinite alternate}.bakeline .o1 .glow,.bakeline .o1 .spill{animation-delay:-.9s}.bakeline .o2 .glow,.bakeline .o2 .spill{animation-delay:-1.7s}
+@keyframes flick{0%{opacity:.7}30%{opacity:1}55%{opacity:.8}80%{opacity:.95}100%{opacity:.85}}
+.bakeline .em{opacity:0;animation:ember 3.2s ease-out infinite}.bakeline .e1{animation-delay:-.5s}.bakeline .e2{animation-delay:-1.3s}.bakeline .e3{animation-delay:-2s}.bakeline .e4{animation-delay:-2.6s}.bakeline .e5{animation-delay:-1.8s}
+@keyframes ember{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(8px,-58px)}}
+.bakeline .w,.bakeline .p,.bakeline .sp{fill:none;stroke:var(--icing);stroke-linecap:round;opacity:0;transform-box:fill-box;transform-origin:50% 100%;filter:url(#bk-soft)}
+.bakeline .w{stroke-width:5;animation:wisp 5s ease-out infinite}.bakeline .w1{animation-delay:-1.6s}.bakeline .w2{animation-delay:-3.3s}
+@keyframes wisp{0%{opacity:0;transform:translateY(8px) scaleY(.6)}25%{opacity:.45}100%{opacity:0;transform:translateY(-40px) scaleY(1.2)}}
+.bakeline .lid,.bakeline .loaf .dark,.bakeline .flour,.bakeline .seep{animation:10.5s ease-in-out infinite}
+.bakeline .lid{transform-box:fill-box;transform-origin:0% 100%;animation-name:lid}
+.bakeline .loaf .dark{animation-name:bake}.bakeline .flour{animation-name:flour}
+.bakeline .sp{stroke-width:3;animation:seep 1.8s ease-out infinite}.bakeline .s1{animation-delay:-.5s}.bakeline .s2{animation-delay:-1s}.bakeline .s3{animation-delay:-1.4s}
+.bakeline .seep{animation-name:seeping}
+@keyframes seep{0%{opacity:0;transform:translateY(4px)}30%{opacity:.7}100%{opacity:0;transform:translateY(-14px)}}
+@keyframes seeping{0%,26%{opacity:1}30%,84%{opacity:0}90%,100%{opacity:1}}
+.bakeline .p{stroke-width:7;animation:puff 10.5s ease-out infinite}.bakeline .p1{animation-delay:.2s}.bakeline .p2{animation-delay:.45s}.bakeline .p3{animation-delay:.1s}.bakeline .p4{animation-delay:.3s;stroke-width:10}
+/* each oven's pot opens a third of the loop after the one before */
+.bakeline .o1 .lid,.bakeline .o1 .dark,.bakeline .o1 .flour,.bakeline .o1 .seep,.bakeline .o1 .p{animation-delay:3.5s}
+.bakeline .o2 .lid,.bakeline .o2 .dark,.bakeline .o2 .flour,.bakeline .o2 .seep,.bakeline .o2 .p{animation-delay:7s}
+@keyframes lid{0%,26%{transform:none}33%{transform:translate(4px,-34px) rotate(-4deg)}42%,74%{transform:translate(-46px,-64px) rotate(-24deg)}84%,100%{transform:none}}
+@keyframes puff{0%,27%{opacity:0;transform:translateY(12px) scale(.6)}34%{opacity:.85}58%{opacity:0;transform:translateY(-80px) scale(1.6)}100%{opacity:0}}
+@keyframes bake{0%,40%{opacity:0}72%,84%{opacity:1}90%,100%{opacity:0}}
+@keyframes flour{0%,44%{opacity:1}70%,86%{opacity:.15}92%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.bakeline .lid{transform:translate(-46px,-64px) rotate(-24deg)}.bakeline .loaf .dark{opacity:1}.bakeline .flour{opacity:.15}.bakeline .seep,.bakeline .em{display:none}}
 /* Logan's own kitchen photos (content/kitchen.ts), in a row with a line under each */
 .counter{list-style:none;margin:6px 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:clamp(12px,2vw,22px);width:100%}
 .counter li{display:grid;gap:10px;align-content:start}
