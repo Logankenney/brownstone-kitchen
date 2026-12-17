@@ -4,10 +4,15 @@ import { ancient, courses, lessons, quiz, series, type Block, type Lesson } from
 import { store } from '../lib/store'
 import { useLive } from './ui'
 
-// "Create your own baby", the sourdough starter series (Logan 2026-12-16), after King Bee Ai's Bee-Better Education:
+// "Let’s Bake" (was "Create your own baby"), the sourdough starter series (Logan 2026-12-16), after King Bee Ai's Bee-Better Education:
 // a course page, one page per lesson (marked read when its end is reached), a check-in quiz at 80%, and a certificate
 // drawn in the browser. Plus the baby journal, a feed log that flags trouble early. Routes: #starter, #starter-<lesson>,
 // #starter-journal, #starter-checkin, #starter-certificate. Everything is kept in this browser only.
+
+// Lesson films (web/docs/LESSON-VIDEOS.md): drop src/assets/lessons/<lesson id>.mp4 (and an optional <lesson id>.jpg
+// poster) and that lesson page shows it under its heading. A lesson with no file shows no player.
+const films = import.meta.glob('../assets/lessons/*.{mp4,jpg,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const film = (id: string, ext: string[]) => ext.map(e => films[`../assets/lessons/${id}.${e}`]).find(Boolean)
 
 const PK = 'bk.starter.progress', CK = 'bk.starter.cert', JK = 'bk.starter.journal'
 const get = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') ?? d } catch { return d } }
@@ -149,6 +154,9 @@ function LessonPage({ l, p, setP }: { l: Lesson; p: Progress; setP: (p: Progress
       <div><p className="kicker">Lesson {i + 1} of {lessons.length} · about {l.minutes} minutes</p><h1>{l.title}</h1><p className="lede">{l.lead}</p></div>
       <Jar level={.15 + .75 * i / (lessons.length - 1)} mood={i === 0 ? 'sleepy' : 'happy'} size={150} />
     </header>
+    {film(l.id, ['mp4']) && <figure className="sb-film card">
+      <video src={film(l.id, ['mp4'])} poster={film(l.id, ['jpg', 'webp'])} controls playsInline preload="metadata" aria-label={`Lesson film: ${l.title}`} />
+    </figure>}
     <div className="sb-body">
       <div className="sb-main">{l.blocks.map(b => <BlockView key={b.h} b={b} />)}</div>
       <aside className="sb-facts"><h2>Worth knowing</h2><ul>{l.facts.map(f => <li key={f}>{f}</li>)}</ul>
