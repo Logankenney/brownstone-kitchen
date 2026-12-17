@@ -12,8 +12,9 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
   offers only matching windows; the database refuses an order line whose window is on another day ("... is picked up on Sunday
   only"), staff excepted. The kitchen app does not read or set this column yet.
 - The site places an order only with `rpc('bk_place_order', {p_release, p_slot, p_items:[{release_item_id, qty}], p_note})`
-  and cancels with `rpc('bk_cancel_my_order', {p_order})`. Both need a signed-in Supabase Auth user. Errors come back as
-  plain sentences safe to show the customer.
+  cancels with `rpc('bk_cancel_my_order', {p_order})` and moves the pickup time with `rpc('bk_change_my_slot', {p_order, p_slot})`
+  (own reserved order, before ordering closes, room in the window, a day that suits every item; event `pickup_changed_by_customer`).
+  All need a signed-in Supabase Auth user. Errors come back as plain sentences safe to show the customer.
 - A customer's account page reads their own `bk_profiles`, `bk_orders`, `bk_order_items`, `bk_transactions` (RLS limits rows).
 - Notes from the baker (migration `20261216100000_brownstone_member_notes.sql`): `bk_notices` (`kind` release, pickup or note;
   `title`, `body`; `profile_id` null = every member, else one member) written by staff on the site's Kitchen page, Notes to

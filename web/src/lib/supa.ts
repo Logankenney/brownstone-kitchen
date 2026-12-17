@@ -96,6 +96,7 @@ export function supabaseStore(url: string, key: string): DataStore {
       return ok(await sb.from('bk_orders').select(ORDER).eq('profile_id', user.id).order('created_at', { ascending: false })).map(order)
     },
     async order(code) { const r = ok(await sb.from('bk_orders').select(ORDER).eq('code', code.toUpperCase()).maybeSingle()); return r ? order(r) : null },
+    async changeSlot(id, slotId) { const r = ok(await sb.rpc('bk_change_my_slot', { p_order: id, p_slot: slotId })) as any; ping(); return (await store.order(r.code))! },
     async cancelOrder(id) { const r = ok(await sb.rpc('bk_cancel_my_order', { p_order: id })) as any; ping(); return (await store.order(r.code))! },
     async newsletters(): Promise<Newsletter[]> {
       return ok(await sb.from('bk_newsletters').select('*').order('created_at', { ascending: false }).limit(60)).map((n: any): Newsletter => ({ id: n.id, subject: n.subject,
