@@ -24,7 +24,8 @@ test('the checkout session carries the order and what is left to pay, and nothin
   assert.equal(f.get('client_reference_id'), order.id)
   assert.equal(f.get('success_url'), 'https://bk.test/shop/#order-BK-2612-0007')
   assert.equal(f.get('cancel_url'), f.get('success_url'))
-  assert.ok(![...f.keys()].some(k => /email|customer|phone|name\]$/.test(k) && !k.includes('product_data')))
+  const personal = [...f.keys()].filter(k => /(?:email|customer|phone)/.test(k) || (/(?:^|\[)name\]?$/.test(k) && !k.includes('product_data')))
+  assert.deepEqual(personal, [], 'nothing about the customer is sent')
 })
 
 test('a signature Stripe made is accepted, also among other entries and while a secret is rolled', async () => {
