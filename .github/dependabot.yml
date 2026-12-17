@@ -7,6 +7,9 @@ updates:
     open-pull-requests-limit: 5
     groups:
       minor-and-patch: { update-types: [minor, patch] }
+      # Packages that only install together: a major bump of one alone fails npm ci (PRs 18 to 21, Dec 2026).
+      react: { patterns: [react, react-dom, "@types/react", "@types/react-dom"], update-types: [major] }
+      vite: { patterns: [vite, "@vitejs/*"], update-types: [major] }
   - package-ecosystem: pip
     directory: /apps/desktop/packaging
     schedule: { interval: weekly, day: monday }
