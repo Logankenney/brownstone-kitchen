@@ -237,6 +237,9 @@ make it animated but close to life like"; also "replace the lake animation with 
 - Card payments: Logan asked for "a swipe system"; which processor is his call. Stripe was on hold until he says go.
 - Logan 2026-12-17: the bake heading under the picture reads "This week's bake" (not the release title), with no squiggle
   under it, and the Sourdough section has no line.
+- Logan 2026-12-17 picked the pasta-making photos one by one (BKM-0001, 0008, 0010, 0012, 0013, 0014, 0020, 0019, in step
+  order; `web/src/content/kitchen.ts`). Our kitchen leads with the plated dish and shows the other steps below; the home
+  page's "Made the slow way" shows the first three. In BKM-0020 the dough cut-outs below the board are painted out.
 
 ## Security (docs/SECURITY.md)
 
