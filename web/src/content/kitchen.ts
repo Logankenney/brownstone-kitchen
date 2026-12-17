@@ -14,9 +14,9 @@ const list = [
   { id: 'BKM-0010', alt: 'A wide sheet of rolled pasta dough with a heart drawn in the flour, a green bottle used as a rolling pin beside it', caption: 'Rolled out wide, with a little love in the flour.' },
   { id: 'BKM-0012', alt: 'A white bowl heaped with freshly cut ribbons of pasta', caption: 'Cut into ribbons, by knife.' },
   { id: 'BKM-0013', alt: 'Nests of fresh pasta on a wooden board with a knife beside them', caption: 'Twisted into nests on the board.' },
-  { id: 'BKM-0014', alt: 'Nests of fresh pasta on a board and in a bowl on a kitchen counter, a lamp lit behind', caption: 'A whole batch, ready by lamplight.' },
+  { id: 'BKM-0014', alt: 'Nests of fresh pasta on a wooden board, a small bowl beside them', caption: 'A whole batch, ready for the pot.' },
   { id: 'BKM-0020', alt: 'Close view of floured pasta nests on a wooden board', caption: 'Floured so they keep their shape.' },
-  { id: 'BKM-0019', alt: 'A bowl of finished pasta on the counter beside a glass', caption: 'Dinner.' },
+  { id: 'BKM-0019', alt: 'A bowl of finished tagliatelle with grated cheese', caption: 'Dinner.' },
 ]
 
 export const kitchenPhotos = list.map(p => ({ ...p, src: files[`../assets/kitchen/${p.id}.webp`] })).filter(p => p.src)
