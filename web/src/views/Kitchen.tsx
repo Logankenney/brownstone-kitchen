@@ -71,6 +71,8 @@ function Orders() {
               {(o.status === 'ready' || o.status === 'confirmed') && <button className="btn quiet" onClick={() => to(o, 'picked_up')}>Picked up</button>}
               {o.paymentStatus === 'pay_at_pickup' && o.status !== 'cancelled' && <>
                 <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'card', o.totalCents), `${money(o.totalCents)} card payment recorded`)}>Paid by card</button>
+                <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'transfer', o.totalCents, 'Zelle'), `${money(o.totalCents)} Zelle payment recorded`)}>Paid by Zelle</button>
+                <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'transfer', o.totalCents, 'Cash App'), `${money(o.totalCents)} Cash App payment recorded`)}>Paid by Cash App</button>
                 <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'cash', o.totalCents), `${money(o.totalCents)} cash payment recorded`)}>Paid in cash</button></>}
               {o.status === 'ready' && <button className="btn quiet" onClick={() => to(o, 'no_show')}>Not collected</button>}
               {o.status === 'confirmed' && <button className="btn quiet" onClick={() => to(o, 'cancelled')}>Cancel</button>}
@@ -290,6 +292,11 @@ function SiteText() {
       <fieldset className="slots dividers"><legend>Divider between items</legend>
         {Object.entries(dividerThemes).map(([k, t]) => <label key={k} className="check"><input type="radio" name="divider" checked={(dividerRenamed[c.divider ?? ''] ?? c.divider ?? defaultDivider) === k} onChange={() => setC({ ...c, divider: k })} />
           <span><b>{t.name}</b> <span className="small muted">{t.about}</span><Garland theme={k} /></span></label>)}</fieldset>
+      <fieldset className="slots"><legend>Paying ahead</legend>
+        <p className="small muted" style={{ margin: 0 }}>Shown to customers on their order page. Leave one empty to hide it.</p>
+        <label className="f">Zelle email or phone<input value={c.pay?.zelle ?? ''} onChange={e => setC({ ...c, pay: { zelleName: 'Brownstone Kitchen', cashapp: '', ...c.pay, zelle: e.target.value } })} /></label>
+        <label className="f">Name Zelle shows<input value={c.pay?.zelleName ?? ''} onChange={e => setC({ ...c, pay: { zelle: '', cashapp: '', ...c.pay, zelleName: e.target.value } })} /></label>
+        <label className="f">Cash App $cashtag<input value={c.pay?.cashapp ?? ''} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', ...c.pay, cashapp: e.target.value } })} /></label></fieldset>
       <label className="f">Pickup note<span className="h">Public. Never the street address; that goes in the confirmation.</span><textarea value={c.pickup} onChange={e => setC({ ...c, pickup: e.target.value })} /></label>
       <label className="f">Our kitchen page<span className="h">One paragraph per blank line.</span><textarea rows={10} value={c.story.join('\n\n')} onChange={e => setC({ ...c, story: e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) })} /></label>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn" onClick={save}>Save site text</button>{msg && <span className="small" role="status">{msg}</span>}</div>

@@ -57,7 +57,7 @@ export function supabaseStore(url: string, key: string): DataStore {
       return { mode: get('site.mode')?.mode === 'waitlist' ? 'waitlist' : 'store', phase: get('kitchen.phase')?.phase === 'apartment' ? 'apartment' : 'shared',
         story: Array.isArray(story?.paragraphs) ? story.paragraphs : typeof story?.text === 'string' ? story.text.split(/\n\s*\n/) : seedContent.story,
         history: Array.isArray(history) ? history : Array.isArray(history?.entries) ? history.entries : seedContent.history,
-        pickup: get('site.pickup')?.text ?? seedContent.pickup, divider: get('site.divider')?.theme ?? seedContent.divider } satisfies SiteContent
+        pickup: get('site.pickup')?.text ?? seedContent.pickup, divider: get('site.divider')?.theme ?? seedContent.divider, pay: { ...seedContent.pay!, ...(get('site.pay') ?? {}) } } satisfies SiteContent
     },
     async me() {
       const { data: { user } } = await sb.auth.getUser(); if (!user) return null
@@ -145,13 +145,14 @@ export function supabaseStore(url: string, key: string): DataStore {
       if (c.history) rows.push({ key: 'site.history', body: c.history })
       if (c.pickup !== undefined) rows.push({ key: 'site.pickup', body: { text: c.pickup } })
       if (c.divider) rows.push({ key: 'site.divider', body: { theme: c.divider } })
+      if (c.pay) rows.push({ key: 'site.pay', body: c.pay })
       ok(await sb.from('bk_content').upsert(rows)); ping()
     },
     async allOrders(releaseId) { return ok(await sb.from('bk_orders').select(ORDER + ', bk_profiles(full_name, email, allergy_note)').eq('release_id', releaseId).order('created_at')).map(order) },
     async setStatus(id, status) { ok(await sb.from('bk_orders').update({ status, picked_up_at: status === 'picked_up' ? new Date().toISOString() : null }).eq('id', id)); ping() },
-    async recordPayment(id, method, amountCents) {
+    async recordPayment(id, method, amountCents, note) {
       const { data: { user } } = await sb.auth.getUser()
-      ok(await sb.from('bk_transactions').insert({ order_id: id, kind: 'payment', method, amount_cents: amountCents, by_profile: user?.id }))
+      ok(await sb.from('bk_transactions').insert({ order_id: id, kind: 'payment', method, amount_cents: amountCents, by_profile: user?.id, note: note ?? null }))
       ok(await sb.from('bk_orders').update({ payment_status: 'paid' }).eq('id', id)); ping()
     },
     async activity(): Promise<ActivityEvent[]> {

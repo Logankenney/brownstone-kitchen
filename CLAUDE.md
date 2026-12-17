@@ -226,6 +226,18 @@ make it animated but close to life like"; also "replace the lake animation with 
 - Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.
 - The Kitchen pages are a separate chunk that only staff download. The footer credits Mentis Veritas (mentisveritas.com).
 
+## Paying ahead (Logan 2026-12-17: "its all pay ahead")
+
+- Every order is paid ahead; the copy no longer says pay at pickup. The order status `pay_at_pickup` stays in the schema and
+  now reads "Not paid yet". The order page shows the total with a Cash App button (amount filled in) and the Zelle details
+  with copy buttons, asking for the order code in the note. Staff mark it paid in the Kitchen orders list (Paid by Zelle,
+  Paid by Cash App, card, cash; Zelle and Cash App are `transfer` with the app in the note).
+- The Zelle email or phone, the name Zelle shows and the Cash App $cashtag live in `bk_content` key `site.pay`, set on the
+  Kitchen page's Site text tab, never in code. The browser preview shows example ones until they are set.
+- Card payments: Logan asked for "a swipe system"; which processor is his call. Stripe was on hold until he says go.
+- Logan 2026-12-17: the bake heading under the picture reads "This week's bake" (not the release title), with no squiggle
+  under it, and the Sourdough section has no line.
+
 ## Security (docs/SECURITY.md)
 
 Logan 2026-12-16: "extremely strong security". Kitchen powers need an authenticator code: `bk_is_staff()` is true only

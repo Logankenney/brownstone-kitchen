@@ -3,8 +3,28 @@ import { useApp } from '../App'
 import { fmtTime, money, payWords, slotLabel, statusWords, store } from '../lib/store'
 import type { OrderStatus } from '../lib/types'
 import { useLive } from './ui'
+import type { Order, PayLinks } from '../lib/types'
 
 const path: OrderStatus[] = ['confirmed', 'ready', 'picked_up']
+
+/** Every order is paid ahead (Logan 2026-12-17). Zelle has no payment link, so it shows who to send to and a copy button;
+ *  Cash App opens with the amount filled in. The kitchen marks the order paid when the money arrives. */
+function PayAhead({ o, pay }: { o: Order; pay: PayLinks }) {
+  const [copied, setCopied] = useState('')
+  const copy = (k: string, v: string) => navigator.clipboard?.writeText(v).then(() => setCopied(k), () => {})
+  const dollars = (o.totalCents / 100).toFixed(2), tag = pay.cashapp.trim().replace(/^\$?/, '$')
+  if (!pay.zelle.trim() && !pay.cashapp.trim()) return <p className="small muted">Payment details are on their way by email.</p>
+  return <div className="payahead">
+    <h3>Pay ahead: {money(o.totalCents)}</h3>
+    <p className="small muted">Put <b>{o.code}</b> in the note so we can match it. We mark your order paid as soon as it arrives.</p>
+    <div className="payways">
+      {pay.cashapp.trim() && <a className="btn" href={`https://cash.app/${encodeURIComponent(tag)}/${dollars}`} target="_blank" rel="noopener noreferrer">Pay {money(o.totalCents)} with Cash App</a>}
+      {pay.zelle.trim() && <div className="zelle"><b>Zelle</b> to {pay.zelle}{pay.zelleName && <> ({pay.zelleName})</>}
+        <span className="copyrow"><button className="btn quiet" onClick={() => copy('to', pay.zelle)}>{copied === 'to' ? 'Copied' : 'Copy Zelle'}</button>
+        <button className="btn quiet" onClick={() => copy('code', o.code)}>{copied === 'code' ? 'Copied' : 'Copy order code'}</button></span></div>}
+    </div>
+  </div>
+}
 
 export function OrderView({ code }: { code: string }) {
   const { me } = useApp()
@@ -30,6 +50,7 @@ export function OrderView({ code }: { code: string }) {
         <table className="lines"><tbody>{o.lines.map(l => <tr key={l.releaseItemId}><td>{l.qty} × {l.name}</td><td className="r">{money(l.qty * l.unitCents)}</td></tr>)}</tbody></table>
         <div className="total"><span>Total</span><span>{money(o.totalCents)}</span></div>
         <p className="small muted" style={{ marginTop: 8 }}>{payWords[o.paymentStatus]}.{o.note && <> Your note: “{o.note}”</>}</p>
+        {o.paymentStatus === 'pay_at_pickup' && o.status !== 'cancelled' && c.pay && <PayAhead o={o} pay={c.pay} />}
         {canCancel && <button className="btn ghost" onClick={async () => {
           try { await store.cancelOrder(o.id); setMsg('Cancelled. Your items are back on the rack for someone else.') } catch (e: any) { setMsg(e.message) } }}>Cancel order</button>}
         {msg && <div className="ok" style={{ marginTop: 12 }} role="status">{msg}</div>}

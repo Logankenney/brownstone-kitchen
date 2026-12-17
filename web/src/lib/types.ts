@@ -87,7 +87,10 @@ export interface SiteContent {
   history: HistoryEntry[]
   pickup: string                  // public pickup note (never the street address)
   divider?: string                // site.divider: which garland from content/dividers.tsx runs between items
+  pay?: PayLinks                  // site.pay: where customers pay ahead (Logan 2026-12-17: "its all pay ahead")
 }
+// Public on purpose: customers need them to pay. Set on the Kitchen page's Site text tab; empty hides that way to pay.
+export interface PayLinks { zelle: string; zelleName: string; cashapp: string }
 export interface ActivityEvent { seq: number; at: string; entity: string; entityId: string; action: string; data: unknown }
 export const isStaff = (p: Profile | null | undefined) => p?.role === 'staff' || p?.role === 'owner'
 
@@ -116,7 +119,7 @@ export interface DataStore {
   saveContent(c: Partial<SiteContent>): Promise<void>
   allOrders(releaseId: string): Promise<Order[]>
   setStatus(id: string, status: OrderStatus): Promise<void>
-  recordPayment(id: string, method: 'card' | 'cash', amountCents: number): Promise<void>
+  recordPayment(id: string, method: 'card' | 'cash' | 'transfer', amountCents: number, note?: string): Promise<void>
   activity(): Promise<ActivityEvent[]>
   sendNotice(n: { kind: NoticeKind; title: string; body: string; profileId: string | null }): Promise<void>
   deleteNotice(id: string): Promise<void>

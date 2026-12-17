@@ -13,7 +13,7 @@ export const money = (c: number) => c === 0 ? 'Free' : '$' + (c / 100).toFixed(c
 export const statusWords: Record<string, string> = {
   confirmed: 'Reserved', ready: 'Ready for pickup', picked_up: 'Picked up', cancelled: 'Cancelled', no_show: 'Not collected',
 }
-export const payWords: Record<string, string> = { pay_at_pickup: 'Pay at pickup', paid: 'Paid', refunded: 'Refunded', part_refunded: 'Partly refunded', comped: 'On the house' }
+export const payWords: Record<string, string> = { pay_at_pickup: 'Not paid yet', paid: 'Paid', refunded: 'Refunded', part_refunded: 'Partly refunded', comped: 'On the house' }
 const tz = { timeZone: 'America/New_York' } as const
 export const fmtDay = (iso: string, o: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' }) => new Date(iso).toLocaleDateString('en-US', { ...tz, ...o })
 export const fmtTime = (iso: string) => new Date(iso).toLocaleString('en-US', { ...tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })

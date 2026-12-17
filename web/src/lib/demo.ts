@@ -85,7 +85,8 @@ export const demoStore: DataStore = {
     const rs = await this.releases()
     return rs.filter(r => r.status === 'open').sort((a, b) => b.weekOf.localeCompare(a.weekOf))[0] ?? rs.filter(r => r.status === 'scheduled').sort((a, b) => a.weekOf.localeCompare(b.weekOf))[0] ?? null
   },
-  async content() { return clone(load().content) },
+  // the browser preview shows example payment details until Logan's real ones are set on the Kitchen page
+  async content() { const c = clone(load().content); c.pay = { zelle: 'zelle@example.com', zelleName: 'Brownstone Kitchen', cashapp: '$ExampleCashtag', ...Object.fromEntries(Object.entries(c.pay ?? {}).filter(([, v]) => v)) } as any; return c },
   async me() { const u = me(load()); return u ? strip(u) : null },
   async signUp(email, password, fullName, emailOptIn) {
     if (showcase) throw new Error(SHOWCASE_CLOSED)
@@ -211,9 +212,9 @@ export const demoStore: DataStore = {
     o.status = status; o.updatedAt = now(); o.pickedUpAt = status === 'picked_up' ? now() : o.pickedUpAt
     log(d, 'order', o.id, 'update', { code: o.code, status }); save()
   },
-  async recordPayment(id, method, amountCents) {
+  async recordPayment(id, method, amountCents, note) {
     const d = load(); needStaff(d); const o = d.orders.find(x => x.id === id); if (!o) throw new Error('No such order.')
-    o.transactions.push({ id: uid('t'), kind: 'payment', method, amountCents, at: now(), note: null }); o.paymentStatus = 'paid'
+    o.transactions.push({ id: uid('t'), kind: 'payment', method, amountCents, at: now(), note: note ?? null }); o.paymentStatus = 'paid'
     log(d, 'transaction', o.id, 'insert', { code: o.code, method, amount_cents: amountCents }); save()
   },
   async activity() { const d = load(); needStaff(d); return clone(d.events) },
