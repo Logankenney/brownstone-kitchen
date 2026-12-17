@@ -80,7 +80,7 @@ export function OrderView({ code }: { code: string }) {
         <p style={{ fontSize: 20, fontWeight: 700, margin: '0 0 6px' }}>{slot ? slotLabel(slot) : 'Pickup time to be set'}</p>
         <p className="small muted">{c.pickup}</p>
         {o.transactions.length > 0 && <><h2 style={{ marginTop: 20 }}>Payments</h2>
-          <ul className="log">{o.transactions.map(t => <li key={t.id}><b>{money(t.amountCents)}</b> {t.kind} by {t.method} <span className="muted">{fmtTime(t.at)}</span></li>)}</ul></>}
+          <ul className="log">{o.transactions.map(t => <li key={t.id}><b>{t.kind === 'refund' ? '−' : ''}{money(Math.abs(t.amountCents))}</b> {t.kind === 'refund' ? 'refunded' : t.kind} {t.method === 'transfer' ? `by ${t.note?.split(':')[0] || 'transfer'}` : t.method === 'card' ? 'by card' : `in ${t.method}`} <span className="muted">{fmtTime(t.at)}</span></li>)}</ul></>}
         <p className="small muted" style={{ marginTop: 12 }}>Keep this page open on pickup day: it changes the moment your order is ready.</p>
       </div>
     </div>

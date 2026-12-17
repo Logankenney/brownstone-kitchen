@@ -28,8 +28,14 @@ export function supabaseStore(url: string, key: string): DataStore {
     lines: (r.bk_order_items ?? []).map((l: any) => ({ releaseItemId: l.release_item_id, productId: l.product_id, name: l.name, qty: l.qty, unitCents: l.unit_price_cents })),
     subtotalCents: r.subtotal_cents, taxCents: r.tax_cents, totalCents: r.total_cents, paymentStatus: r.payment_status, status: r.status, note: r.note ?? '', source: r.source,
     createdAt: r.created_at, updatedAt: r.updated_at, pickedUpAt: r.picked_up_at,
-    transactions: (r.bk_transactions ?? []).map((t: any) => ({ id: t.id, kind: t.kind, method: t.method, amountCents: t.amount_cents, at: t.created_at, note: t.note })) })
+    transactions: (r.bk_transactions ?? []).map((t: any) => ({ id: t.id, kind: t.kind, method: t.method, amountCents: t.amount_cents, at: t.created_at, note: t.note, ref: t.provider_ref ?? null })) })
   const ORDER = '*, bk_order_items(*), bk_transactions(*)'
+  // the kitchen's card actions (supabase/functions/bk-kitchen-pay): reader at pickup and card refunds
+  const kitchenPay = async (body: Record<string, unknown>, fallback: string) => {
+    const { data, error } = await sb.functions.invoke('bk-kitchen-pay', { body })
+    if (error || data?.error) { let m = data?.error; try { m = m ?? (await (error as any)?.context?.json())?.error } catch { /* no body */ } throw new Error(m ?? fallback) }
+    return data
+  }
 
   const store: DataStore = {
     mode: 'supabase',
@@ -155,6 +161,20 @@ export function supabaseStore(url: string, key: string): DataStore {
     },
     async allOrders(releaseId) { return ok(await sb.from('bk_orders').select(ORDER + ', bk_profiles(full_name, email, allergy_note)').eq('release_id', releaseId).order('created_at')).map(order) },
     async setStatus(id, status) { ok(await sb.from('bk_orders').update({ status, picked_up_at: status === 'picked_up' ? new Date().toISOString() : null }).eq('id', id)); ping() },
+    async refundOrder(id, amountCents, method, note) {
+      const { data, error } = await sb.rpc('bk_refund_order', { p_order: id, p_amount_cents: amountCents, p_method: method, p_note: note ?? null })
+      if (error) throw new Error(/only \d+ cents/.test(error.message) ? `That is more than was paid on this order.` : error.message)
+      ping(); return data as string
+    },
+    async cardRefund(id, amountCents) {
+      const data = await kitchenPay({ action: 'card_refund', order_id: id, amount_cents: amountCents }, 'Stripe did not take the refund. Try again, or refund it in the Stripe dashboard.')
+      ping(); return data.message as string
+    },
+    async reader(action, orderId, paymentIntent) {
+      const data = await kitchenPay({ action: `reader_${action}`, order_id: orderId, payment_intent: paymentIntent }, 'The card reader did not answer. Try again.')
+      if (data.state === 'done') ping()
+      return { state: data.state, message: data.message, paymentIntent: data.payment_intent ?? paymentIntent }
+    },
     async recordPayment(id, method, amountCents, note) {
       const { data: { user } } = await sb.auth.getUser()
       ok(await sb.from('bk_transactions').insert({ order_id: id, kind: 'payment', method, amount_cents: amountCents, by_profile: user?.id, note: note ?? null }))

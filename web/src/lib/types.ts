@@ -40,7 +40,7 @@ export interface Release {
 export type OrderStatus = 'confirmed' | 'ready' | 'picked_up' | 'cancelled' | 'no_show'
 export type PaymentStatus = 'pay_at_pickup' | 'paid' | 'refunded' | 'part_refunded' | 'comped'
 export interface OrderLine { releaseItemId: string; productId: string; name: string; qty: number; unitCents: number }
-export interface Transaction { id: string; kind: 'payment' | 'refund' | 'adjustment'; method: 'card' | 'cash' | 'transfer' | 'other'; amountCents: number; at: string; note: string | null }
+export interface Transaction { id: string; kind: 'payment' | 'refund' | 'adjustment'; method: 'card' | 'cash' | 'transfer' | 'other'; amountCents: number; at: string; note: string | null; ref?: string | null }   // ref: Stripe's pi_/re_/du_ id; a refund's amount is stored negative
 export interface Order {
   id: string
   code: string
@@ -90,7 +90,8 @@ export interface SiteContent {
   pay?: PayLinks                  // site.pay: where customers pay ahead (Logan 2026-12-17: "its all pay ahead")
 }
 // Public on purpose: customers need them to pay. Set on the Kitchen page's Site text tab; empty hides that way to pay.
-export interface PayLinks { zelle: string; zelleName: string; cashapp: string; cards?: boolean }   // cards: Stripe, on only once Logan has set it up (docs/STRIPE.md)
+export interface PayLinks { zelle: string; zelleName: string; cashapp: string; cards?: boolean; reader?: boolean }   // reader: the card reader at pickup (Stripe Terminal)   // cards: Stripe, on only once Logan has set it up (docs/STRIPE.md)
+export interface ReaderReply { state: 'waiting' | 'done' | 'failed' | 'idle'; message: string; paymentIntent?: string }
 export interface ActivityEvent { seq: number; at: string; entity: string; entityId: string; action: string; data: unknown }
 export const isStaff = (p: Profile | null | undefined) => p?.role === 'staff' || p?.role === 'owner'
 
@@ -121,6 +122,12 @@ export interface DataStore {
   allOrders(releaseId: string): Promise<Order[]>
   setStatus(id: string, status: OrderStatus): Promise<void>
   recordPayment(id: string, method: 'card' | 'cash' | 'transfer', amountCents: number, note?: string): Promise<void>
+  /** Money given back by Zelle, Cash App, cash or another way (kitchen only); returns the order's new payment status. */
+  refundOrder(id: string, amountCents: number, method: Transaction['method'], note?: string): Promise<string>
+  /** Money given back to the card through Stripe, off the order's own card payment; returns words for the kitchen. */
+  cardRefund(id: string, amountCents: number): Promise<string>
+  /** The card reader at pickup: put what is owed on it, ask how it is doing, or clear it. */
+  reader(action: 'charge' | 'status' | 'cancel', orderId?: string, paymentIntent?: string): Promise<ReaderReply>
   activity(): Promise<ActivityEvent[]>
   sendNotice(n: { kind: NoticeKind; title: string; body: string; profileId: string | null }): Promise<void>
   deleteNotice(id: string): Promise<void>

@@ -497,3 +497,11 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
 /* the home page's "Made the slow way" band: six steps in two even rows of three (two columns on phones) */
 .hearth .counter{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:640px){.hearth .counter{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* the kitchen's card reader and refund forms (Kitchen page, Orders tab) */
+.reader,.refund{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:light-dark(#fbf8f1,#241c17);min-width:210px}
+.reader b{font-weight:600}
+.reader[role=status] b::before{content:'';display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--ember);animation:readerpulse 1.2s ease-in-out infinite}
+@keyframes readerpulse{50%{opacity:.25}}
+.refund label{display:grid;gap:3px;font-size:13px;color:var(--ink2)}
+.refund input,.refund select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper,#fff);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.reader[role=status] b::before{animation:none}}

@@ -84,7 +84,7 @@ site URL and redirect URLs; set an SMTP sender before real customers sign up (th
 Supabase team); make Logan's owner account (`update bk_profiles set role = 'owner' where email = ...`); host the
 static site (blueprint `web/render.yaml`) with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only; point the
 domain. Still to build: the order confirmation email
-with the pickup address is built but not deployed: `web/supabase/functions/bk-order-email/` (sends reserved, ready and cancelled emails through Resend) and `web/supabase/order-email-trigger.sql` (runs after the shared migration; does nothing until its two Vault secrets exist; the pickup address lives only in the function's secrets). `web/scripts/go-live.sh` walks the go-live steps and `web/scripts/check-live.mjs` checks a live site; see `web/docs/GO-LIVE.md`. Card prepay through Stripe is built and off (`web/docs/STRIPE.md`). Still to build: product photos.
+with the pickup address is built but not deployed: `web/supabase/functions/bk-order-email/` (sends reserved, ready and cancelled emails through Resend) and `web/supabase/order-email-trigger.sql` (runs after the shared migration; does nothing until its two Vault secrets exist; the pickup address lives only in the function's secrets). `web/scripts/go-live.sh` walks the go-live steps and `web/scripts/check-live.mjs` checks a live site; see `web/docs/GO-LIVE.md`. Card prepay through Stripe, the card reader at pickup and refunds are built and off (`web/docs/STRIPE.md`). Still to build: product photos.
 
 ## Media
 
@@ -241,6 +241,14 @@ make it animated but close to life like"; also "replace the lake animation with 
   order id and code) and `bk-stripe-webhook` (checks Stripe's signature, then `bk_record_card_payment`, service role only,
   one row per Stripe payment id). The Kitchen page's Site text tab has "Take cards with Stripe" (`site.pay.cards`). Never
   create the account or handle its keys; they go in function secrets only.
+- Swipe at pickup and every money process (Logan 2026-12-17: "draft swipe and all transaction processes"), built and off
+  like Stripe online: a Stripe Terminal smart reader (S700/S710 or WisePOS E, server-driven) charges an unpaid order from
+  the Kitchen Orders tab ("Card reader at pickup", `site.pay.reader`; secret `STRIPE_READER_ID`) through `bk-kitchen-pay`
+  (staff with aal2 only; also card refunds and clearing the reader). Refunds: to the card through Stripe, or Zelle, Cash App,
+  cash recorded with `bk_refund_order`; refunds are stored negative and every sum reads them as -abs(). The webhook also
+  records `payment_intent.succeeded`, refunds, and notes disputes, failed refunds and declines in `bk_events` (entity
+  `payment`); a lost dispute counts as a refund. Migration `20261217110000_brownstone_transactions.sql`. The Kitchen page's
+  Money tab shows taken, given back, kept and still owed by way of paying, estimated card fees, and what needs a look.
 - Logan 2026-12-17: the bake heading under the picture reads "This week's bake" (not the release title), with no squiggle
   under it, and the Sourdough section has no line.
 - Logan 2026-12-17 picked the pasta-making photos one by one (BKM-0001, 0008, 0010, 0012, 0013, 0014, 0019, in step

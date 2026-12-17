@@ -21,26 +21,27 @@ const fromLocal = (v: string) => { const guess = new Date(v + 'Z'); const off = 
 
 export function Kitchen() {
   const { me } = useApp()
-  const [tab, setTab] = useState<'orders' | 'release' | 'products' | 'newsletter' | 'notes' | 'site' | 'activity'>('orders')
+  const [tab, setTab] = useState<'orders' | 'money' | 'release' | 'products' | 'newsletter' | 'notes' | 'site' | 'activity'>('orders')
   if (me === undefined) return <div className="wrap page muted">Loading…</div>
   if (!isStaff(me)) return <div className="wrap page"><h1>Kitchen</h1><p className="muted">This page is for the kitchen team. Sign in with a kitchen account on <a href="#account">the sign-in page</a>.</p></div>
   return <div className="wrap page">
     <h1>Kitchen</h1>
     <div className="tabs" role="tablist">
-      {([['orders', 'Orders and prep'], ['release', 'Releases'], ['products', 'Products'], ['newsletter', 'Newsletter'], ['notes', 'Notes to members'], ['site', 'Site text'], ['activity', 'Jarvis activity']] as const).map(([k, l]) =>
+      {([['orders', 'Orders and prep'], ['money', 'Money'], ['release', 'Releases'], ['products', 'Products'], ['newsletter', 'Newsletter'], ['notes', 'Notes to members'], ['site', 'Site text'], ['activity', 'Jarvis activity']] as const).map(([k, l]) =>
         <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
     </div>
-    {tab === 'orders' && <Orders />}{tab === 'release' && <Releases />}{tab === 'products' && <Products />}{tab === 'newsletter' && <NewsletterTab />}{tab === 'notes' && <Notes />}{tab === 'site' && <SiteText />}{tab === 'activity' && <Activity />}
+    {tab === 'orders' && <Orders />}{tab === 'money' && <Money />}{tab === 'release' && <Releases />}{tab === 'products' && <Products />}{tab === 'newsletter' && <NewsletterTab />}{tab === 'notes' && <Notes />}{tab === 'site' && <SiteText />}{tab === 'activity' && <Activity />}
   </div>
 }
 
 function Orders() {
-  const [d, err] = useLive(async () => { const r = await store.currentRelease(); return { r, os: r ? await store.allOrders(r.id) : [], ps: await store.products() } })
+  const [d, err] = useLive(async () => { const r = await store.currentRelease(); return { r, os: r ? await store.allOrders(r.id) : [], ps: await store.products(), c: await store.content() } })
   const [msg, setMsg] = useState('')
+  const [refunding, setRefunding] = useState<string | null>(null)
   if (!d) return <p className="muted">{err || 'Loading…'}</p>
   if (!d.r) return <p className="muted">No release yet. Make one on the Releases tab.</p>
   const r = d.r, live = d.os.filter(o => o.status !== 'cancelled' && o.status !== 'no_show')
-  const booked = live.reduce((s, o) => s + o.totalCents, 0), taken = d.os.flatMap(o => o.transactions).reduce((s, t) => s + (t.kind === 'refund' ? -t.amountCents : t.amountCents), 0)
+  const booked = live.reduce((s, o) => s + o.totalCents, 0), taken = d.os.reduce((s, o) => s + paidOn(o), 0)
   const prep = r.items.map(i => ({ p: d.ps.find(p => p.id === i.productId), i,
     qty: live.filter(o => o.status !== 'picked_up').reduce((s, o) => s + o.lines.filter(l => l.releaseItemId === i.id).reduce((a, l) => a + l.qty, 0), 0) })).filter(x => x.p)
   const act = async (o: Order, f: () => Promise<void>, done: string) => { setMsg(''); try { await f(); setMsg(`${o.code}: ${done}.`) } catch (x: any) { setMsg(x.message) } }
@@ -70,10 +71,13 @@ function Orders() {
               {o.status === 'confirmed' && <button className="btn quiet" onClick={() => to(o, 'ready')}>Mark ready</button>}
               {(o.status === 'ready' || o.status === 'confirmed') && <button className="btn quiet" onClick={() => to(o, 'picked_up')}>Picked up</button>}
               {o.paymentStatus === 'pay_at_pickup' && o.status !== 'cancelled' && <>
+                {d.c.pay?.reader && <ReaderButton o={o} say={setMsg} />}
                 <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'card', o.totalCents), `${money(o.totalCents)} card payment recorded`)}>Paid by card</button>
                 <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'transfer', o.totalCents, 'Zelle'), `${money(o.totalCents)} Zelle payment recorded`)}>Paid by Zelle</button>
                 <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'transfer', o.totalCents, 'Cash App'), `${money(o.totalCents)} Cash App payment recorded`)}>Paid by Cash App</button>
                 <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'cash', o.totalCents), `${money(o.totalCents)} cash payment recorded`)}>Paid in cash</button></>}
+              {paidOn(o) > 0 && (refunding === o.id ? <RefundForm o={o} say={setMsg} close={() => setRefunding(null)} />
+                : <button className="btn quiet" onClick={() => setRefunding(o.id)}>Refund</button>)}
               {o.status === 'ready' && <button className="btn quiet" onClick={() => to(o, 'no_show')}>Not collected</button>}
               {o.status === 'confirmed' && <button className="btn quiet" onClick={() => to(o, 'cancelled')}>Cancel</button>}
             </td></tr> })}</tbody></table></div>}
@@ -83,6 +87,134 @@ function Orders() {
         <table className="k"><tbody>{prep.map(x => <tr key={x.i.id}><td>{x.p!.name}</td><td style={{ textAlign: 'right' }}><b>{x.qty}</b></td><td className="small muted">of {x.i.stock}</td></tr>)}</tbody></table>
         <h2 style={{ marginTop: 22 }}>Pickup windows</h2>
         <table className="k"><tbody>{r.slots.map(s => <tr key={s.id}><td>{slotLabel(s)}</td><td style={{ textAlign: 'right' }}>{s.booked} of {s.capacity}</td></tr>)}</tbody></table>
+      </div>
+    </div>
+  </>
+}
+
+/** What has been paid on an order, net of refunds (refunds are stored negative; read as -abs either way). */
+const paidOn = (o: Order) => o.transactions.reduce((s, t) => s + (t.kind === 'payment' ? t.amountCents : t.kind === 'refund' ? -Math.abs(t.amountCents) : 0), 0)
+const viaStripe = (o: Order) => o.transactions.some(t => t.kind === 'payment' && t.method === 'card' && t.ref?.startsWith('pi_'))
+
+/** The card reader at pickup (Stripe Terminal): put what is owed on it, then ask every two seconds until it is paid. */
+function ReaderButton({ o, say }: { o: Order; say: (m: string) => void }) {
+  const [st, setSt] = useState<{ state: 'idle' | 'waiting' | 'failed'; message?: string; pi?: string; since?: number }>({ state: 'idle' })
+  useEffect(() => {
+    if (st.state !== 'waiting' || !st.pi) return
+    const t = setTimeout(async () => {
+      try {
+        const r = await store.reader('status', o.id, st.pi)
+        if (r.state === 'done') { say(`${o.code}: ${money(o.totalCents - paidOn(o))} paid on the card reader.`); setSt({ state: 'idle' }) }
+        else if (r.state === 'failed') setSt({ ...st, state: 'failed', message: r.message })
+        else if (r.state === 'idle' || Date.now() - (st.since ?? 0) > 180_000) setSt({ state: 'idle' })
+        else setSt({ ...st })
+      } catch (x: any) { setSt({ ...st, state: 'failed', message: x.message }) }
+    }, 2000)
+    return () => clearTimeout(t)
+  }, [st])
+  const charge = async () => {
+    try { const r = await store.reader('charge', o.id); setSt({ state: 'waiting', pi: r.paymentIntent, message: r.message, since: Date.now() }) }
+    catch (x: any) { setSt({ state: 'failed', message: x.message }) }
+  }
+  const clear = async () => { try { await store.reader('cancel') } catch (x: any) { say(x.message) } setSt({ state: 'idle' }) }
+  if (st.state === 'waiting') return <div className="reader" role="status"><b>Waiting for the card…</b><span className="small muted">{money(o.totalCents - paidOn(o))} is on the reader.</span>
+    <button className="btn quiet" onClick={clear}>Clear the reader</button></div>
+  if (st.state === 'failed') return <div className="reader" role="alert"><span className="small">{st.message}</span>
+    <button className="btn quiet" onClick={charge}>Try again</button><button className="btn quiet" onClick={() => setSt({ state: 'idle' })}>Close</button></div>
+  return <button className="btn" onClick={charge}>Charge on card reader</button>
+}
+
+/** Give money back: to the card through Stripe when the order was paid that way, otherwise record a Zelle, Cash App,
+ *  cash or other refund the kitchen has sent. Never more than was paid; the order's status follows. */
+function RefundForm({ o, say, close }: { o: Order; say: (m: string) => void; close: () => void }) {
+  const stripe = viaStripe(o)
+  const [amt, setAmt] = useState(dollars(paidOn(o)))
+  const [way, setWay] = useState(stripe ? 'stripe' : 'zelle')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const go = async () => {
+    const c = cents(amt); if (!(c > 0)) { say('How much should go back?'); return }
+    setBusy(true)
+    try {
+      const done = way === 'stripe' ? await store.cardRefund(o.id, c)
+        : await store.refundOrder(o.id, c, way === 'cash' ? 'cash' : way === 'other' ? 'other' : 'transfer', way === 'zelle' ? ['Zelle', note].filter(Boolean).join(': ') : way === 'cashapp' ? ['Cash App', note].filter(Boolean).join(': ') : note)
+      say(`${o.code}: ${money(c)} refund recorded. ${done === 'refunded' ? 'Refunded in full.' : done === 'part_refunded' ? 'Partly refunded.' : done}`); close()
+    } catch (x: any) { say(x.message) } finally { setBusy(false) }
+  }
+  return <div className="refund">
+    <label>Amount <input inputMode="decimal" value={amt} onChange={e => setAmt(e.target.value)} /></label>
+    <label>Back by <select value={way} onChange={e => setWay(e.target.value)}>
+      {stripe && <option value="stripe">The card (Stripe sends it)</option>}
+      <option value="zelle">Zelle (you send it)</option><option value="cashapp">Cash App (you send it)</option>
+      <option value="cash">Cash</option><option value="other">Other</option></select></label>
+    {way !== 'stripe' && <label>Note <input value={note} maxLength={120} onChange={e => setNote(e.target.value)} placeholder="Optional" /></label>}
+    <div style={{ display: 'flex', gap: 6 }}><button className="btn" disabled={busy} onClick={go}>{busy ? 'Refunding…' : way === 'stripe' ? 'Refund to the card' : 'Record refund'}</button>
+      <button className="btn quiet" onClick={close}>Cancel</button></div>
+  </div>
+}
+
+/** Dollars with cents, and a real zero (the shop's money() says Free for 0). */
+const usd = (c: number) => (c < 0 ? '−' : '') + '$' + (Math.abs(c) / 100).toFixed(2)
+
+/** How each money row came in or went out, in the kitchen's words. */
+function wayOf(t: Order['transactions'][number]): string {
+  if (t.method === 'card') return /reader/i.test(t.note ?? '') ? 'Card reader' : t.ref || /stripe/i.test(t.note ?? '') ? 'Card online (Stripe)' : 'Card'
+  if (t.method === 'transfer') return /cash ?app/i.test(t.note ?? '') ? 'Cash App' : /zelle/i.test(t.note ?? '') ? 'Zelle' : 'Transfer'
+  return t.method === 'cash' ? 'Cash' : 'Other'
+}
+const FEES: Record<string, (c: number) => number> = { 'Card online (Stripe)': c => Math.round(c * 0.029) + 30, 'Card reader': c => Math.round(c * 0.027) + 5 }
+const issueWords: Record<string, string> = { dispute: 'Card dispute opened. Answer it in the Stripe dashboard before its deadline.', dispute_won: 'Card dispute won. The money stays.',
+  dispute_lost: 'Card dispute lost. The money went back to the cardholder and is counted as a refund.', refund_failed: 'A card refund failed. Send it another way and record it.', card_declined: 'A card was declined.' }
+
+/** The week's money: what came in by each way, what went back, what is still owed, and anything to look at. */
+function Money() {
+  const [d, err] = useLive(async () => { const r = await store.currentRelease(); const os = r ? await store.allOrders(r.id) : []
+    const ev = (await store.activity().catch(() => [])).filter(e => e.entity === 'payment'); return { r, os, ev } })
+  const [msg, setMsg] = useState('')
+  if (!d) return <p className="muted">{err || 'Loading…'}</p>
+  if (!d.r) return <p className="muted">No release yet.</p>
+  // a card refund counts against the way its order was paid by card (online or on the reader)
+  const wayIn = (o: Order, t: Order['transactions'][number]) => t.kind === 'refund' && t.method === 'card'
+    ? wayOf([...o.transactions].reverse().find(x => x.kind === 'payment' && x.method === 'card') ?? t) : wayOf(t)
+  const rows = d.os.flatMap(o => o.transactions.map(t => ({ o, t, way: wayIn(o, t) }))).sort((a, b) => b.t.at.localeCompare(a.t.at))
+  const ways = [...new Set(rows.map(x => x.way))]
+  const sum = (w: string, k: string) => rows.filter(x => x.way === w && x.t.kind === k).reduce((s, x) => s + Math.abs(x.t.amountCents), 0)
+  const fee = (w: string) => FEES[w] ? rows.filter(x => x.way === w && x.t.kind === 'payment').reduce((s, x) => s + FEES[w](x.t.amountCents), 0) : 0
+  const tin = ways.reduce((s, w) => s + sum(w, 'payment'), 0), tout = ways.reduce((s, w) => s + sum(w, 'refund'), 0), tfee = ways.reduce((s, w) => s + fee(w), 0)
+  const owed = d.os.filter(o => o.status !== 'cancelled' && o.status !== 'no_show' && o.paymentStatus === 'pay_at_pickup' && o.totalCents > paidOn(o))
+  const stuck = d.os.filter(o => (o.status === 'cancelled' || o.status === 'no_show') && paidOn(o) > 0)
+  const ids = new Set(d.os.map(o => o.id))
+  const notes = d.ev.filter(e => { const x = e.data as any; return !x?.order_id || ids.has(x.order_id) })
+  const csv = () => {
+    const out = [['when', 'order', 'kind', 'way', 'amount', 'note'], ...rows.map(x => [x.t.at, x.o.code, x.t.kind, x.way, dollars(x.t.kind === 'refund' ? -Math.abs(x.t.amountCents) : x.t.amountCents), x.t.note ?? ''])]
+    navigator.clipboard?.writeText(out.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')).then(() => setMsg('Money rows copied as CSV.'), () => setMsg('The browser blocked copying.'))
+  }
+  return <>
+    <div className="kpis">
+      <div><b>{usd(tin)}</b>taken</div><div><b>{usd(tout)}</b>given back</div><div><b>{usd(tin - tout)}</b>kept</div>
+      <div><b>{usd(owed.reduce((s, o) => s + o.totalCents - paidOn(o), 0))}</b>still owed</div>
+    </div>
+    <div className="cols">
+      <div className="card"><h2>By way of paying, Release {d.r.number}</h2>
+        {!rows.length ? <p className="muted">Nothing paid yet this week.</p> : <table className="k"><thead><tr><th>Way</th><th>Taken</th><th>Given back</th><th>Kept</th><th>Card fees (est.)</th></tr></thead>
+          <tbody>{ways.map(w => <tr key={w}><td>{w}</td><td>{usd(sum(w, 'payment'))}</td><td>{usd(sum(w, 'refund'))}</td><td><b>{usd(sum(w, 'payment') - sum(w, 'refund'))}</b></td><td className="muted">{FEES[w] ? usd(fee(w)) : ''}</td></tr>)}
+            <tr><td><b>All</b></td><td><b>{usd(tin)}</b></td><td><b>{usd(tout)}</b></td><td><b>{usd(tin - tout)}</b></td><td className="muted">{tfee ? usd(tfee) : ''}</td></tr></tbody></table>}
+        <p className="small muted">Card fees are Stripe's standard US rates (2.9% + 30¢ online, 2.7% + 5¢ on the reader); Stripe's own report is exact. Zelle, Cash App and cash cost nothing here.</p>
+        <h2 style={{ marginTop: 22 }}>Every payment and refund</h2>
+        {msg && <p className="small" role="status">{msg}</p>}
+        {!rows.length ? <p className="muted">None yet.</p> : <><table className="k"><tbody>{rows.slice(0, 60).map(x => <tr key={x.t.id}>
+          <td className="small">{fmtTime(x.t.at)}</td><td><a href={'#order-' + x.o.code}>{x.o.code}</a></td><td className="small">{x.t.kind === 'refund' ? 'Refund' : x.t.kind === 'payment' ? 'Payment' : 'Adjustment'}, {x.way}</td>
+          <td style={{ textAlign: 'right' }}>{x.t.kind === 'refund' ? '−' : ''}{usd(Math.abs(x.t.amountCents))}</td></tr>)}</tbody></table>
+          <button className="btn ghost" style={{ marginTop: 14 }} onClick={csv}>Copy money rows as CSV</button></>}
+      </div>
+      <div className="card"><h2>To look at</h2>
+        {!notes.length && !stuck.length ? <p className="muted">No disputes, failed refunds or paid cancelled orders.</p> : <ul className="hist">
+          {stuck.map(o => <li key={o.id}><div><b>{o.code}</b> is {statusWords[o.status].toLowerCase()} but {usd(paidOn(o))} was paid. Refund it on the Orders tab.</div></li>)}
+          {notes.map(e => { const x = e.data as any; return <li key={e.seq}><div><b>{x?.code ?? 'A card payment'}</b>: {issueWords[e.action] ?? e.action} {x?.amount_cents ? usd(x.amount_cents) + '.' : ''}{x?.reason ? <span className="muted"> Stripe says: {String(x.reason).replace(/_/g, ' ')}.</span> : null}
+            <div className="small muted">{fmtTime(e.at)}</div></div></li> })}</ul>}
+        <h2 style={{ marginTop: 22 }}>Still owed</h2>
+        {!owed.length ? <p className="muted">Every order this week is paid.</p> : <table className="k"><tbody>{owed.map(o => <tr key={o.id}><td><a href={'#order-' + o.code}>{o.code}</a><div className="small muted">{o.customerName}</div></td>
+          <td style={{ textAlign: 'right' }}>{usd(o.totalCents - paidOn(o))}</td></tr>)}</tbody></table>}
       </div>
     </div>
   </>
@@ -298,7 +430,8 @@ function SiteText() {
         <label className="f">Name Zelle shows<input value={c.pay?.zelleName ?? ''} onChange={e => setC({ ...c, pay: { zelle: '', cashapp: '', ...c.pay, zelleName: e.target.value } })} /></label>
         <label className="f">Cash App $cashtag<input value={c.pay?.cashapp ?? ''} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', ...c.pay, cashapp: e.target.value } })} /></label>
         <label className="check"><input type="checkbox" checked={!!c.pay?.cards} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', cashapp: '', ...c.pay, cards: e.target.checked } })} />Take cards with Stripe</label>
-        <p className="small muted" style={{ margin: 0 }}>Turn this on only after the Stripe steps in docs/STRIPE.md are done. Card payments mark the order paid by themselves.</p></fieldset>
+        <label className="check"><input type="checkbox" checked={!!c.pay?.reader} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', cashapp: '', ...c.pay, reader: e.target.checked } })} />Card reader at pickup</label>
+        <p className="small muted" style={{ margin: 0 }}>Turn these on only after the Stripe steps in docs/STRIPE.md are done (the card reader also needs a reader bought and registered). Card payments and card refunds are written down by themselves.</p></fieldset>
       <label className="f">Pickup note<span className="h">Public. Never the street address; that goes in the confirmation.</span><textarea value={c.pickup} onChange={e => setC({ ...c, pickup: e.target.value })} /></label>
       <label className="f">Our kitchen page<span className="h">One paragraph per blank line.</span><textarea rows={10} value={c.story.join('\n\n')} onChange={e => setC({ ...c, story: e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) })} /></label>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn" onClick={save}>Save site text</button>{msg && <span className="small" role="status">{msg}</span>}</div>
