@@ -296,7 +296,9 @@ function SiteText() {
         <p className="small muted" style={{ margin: 0 }}>Shown to customers on their order page. Leave one empty to hide it.</p>
         <label className="f">Zelle email or phone<input value={c.pay?.zelle ?? ''} onChange={e => setC({ ...c, pay: { zelleName: 'Brownstone Kitchen', cashapp: '', ...c.pay, zelle: e.target.value } })} /></label>
         <label className="f">Name Zelle shows<input value={c.pay?.zelleName ?? ''} onChange={e => setC({ ...c, pay: { zelle: '', cashapp: '', ...c.pay, zelleName: e.target.value } })} /></label>
-        <label className="f">Cash App $cashtag<input value={c.pay?.cashapp ?? ''} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', ...c.pay, cashapp: e.target.value } })} /></label></fieldset>
+        <label className="f">Cash App $cashtag<input value={c.pay?.cashapp ?? ''} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', ...c.pay, cashapp: e.target.value } })} /></label>
+        <label className="check"><input type="checkbox" checked={!!c.pay?.cards} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', cashapp: '', ...c.pay, cards: e.target.checked } })} />Take cards with Stripe</label>
+        <p className="small muted" style={{ margin: 0 }}>Turn this on only after the Stripe steps in docs/STRIPE.md are done. Card payments mark the order paid by themselves.</p></fieldset>
       <label className="f">Pickup note<span className="h">Public. Never the street address; that goes in the confirmation.</span><textarea value={c.pickup} onChange={e => setC({ ...c, pickup: e.target.value })} /></label>
       <label className="f">Our kitchen page<span className="h">One paragraph per blank line.</span><textarea rows={10} value={c.story.join('\n\n')} onChange={e => setC({ ...c, story: e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) })} /></label>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn" onClick={save}>Save site text</button>{msg && <span className="small" role="status">{msg}</span>}</div>

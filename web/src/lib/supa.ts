@@ -107,6 +107,11 @@ export function supabaseStore(url: string, key: string): DataStore {
     },
     async deleteNewsletter(id) { ok(await sb.from('bk_newsletters').delete().eq('id', id).neq('status', 'sent')); ping() },
     async newsletterAudience() { return ok(await sb.rpc('bk_newsletter_audience')) as number },
+    async startCardPayment(id) {
+      const { data, error } = await sb.functions.invoke('bk-card-checkout', { body: { order_id: id } })
+      if (error || data?.error || !data?.url) { let m = data?.error; try { m = m ?? (await (error as any)?.context?.json())?.error } catch { /* no body */ } throw new Error(m ?? 'The card page could not be opened. Try again, or use Zelle or Cash App.') }
+      return data.url as string
+    },
     async sendNewsletter(id, test) {
       const { data, error } = await sb.functions.invoke('bk-newsletter', { body: { newsletter_id: id, test } })
       if (error || data?.error) { let m = data?.error; try { m = m ?? (await (error as any)?.context?.json())?.error } catch { /* no body */ } throw new Error(m ?? 'The newsletter could not be sent. Try again.') }

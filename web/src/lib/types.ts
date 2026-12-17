@@ -90,7 +90,7 @@ export interface SiteContent {
   pay?: PayLinks                  // site.pay: where customers pay ahead (Logan 2026-12-17: "its all pay ahead")
 }
 // Public on purpose: customers need them to pay. Set on the Kitchen page's Site text tab; empty hides that way to pay.
-export interface PayLinks { zelle: string; zelleName: string; cashapp: string }
+export interface PayLinks { zelle: string; zelleName: string; cashapp: string; cards?: boolean }   // cards: Stripe, on only once Logan has set it up (docs/STRIPE.md)
 export interface ActivityEvent { seq: number; at: string; entity: string; entityId: string; action: string; data: unknown }
 export const isStaff = (p: Profile | null | undefined) => p?.role === 'staff' || p?.role === 'owner'
 
@@ -109,6 +109,7 @@ export interface DataStore {
   myOrders(): Promise<Order[]>
   order(code: string): Promise<Order | null>
   cancelOrder(id: string): Promise<Order>
+  startCardPayment(id: string): Promise<string | null>   // Stripe's card page to go to (null: the preview, paid in place)
   newsletters(): Promise<Newsletter[]>                // sent issues, newest first (staff: drafts too)
   unsubscribe(token: string): Promise<void>          // the link at the foot of every issue
   notices(): Promise<Notice[]>                       // the signed-in member's notes, newest first (staff: every note)

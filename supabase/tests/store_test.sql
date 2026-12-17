@@ -212,3 +212,34 @@ do $$ begin
   exception when sqlstate 'P0001' then null; end;
   raise notice 'PASS newsletter: drafts staff only, list size staff only, only the sender marks sent, sent issues readable and fixed';
 end $$;
+-- card payments: only the Stripe webhook (service role) records one, once per Stripe payment, and the order turns paid
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$ begin
+  begin
+    perform public.bk_record_card_payment(gen_random_uuid(), 100, 'pi_fake');
+    raise exception 'FAIL a customer recorded a card payment';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+create temp table card_case as select id, total_cents from public.bk_orders where status <> 'cancelled' and payment_status = 'pay_at_pickup' order by created_at limit 1;
+grant select on card_case to service_role;
+set role service_role;
+do $$ declare c record; r text; n int; ps text; begin
+  select * into c from card_case;
+  if c.id is null then raise exception 'FAIL no unpaid order to test card payments on'; end if;
+  r := public.bk_record_card_payment(c.id, c.total_cents, 'pi_test_1');
+  if r <> 'paid' then raise exception 'FAIL first card payment gave %', r; end if;
+  r := public.bk_record_card_payment(c.id, c.total_cents, 'pi_test_1');
+  if r <> 'already recorded' then raise exception 'FAIL repeated Stripe event gave %', r; end if;
+  r := public.bk_record_card_payment(gen_random_uuid(), 500, 'pi_test_2');
+  if r <> 'no such order' then raise exception 'FAIL unknown order gave %', r; end if;
+  raise notice 'PASS card payments: webhook only, recorded once per Stripe payment, order marked paid';
+end $$;
+reset role;
+do $$ declare n int; ps text; begin
+  select count(*) into n from public.bk_transactions where provider_ref = 'pi_test_1';
+  select payment_status into ps from public.bk_orders where id = (select id from card_case);
+  if n <> 1 or ps <> 'paid' then raise exception 'FAIL card rows % status %', n, ps; end if;
+end $$;

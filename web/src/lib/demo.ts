@@ -86,7 +86,7 @@ export const demoStore: DataStore = {
     return rs.filter(r => r.status === 'open').sort((a, b) => b.weekOf.localeCompare(a.weekOf))[0] ?? rs.filter(r => r.status === 'scheduled').sort((a, b) => a.weekOf.localeCompare(b.weekOf))[0] ?? null
   },
   // the browser preview shows example payment details until Logan's real ones are set on the Kitchen page
-  async content() { const c = clone(load().content); c.pay = { zelle: 'zelle@example.com', zelleName: 'Brownstone Kitchen', cashapp: '$ExampleCashtag', ...Object.fromEntries(Object.entries(c.pay ?? {}).filter(([, v]) => v)) } as any; return c },
+  async content() { const c = clone(load().content); c.pay = { zelle: 'zelle@example.com', zelleName: 'Brownstone Kitchen', cashapp: '$ExampleCashtag', cards: true, ...Object.fromEntries(Object.entries(c.pay ?? {}).filter(([, v]) => v !== '' && v !== false)) } as any; return c },
   async me() { const u = me(load()); return u ? strip(u) : null },
   async signUp(email, password, fullName, emailOptIn) {
     if (showcase) throw new Error(SHOWCASE_CLOSED)
@@ -140,6 +140,13 @@ export const demoStore: DataStore = {
   },
   async myOrders() { const d = load(); const u = me(d); return u ? clone(d.orders.filter(o => o.profileId === u.id).reverse()) : [] },
   async order(c) { const d = load(); const u = me(d); const o = d.orders.find(x => x.code === c.toUpperCase()); return o && u && (o.profileId === u.id || staff(d)) ? clone(o) : null },
+  // the preview has no Stripe: the card payment is recorded at once, as the webhook would after Stripe's page
+  async startCardPayment(id) {
+    const d = load(); const u = me(d); const o = d.orders.find(x => x.id === id && x.profileId === u?.id); if (!o) throw new Error('No such order.')
+    if (o.status === 'cancelled' || o.paymentStatus !== 'pay_at_pickup') throw new Error('This order is already paid.')
+    o.transactions.push({ id: uid('t'), kind: 'payment', method: 'card', amountCents: o.totalCents, at: now(), note: 'Stripe (preview)' }); o.paymentStatus = 'paid'
+    log(d, 'transaction', o.id, 'insert', { code: o.code, method: 'card', amount_cents: o.totalCents }); save(); return null
+  },
   async cancelOrder(id) {
     const d = load(); const u = me(d); const o = d.orders.find(x => x.id === id && x.profileId === u?.id); if (!o) throw new Error('No such order.')
     const r = d.releases.find(x => x.id === o.releaseId)!

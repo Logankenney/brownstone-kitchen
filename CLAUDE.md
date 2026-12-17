@@ -84,7 +84,7 @@ site URL and redirect URLs; set an SMTP sender before real customers sign up (th
 Supabase team); make Logan's owner account (`update bk_profiles set role = 'owner' where email = ...`); host the
 static site (blueprint `web/render.yaml`) with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only; point the
 domain. Still to build: the order confirmation email
-with the pickup address is built but not deployed: `web/supabase/functions/bk-order-email/` (sends reserved, ready and cancelled emails through Resend) and `web/supabase/order-email-trigger.sql` (runs after the shared migration; does nothing until its two Vault secrets exist; the pickup address lives only in the function's secrets). `web/scripts/go-live.sh` walks the go-live steps and `web/scripts/check-live.mjs` checks a live site; see `web/docs/GO-LIVE.md`. Still to build: online card prepay, product photos.
+with the pickup address is built but not deployed: `web/supabase/functions/bk-order-email/` (sends reserved, ready and cancelled emails through Resend) and `web/supabase/order-email-trigger.sql` (runs after the shared migration; does nothing until its two Vault secrets exist; the pickup address lives only in the function's secrets). `web/scripts/go-live.sh` walks the go-live steps and `web/scripts/check-live.mjs` checks a live site; see `web/docs/GO-LIVE.md`. Card prepay through Stripe is built and off (`web/docs/STRIPE.md`). Still to build: product photos.
 
 ## Media
 
@@ -221,8 +221,10 @@ make it animated but close to life like"; also "replace the lake animation with 
   saffron pappardelle and winter squash and sage ravioli join the egg tagliatelle and sage ravioli on the commercial line, as
   small limited batches (low stock, one or two each). Fresh pasta needs the commercial kitchen (New York's home processor list
   has no pasta, and nothing kept cold is allowed), so they are hidden in Phase 1. Stand-in recipes and prices, in `unconfirmedSlugs`.
-- "How pickup works" has an animated bake strip (`web/src/views/BakeLine.tsx`): three brick ovens, steam, and covered pots
-  whose lids lift one after another to show the loaf (Logan 2026-12-16: "more ovens and steam and lid reveals").
+- "How pickup works" has an animated bake strip (`web/src/views/BakeLine.tsx`): three wood-fired brick ovens (laid brick,
+  keystone arch, log fire, embers, firewood in the plinth) with a cast iron pot in each whose lid lifts in steam, one after
+  another, while the scored loaf bakes from pale to dark (Logan 2026-12-16: "more ovens and steam and lid reveals";
+  2026-12-17: "make this way better").
 - Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.
 - The Kitchen pages are a separate chunk that only staff download. The footer credits Mentis Veritas (mentisveritas.com).
 
@@ -234,7 +236,11 @@ make it animated but close to life like"; also "replace the lake animation with 
   Paid by Cash App, card, cash; Zelle and Cash App are `transfer` with the app in the note).
 - The Zelle email or phone, the name Zelle shows and the Cash App $cashtag live in `bk_content` key `site.pay`, set on the
   Kitchen page's Site text tab, never in code. The browser preview shows example ones until they are set.
-- Card payments: Logan asked for "a swipe system"; which processor is his call. Stripe was on hold until he says go.
+- Card payments (Logan 2026-12-17 chose Stripe on a decision card): Stripe Checkout, built and switched off until Logan makes
+  his own Stripe account and follows `web/docs/STRIPE.md`. `bk-card-checkout` (customer's own sign-in, sends Stripe only the
+  order id and code) and `bk-stripe-webhook` (checks Stripe's signature, then `bk_record_card_payment`, service role only,
+  one row per Stripe payment id). The Kitchen page's Site text tab has "Take cards with Stripe" (`site.pay.cards`). Never
+  create the account or handle its keys; they go in function secrets only.
 - Logan 2026-12-17: the bake heading under the picture reads "This week's bake" (not the release title), with no squiggle
   under it, and the Sourdough section has no line.
 - Logan 2026-12-17 picked the pasta-making photos one by one (BKM-0001, 0008, 0010, 0012, 0013, 0014, 0019, in step

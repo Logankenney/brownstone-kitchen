@@ -112,7 +112,7 @@ export const keepsBySlug: Record<string, string> = {
 }
 
 export const seedContent: SiteContent = {
-  pay: { zelle: '', zelleName: 'Brownstone Kitchen', cashapp: '' },   // Logan fills these in on the Kitchen page
+  pay: { zelle: '', zelleName: 'Brownstone Kitchen', cashapp: '', cards: false },   // Logan fills these in on the Kitchen page; cards stays off until Stripe is set up
   divider: 'pantry',   // the garland between items; themes live in content/dividers.tsx
   mode: 'store', phase: 'apartment',   // Phase 1: selling is on, the home line only; switch to 'shared' when the commercial kitchen starts producing
   story: [
