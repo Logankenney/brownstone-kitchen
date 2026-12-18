@@ -1,0 +1,5 @@
+# Brownstone Kitchen. Everything public may be crawled; account, order and kitchen pages are # routes the site marks noindex.
+User-agent: *
+Allow: /
+
+Sitemap: https://brownstonekitchen.com/sitemap.xml

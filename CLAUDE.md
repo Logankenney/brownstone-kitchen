@@ -302,6 +302,14 @@ make it animated but close to life like"; also "replace the lake animation with 
 - Logan 2026-12-18, same round: the three chips under the picture are gone (one plain ordering line stays when a release
   exists), the bake heading reads "What we have baking", and the preview bake's line says "from the Brownstone Kitchen".
 
+## Search and share cards (web/docs/SEO.md)
+
+Logan 2026-12-18: "build out the meta and seo". `index.html` holds the home page's title, description, canonical, share
+card (`public/share.jpg` from `scripts/share-image.py`) and JSON-LD (`Bakery`, New York NY only, area served Harlem, no
+street address). `src/lib/seo.ts` sets the title, description and share text per # page; private pages say noindex.
+`public/robots.txt` and `public/sitemap.xml` (home page and recipe cards). Search Console and a Google Business Profile
+are Logan's own steps.
+
 ## Security (docs/SECURITY.md)
 
 Logan 2026-12-16: "extremely strong security". Kitchen powers need an authenticator code: `bk_is_staff()` is true only
