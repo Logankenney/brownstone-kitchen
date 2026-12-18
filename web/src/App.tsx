@@ -10,6 +10,7 @@ import { OrderView } from './views/Order'
 import { Archive } from './views/Archive'
 import { Story } from './views/Story'
 import { Starter } from './views/Starter'
+import { Allergies, Privacy, Terms } from './views/Fine'
 import { useLive } from './views/ui'
 import { Logo } from './views/Logo'
 import { track } from './lib/track'
@@ -62,6 +63,9 @@ export function App() {
       {route === 'archive' && <Archive />}
       {route === 'story' && <Story />}
       {route === 'starter' && <Starter path={hash.slice(8)} />}
+      {route === 'allergies' && <Allergies />}
+      {route === 'privacy' && <Privacy />}
+      {route === 'terms' && <Terms />}
       {route === 'kitchen' && <Suspense fallback={<div className="wrap page muted">Loading the kitchen…</div>}><Kitchen /></Suspense>}
     </main>
     <footer><div className="wrap">
@@ -70,7 +74,10 @@ export function App() {
         <p className="small" style={{ opacity: .7 }}>A <a href="https://mentisveritas.com/" rel="noopener" style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}>Mentis Veritas</a> product.</p></div>
       <div><a href="#week">This week’s bake</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a><a href="#starter">Let’s Bake</a></div>
       <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">Join the list</a>}</div>
-    </div></footer>
+    </div>
+      {/* the fine print, kept small and out of the way (Logan 2026-12-18) */}
+      <p className="wrap fineprint"><a href="#allergies">Allergies</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></p>
+    </footer>
     {store.mode === 'demo' && <div className="demo">{showcase ? 'A first look at the shop. Ordering and accounts open with the first release.' : 'Preview: orders and accounts stay in this browser and nothing is charged. To see the kitchen side, sign in as kitchen@brownstone.test with the password bake-demo.'}</div>}
     {drawer && <BagDrawer onClose={() => setDrawer(false)} />}
   </App$.Provider>

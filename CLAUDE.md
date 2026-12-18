@@ -274,3 +274,10 @@ for a session with `aal = aal2` (switch `bk_security_settings.staff_mfa`, change
 `bk_security_log`). Only the owner changes roles; the owner role is set in SQL only; a profile's email follows the
 sign-in email. New tables: enable RLS, grant explicitly, never to `anon` unless the public truly needs it. Anything the
 site loads from a new address must be added to the Content-Security-Policy in `web/render.yaml`.
+
+## Fine print (web/src/views/Fine.tsx)
+
+Logan 2026-12-18: "add an allergy page, privacy page and terms page, make them small and relatively hidden". `#allergies`,
+`#privacy` and `#terms` are reached only from one small faint line at the very bottom of the footer, not the top menu.
+The allergy table reads each product's allergens from the store (what customers can see in the current phase). The
+privacy text follows `analytics/LEGAL.md`. All three are starting text, not legal advice; Logan confirms the wording.
