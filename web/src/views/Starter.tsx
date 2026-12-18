@@ -13,8 +13,10 @@ import { useLive } from './ui'
 // Lesson films (web/docs/LESSON-VIDEOS.md): drop src/assets/lessons/<lesson id>.mp4 (and an optional <lesson id>.jpg
 // poster, and an optional <lesson id>.vtt captions file, on by default) and that lesson page shows it under its heading.
 // A lesson with no film shows no player.
-const films = import.meta.glob('../assets/lessons/*.{mp4,jpg,webp,vtt}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
-const film = (id: string, ext: string[]) => ext.map(e => films[`../assets/lessons/${id}.${e}`]).find(Boolean)
+const films = import.meta.glob('../assets/lessons/*.{mp4,jpg,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+// captions are kept as files (never inlined as data: URLs, which the site's media-src does not allow)
+const captions = import.meta.glob('../assets/lessons/*.vtt', { eager: true, query: '?url&no-inline', import: 'default' }) as Record<string, string>
+const film = (id: string, ext: string[]) => ext.map(e => (e === 'vtt' ? captions : films)[`../assets/lessons/${id}.${e}`]).find(Boolean)
 
 const PK = 'bk.starter.progress', CK = 'bk.starter.cert', JK = 'bk.starter.journal'
 const get = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') ?? d } catch { return d } }
