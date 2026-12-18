@@ -30,7 +30,7 @@ export function BagDrawer({ onClose }: { onClose: () => void }) {
         <h2 style={{ fontStretch: '118%', fontSize: 28 }}>Your bag</h2>
         <button className="btn quiet" onClick={onClose} autoFocus>Close</button>
       </div>
-      {!lines.length ? <p className="muted">Nothing in here yet. Have a look at <a href="#week" onClick={onClose}>this week’s bake</a>.</p> : <>
+      {!lines.length ? <p className="muted">Nothing in here yet. Have a look at <a href="#week" onClick={onClose}>what we have baking</a>.</p> : <>
         <table className="lines"><tbody>{lines.map(({ p, it, qty }) => <tr key={it.id}>
           <td><b>{p.name}</b><div className="small muted">{money(it.priceCents)} each</div><DayNote it={it} /></td>
           <td className="r"><Qty value={qty} max={maxFor(it)} label={p.name} onChange={n => setQty(it.id, n)} /></td>
@@ -47,7 +47,7 @@ export function Bag() {
   const [slot, setSlot] = useState(''); const [note, setNote] = useState('')
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   if (!loaded) return <div className="wrap page muted">Loading…</div>
-  if (!r || !lines.length) return <div className="wrap page"><h1>Your bag is waiting</h1><p className="prose muted">Nothing in it yet. The rack is just through here.</p><a className="btn" href="#week">See this week’s bake</a></div>
+  if (!r || !lines.length) return <div className="wrap page"><h1>Your bag is waiting</h1><p className="prose muted">Nothing in it yet. The rack is just through here.</p><a className="btn" href="#week">See what we have baking</a></div>
   // a window is offered only if every item in the bag is made for its day
   const blockers = (start: string) => lines.filter(l => !allowsDay(l.it, dayOf(start))).map(l => l.p.name)
   const fits = r.slots.some(s => !blockers(s.start).length)

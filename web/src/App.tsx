@@ -32,6 +32,8 @@ export function App() {
   const [bag, setBag] = useState<BagLines>(readBag)
   const [drawer, setDrawer] = useState(false)
   const [me] = useLive(() => store.me())
+  const [site] = useLive(() => store.content())
+  const waitlist = site?.mode === 'waitlist'   // nothing can be bagged, so the header offers the waitlist in the bag's place
   useEffect(() => { const f = () => { setHash(location.hash.slice(1)); window.scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { try { localStorage.setItem('bk.bag2', JSON.stringify(bag)) } catch { /* ignore */ } }, [bag])
   // one count per page shown, once we know whether this is a staff account (staff are not counted)
@@ -52,7 +54,9 @@ export function App() {
       <a className="mark" href="#week">Brownstone Kitchen</a>
       <nav className="main" aria-label="Main">{nav.map(([h, t]) => <a key={h} href={'#' + h} aria-current={route === h ? 'page' : undefined}>{t}</a>)}
         {isStaff(me) && <a href="#kitchen" aria-current={route === 'kitchen' ? 'page' : undefined}>Kitchen</a>}</nav>
-      <button className="bagbtn" onClick={() => setDrawer(true)} aria-label={`Bag, ${count} items`}>Bag <b>{count}</b></button>
+      {waitlist ? <a className="bagbtn" href={me?.emailOptIn ? '#account' : '#join'}
+        onClick={e => { const el = route === 'week' && !me?.emailOptIn && document.getElementById('waitlist'); if (el) { e.preventDefault(); el.scrollIntoView({ behavior: 'smooth' }) } }}>{me?.emailOptIn ? 'On the waitlist' : 'Join the waitlist'}</a>
+        : <button className="bagbtn" onClick={() => setDrawer(true)} aria-label={`Bag, ${count} items`}>Bag <b>{count}</b></button>}
     </div></header>
     <main>
       {route === 'week' && <Week />}
@@ -74,8 +78,8 @@ export function App() {
       <div><span className="mark"><Logo size={44} className="foot" />Brownstone Kitchen</span><p>Sourdough, country breads and crackers from a Harlem kitchen. A fresh bake each week, picked up Friday to Monday.</p>
         <p className="small" style={{ opacity: .7 }}>The pickup address arrives with your confirmation.</p>
         <p className="small" style={{ opacity: .7 }}>A <a href="https://mentisveritas.com/" rel="noopener" style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}>Mentis Veritas</a> product.</p></div>
-      <div><a href="#week">This week’s bake</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a><a href="#starter">Baker’s Education</a></div>
-      <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">Join the list</a>}</div>
+      <div><a href="#week">What we have baking</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a><a href="#starter">Baker’s Education</a></div>
+      <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">{waitlist ? 'Join the waitlist' : 'Join the list'}</a>}</div>
     </div>
       {/* the fine print, kept small and out of the way (Logan 2026-12-18) */}
       <p className="wrap fineprint"><a href="#allergies">Allergies</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></p>

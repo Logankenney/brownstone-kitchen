@@ -403,6 +403,24 @@ function Notes() {
   </div>
 }
 
+/** Who is on the waitlist: the members who asked for the email when a bake opens. Staff only; names and emails stay on
+ *  this page (they are never logged or filed). The Newsletter tab writes to the same people. */
+function WaitlistCard() {
+  const [list, err] = useLive(() => store.waitlist())
+  const [copied, setCopied] = useState(false)
+  if (!list) return <div className="card"><h2>Waitlist</h2><p className="muted">{err || 'Loading…'}</p></div>
+  const copy = async () => { try { await navigator.clipboard.writeText(list.map(m => m.email).join(', ')); setCopied(true); setTimeout(() => setCopied(false), 2500) } catch { /* no clipboard here */ } }
+  return <div className="card"><h2>Waitlist</h2>
+    <p><b style={{ fontSize: 28, fontFamily: 'var(--display)' }}>{list.length}</b> {list.length === 1 ? 'person is' : 'people are'} waiting to hear when a bake opens.</p>
+    {list.length > 0 && <>
+      <ul className="hist">{list.slice(0, 12).map(m => <li key={m.email}><div><b>{m.name || 'No name given'}</b><div className="small muted">{m.email}{m.at && `, joined ${new Date(m.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' })}`}</div></div></li>)}</ul>
+      {list.length > 12 && <p className="small muted">Newest 12 shown.</p>}
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn ghost" onClick={copy}>Copy all emails</button>{copied && <span className="small" role="status">Copied.</span>}</div>
+    </>}
+    <p className="small muted" style={{ marginTop: 12 }}>Write to them from the Newsletter tab the day the first bake opens.</p>
+  </div>
+}
+
 function SiteText() {
   const [c0, err] = useLive(() => store.content())
   const [c, setC] = useState<SiteContent | null>(null)
@@ -414,7 +432,7 @@ function SiteText() {
   return <div className="cols">
     <div className="card"><h2>What the site shows</h2>
       <fieldset className="slots"><legend>Front page</legend>
-        <label className="check"><input type="radio" name="mode" checked={c.mode === 'waitlist'} onChange={() => setC({ ...c, mode: 'waitlist' })} />Waitlist: people join the list, nothing is for sale</label>
+        <label className="check"><input type="radio" name="mode" checked={c.mode === 'waitlist'} onChange={() => setC({ ...c, mode: 'waitlist' })} />Waitlist: people sign up and join the waitlist, Add to bag is switched off</label>
         <label className="check"><input type="radio" name="mode" checked={c.mode === 'store'} onChange={() => setC({ ...c, mode: 'store' })} />Store: the open release can be ordered</label></fieldset>
       <fieldset className="slots"><legend>Kitchen</legend>
         <label className="check"><input type="radio" name="phase" checked={c.phase === 'apartment'} onChange={() => setC({ ...c, phase: 'apartment' })} />Phase 1: home line only</label>
@@ -434,6 +452,7 @@ function SiteText() {
       <label className="f">Our kitchen page<span className="h">One paragraph per blank line.</span><textarea rows={10} value={c.story.join('\n\n')} onChange={e => setC({ ...c, story: e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) })} /></label>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn" onClick={save}>Save site text</button>{msg && <span className="small" role="status">{msg}</span>}</div>
     </div>
+    <div><WaitlistCard />
     <div className="card"><h2>History</h2><p className="small muted">Shown under Past releases.</p>
       <ul className="hist">{c.history.map((x, i) => <li key={i}><div><b>{x.date}</b> {x.title}<div className="small muted">{x.text}</div></div>
         <button className="btn quiet" onClick={() => setC({ ...c, history: c.history.filter((_, k) => k !== i) })}>Remove</button></li>)}</ul>
@@ -443,7 +462,7 @@ function SiteText() {
       <button className="btn quiet" disabled={!h.title} onClick={() => { setC({ ...c, history: [...c.history, h] }); setH({ ...h, title: '', text: '' }) }}>Add to history</button>
       <p className="small muted">Save site text to publish history changes.</p>
     </div>
-  </div>
+  </div></div>
 }
 
 function Activity() {

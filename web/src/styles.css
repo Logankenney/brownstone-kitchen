@@ -191,6 +191,10 @@ nav.main a:hover{color:var(--ink)}
 .pic img{width:100%;height:100%;object-fit:cover}
 .pic svg{width:100%;height:100%}
 .row .when{font-weight:600;font-size:15px;color:var(--crust);margin:-4px 0 10px}
+/* an item's pickup days beside its name, in the burnt orange the day buttons used (Logan 2026-12-18) */
+.row .name{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:18px;row-gap:2px;margin:0 0 8px}
+.row .name h3{margin:0}
+.row .pickup{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:clamp(16px,1.5vw,19px);font-weight:520;line-height:1.35;color:var(--crust);white-space:nowrap}
 .row .note{font-family:var(--serif);font-size:17px;line-height:1.65;max-width:52ch}
 .buy{display:grid;gap:14px;align-content:start}
 .price{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:32px;font-weight:520}
@@ -559,3 +563,27 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
 .be-courses a>span:not(.be-pic):not(.be-n){color:var(--ink2);font-size:15px}
 .be-courses small{color:var(--ink2);font-size:13px;margin-top:4px}
 .sb-more li a{text-decoration:none;color:inherit}
+/* Waitlist (Logan 2026-12-18): the first thing under the picture while the site is a waitlist. The words and what happens
+   next on the left, the join card on the right; on a phone the card comes straight after the heading's paragraph. */
+.waitlist{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:clamp(28px,5vw,72px);align-items:start;padding:clamp(36px,6vw,72px) 0 clamp(20px,3vw,36px);scroll-margin-top:84px}
+.waitlist h2{font-size:clamp(40px,5.6vw,72px);font-weight:460;line-height:1;letter-spacing:-.015em;margin:0 0 14px}
+.waitlist .next{list-style:none;counter-reset:n;margin:26px 0 0;padding:0;display:grid;gap:14px;max-width:52ch}
+.waitlist .next li{counter-increment:n;display:grid;grid-template-columns:34px 1fr;column-gap:14px;color:var(--ink2)}
+.waitlist .next li::before{content:counter(n);grid-row:span 2;font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:30px;line-height:1;color:var(--crust)}
+.waitlist .next b{color:var(--ink);font-size:17px}
+.listcard{min-height:120px}
+.listcard h3,.sent h3{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:26px;font-weight:480;line-height:1.15;margin:0 0 8px}
+.listcard p{margin:0 0 12px}.listcard p:last-child{margin-bottom:0}
+.listcard b,.sent b{overflow-wrap:anywhere}
+.onlist h3::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--dill);box-shadow:0 0 0 5px color-mix(in srgb,var(--dill) 25%,transparent);margin-right:12px;vertical-align:middle}
+@media(max-width:860px){.waitlist{grid-template-columns:1fr;gap:0}.waitlist>div:first-child{display:contents}.waitlist .listcard{order:1;margin:22px 0 6px}.waitlist .next{order:2}}
+/* the bake's own heading in waitlist mode, and each item's switched-off button */
+.baking{font-size:clamp(36px,5vw,64px);font-weight:460;margin:clamp(20px,4vw,44px) 0 0}
+.baking+.menu>header{padding-top:28px}
+.closed{display:grid;gap:6px;justify-items:start}
+.closed span{font-size:14px;color:var(--ink2)}
+/* one plain line where the three chips were */
+.state-line{margin:4px 0 0;font-weight:600;display:flex;align-items:center;gap:10px}
+.state-line::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--dill)}
+.state-line.off::before{background:var(--ink2)}
+a.bagbtn{text-decoration:none;color:inherit;white-space:nowrap}

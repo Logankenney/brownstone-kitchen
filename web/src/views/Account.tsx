@@ -7,14 +7,22 @@ import { useLive } from './ui'
 import { CalendarButton, ChangePickup, canChange } from './Pickup'
 import { PayAhead } from './Order'
 
-export function AuthForm({ start = 'in', join = false }: { start?: 'in' | 'up'; join?: boolean }) {
+/** Sign in or make an account. `join` is the waitlist form: no tabs, no tick box, because pressing Join is the ask to be
+ *  emailed when a bake opens. `word` is what the list is called on the page it sits on. */
+export function AuthForm({ start = 'in', join = false, word = 'list' }: { start?: 'in' | 'up'; join?: boolean; word?: 'list' | 'waitlist' }) {
   const [mode, setMode] = useState<'in' | 'up'>(join ? 'up' : start)
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [name, setName] = useState(''); const [optIn, setOptIn] = useState(false); const [zip, setZip] = useState('')
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [sent, setSent] = useState('')
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true)
-    try { mode === 'in' ? await store.signIn(email, pw) : await store.signUp(email, pw, name, optIn, zip) } catch (x: any) { setErr(x.message) } finally { setBusy(false) }
+    try { if (mode === 'in') await store.signIn(email, pw); else if (!await store.signUp(email, pw, name, join || optIn, zip)) setSent(email.trim()) } catch (x: any) { setErr(x.message) } finally { setBusy(false) }
   }
+  // the live site emails a link first; the account works once it is opened
+  if (sent) return <div className="sent" role="status">
+    <h3>Check your email</h3>
+    <p>We sent a link to <b>{sent}</b>. Open it to confirm the address{join ? `, and you’re on the ${word}` : ', then sign in'}.</p>
+    <p className="small muted">Nothing after a few minutes? Look in spam, or <button type="button" className="linkish" onClick={() => setSent('')}>try another address</button>.</p>
+  </div>
   return <form onSubmit={submit} noValidate>
     {!join && <div className="tabs" role="tablist">
       <button type="button" role="tab" aria-selected={mode === 'in'} onClick={() => setMode('in')}>Sign in</button>
@@ -26,20 +34,44 @@ export function AuthForm({ start = 'in', join = false }: { start?: 'in' | 'up'; 
       <input type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={pw} onChange={e => setPw(e.target.value)} required /></label>
     {mode === 'up' && <label className="f">ZIP code<span className="h">Optional. Helps us plan pickup spots near you.</span>
       <input type="text" inputMode="numeric" autoComplete="postal-code" maxLength={5} pattern="[0-9]{5}" value={zip} onChange={e => setZip(e.target.value.replace(/\D/g, ''))} /></label>}
-    {mode === 'up' && <label className="check"><input type="checkbox" checked={optIn} onChange={e => setOptIn(e.target.checked)} />Email me when a release opens</label>}
+    {mode === 'up' && !join && <label className="check"><input type="checkbox" checked={optIn} onChange={e => setOptIn(e.target.checked)} />Email me when a release opens</label>}
     {err && <div className="err" role="alert">{err}</div>}
-    <button className="btn" style={{ marginTop: 8 }} disabled={busy || !email || !pw || (mode === 'up' && !name) || (join && !optIn)}>
-      {mode === 'in' ? 'Sign in' : join ? 'Join the list' : 'Create account'}</button>
-    {join && <p className="small muted" style={{ marginTop: 10 }}>Already have an account? <a href="#account">Sign in</a> and tick the email box on your profile.</p>}
+    <button className="btn" style={{ marginTop: 8 }} disabled={busy || !email || !pw || (mode === 'up' && !name)}>
+      {mode === 'in' ? 'Sign in' : join ? `Join the ${word}` : 'Create account'}</button>
+    {join && <p className="small muted" style={{ marginTop: 10 }}>Joining means one email when a bake opens, and you can stop it from your profile. Already have an account? <a href="#account">Sign in</a>.</p>}
   </form>
 }
 
-export function Join() {
+/** The card that puts someone on the list, whatever state they arrive in: no account yet (the join form), signed in but
+ *  not on it (one button), or already on it. Used under the front picture in waitlist mode and on the Join page. */
+export function ListCard({ word = 'list' }: { word?: 'list' | 'waitlist' }) {
   const { me } = useApp()
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  if (me === undefined) return <div className="card listcard" aria-busy="true" />
+  if (!me) return <div className="card listcard"><AuthForm join word={word} /></div>
+  const add = async () => { setBusy(true); setErr(''); try { await store.saveProfile({ ...me, emailOptIn: true }) } catch (x: any) { setErr(x.message) } finally { setBusy(false) } }
+  const first = me.fullName.trim().split(/\s+/)[0]
+  return <div className="card listcard">{me.emailOptIn
+    ? <div className="onlist" role="status">
+      <h3>You’re on the {word}{first ? `, ${first}` : ''}</h3>
+      <p>We’ll write to <b>{me.email}</b> the day {word === 'waitlist' ? 'the first bake' : 'a bake'} opens, with what’s in it and the pickup times.</p>
+      <p className="small muted">Change your details or stop the email on <a href="#account">your profile</a>.</p>
+    </div>
+    : <>
+      <h3>You’re signed in{first ? `, ${first}` : ''}</h3>
+      <p>Add <b>{me.email}</b> to the {word} to get one email the day {word === 'waitlist' ? 'the first bake' : 'a bake'} opens.</p>
+      {err && <div className="err" role="alert">{err}</div>}
+      <button className="btn" disabled={busy} onClick={add}>Add me to the {word}</button>
+    </>}</div>
+}
+
+export function Join() {
+  const [c] = useLive(() => store.content())
+  const word = c?.mode === 'waitlist' ? 'waitlist' : 'list'
   return <div className="wrap page"><div className="cols">
-    <div><h1>Join the list</h1>
-      <p className="prose">One email when a release opens, with what’s in it and the pickup times. Nothing else, and you can stop it from your profile.</p></div>
-    <div className="card">{me ? <p>{me.emailOptIn ? 'You’re on the list.' : <>You’re signed in. Tick “Email me when a release opens” on <a href="#account">your profile</a>.</>}</p> : <AuthForm join />}</div>
+    <div><h1>Join the {word}</h1>
+      <p className="prose">{word === 'waitlist' ? 'The first bake isn’t open yet. Join and you’ll get one email the day it does, with what’s in it and the pickup times.' : 'One email when a release opens, with what’s in it and the pickup times.'} Nothing else, and you can stop it from your profile.</p></div>
+    <ListCard word={word} />
   </div></div>
 }
 

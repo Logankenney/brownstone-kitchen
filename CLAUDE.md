@@ -205,10 +205,10 @@ make it animated but close to life like"; also "replace the lake animation with 
   the footer is a small darker-brown strip with a 44 px logo ("make all of this much much smaller"); snow 960 flakes
   ("increase snow flake to 120", read as 120%).
 - Logan 2026-12-16: "Keep pick up as Harlem". The copy says Harlem; the picture stays an Upper West Side street.
-- Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer) and the Any day button
-  (tap the chosen pickup day again to see every day).
-- Each item shows its pickup days under its name ("Pick up Friday, Saturday, Sunday or Monday", "Pick up Sunday only"), and
-  each day button says "Sourdough" above that day's special when a sourdough loaf can be picked up that day (Logan 2026-12-15).
+- Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer).
+- Logan 2026-12-18: the "When are you picking up?" day buttons above the list are gone. Each item says its pickup days
+  beside its name instead, in the burnt orange the day buttons used (`pickupWords` in `web/src/views/Week.tsx`,
+  `.row .pickup`): "Friday to Monday", "Sunday only", "Monday only". Don't bring the day picker back unless he asks.
 - Under the front picture each item shows a rack (`Ticks` in `web/src/views/ui.tsx`): one little loaf, jar or bag for each one left on a
   wooden shelf, crumbs where one was taken, and a line that is hopeful and urgent. Logan 2026-12-15: no big ingredient-count number.
 - The divider between items is a moving garland. Its themes are the divider repository, `web/src/content/dividers.tsx` (pantry,
@@ -266,7 +266,7 @@ make it animated but close to life like"; also "replace the lake animation with 
   `payment`); a lost dispute counts as a refund. Migration `20261217110000_brownstone_transactions.sql`. The Kitchen page's
   Money tab shows taken, given back, kept and still owed by way of paying, estimated card fees, and what needs a look.
 - Logan 2026-12-17: the bake heading under the picture reads "This week's bake" (not the release title), with no squiggle
-  under it, and the Sourdough section has no line.
+  under it, and the Sourdough section has no line. 2026-12-18: it now reads "What we have baking".
 - Logan 2026-12-17 picked the pasta-making photos one by one (BKM-0001, 0008, 0010, 0012, 0013, 0014, 0019, in step
   order; `web/src/content/kitchen.ts`). Our kitchen leads with the plated dish and shows the other steps below; the home
   page's "Made the slow way" shows the first six, in two rows of three (Logan: "make this at least 6 pictures"). He then took BKM-0020 out as a duplicate. The photos are cropped toward the
@@ -284,6 +284,21 @@ make it animated but close to life like"; also "replace the lake animation with 
   still reserved, before ordering closes, room in the window, a day that suits every item; logged in `bk_events` as
   `pickup_changed_by_customer`. After ordering closes the customer messages the kitchen.
 - The calendar file names Harlem only; the street address stays in the order email.
+
+## Waitlist (Logan 2026-12-18: "allow them to sign up but do not make the add to bag button active")
+
+- `site.mode` = `waitlist` is what the live store runs on until Logan opens the first bake (he is holding the first release).
+  People make an account and join the waitlist (`bk_profiles.email_opt_in`); nothing can be reserved.
+- Home page in waitlist mode (`web/src/views/Week.tsx`): nothing over the picture; under it "Join the waitlist" with the
+  join form in place (`ListCard` in `views/Account.tsx`: the form, a "Check your email" state on the live site, "Add me to
+  the waitlist" for a signed-in member, "You're on the waitlist"), then "What we have baking" with every item's Add to bag
+  button switched off. The header shows Join the waitlist / On the waitlist where the Bag button sits.
+- The store refuses orders too: trigger `bk_orders_waitlist` (migration `20261218120000_brownstone_waitlist.sql`); staff
+  can still enter one. `VITE_PREVIEW_MODE=waitlist` starts the browser preview in waitlist mode.
+- Kitchen page, Site text tab: the Waitlist card counts and lists who joined (staff only) and copies their emails; the
+  Newsletter tab writes to the same people. Sign-in emails go out through Resend from the brownstonekitchen.com domain.
+- Logan 2026-12-18, same round: the three chips under the picture are gone (one plain ordering line stays when a release
+  exists), the bake heading reads "What we have baking", and the preview bake's line says "from the Brownstone Kitchen".
 
 ## Security (docs/SECURITY.md)
 

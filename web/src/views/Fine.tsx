@@ -12,7 +12,7 @@ function Fine({ title, children }: { title: string, children: React.ReactNode })
     <h1>{title}</h1>
     <p className="small muted">Last updated {updated}</p>
     <div className="prose">{children}</div>
-    <p className="small fine-links"><a href="#allergies">Allergies</a> · <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a> · <a href="#week">This week’s bake</a></p>
+    <p className="small fine-links"><a href="#allergies">Allergies</a> · <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a> · <a href="#week">What we have baking</a></p>
   </div>
 }
 

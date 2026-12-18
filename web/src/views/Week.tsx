@@ -1,8 +1,9 @@
+import { ListCard } from './Account'
 import { useEffect, useRef, useState } from 'react'
 import { lake, type Film } from '../lib/lake'
 import { showcase } from '../lib/showcase'
 import { street, streetFocus } from '../lib/street'
-import { allowsDay, dayName, dayOf, dayWords } from '../lib/days'
+import { dayName, dayOf } from '../lib/days'
 import { Garland } from './ui'
 import { BakeLine } from './BakeLine'
 import { KitchenStrip } from './Story'
@@ -43,14 +44,22 @@ function Welcome({ r, open }: { r: Release; open: boolean }) {
   const when = (iso: string) => `${fmtDay(iso, { weekday: 'long' })} at ${clock(iso)}`
   const state = showcase ? 'Ordering opens with the first release' : open ? `Ordering open until ${when(r.closesAt)}` : Date.now() < Date.parse(r.opensAt) ? `Ordering opens ${when(r.opensAt)}` : 'Ordering has closed for this bake'
   return <section className="welcome" aria-labelledby="this-week">
-    <h2 id="this-week">This week’s bake</h2>
+    {/* Logan 2026-12-18: "change this to What we have baking" */}
+    <h2 id="this-week">What we have baking</h2>
     {r.story && <p className="lede">{r.story}</p>}
-    <ul className="facts-row">
-      <li className={'state' + (open ? '' : ' off')}>{state}</li>
-      <li>Pickup in Harlem, Friday to Monday</li>
-      <li>Paid ahead, so pickup is quick</li>
-    </ul>
+    {/* Logan 2026-12-18: "remove this" on the three chips that sat here (ordering state, pickup, paid ahead). The ordering
+        state stays as one plain line once a release exists, since it is the only place the closing time is said. */}
+    {!showcase && <p className={'state-line' + (open ? '' : ' off')}>{state}</p>}
   </section>
+}
+
+/** "Friday to Monday" for a run of three or more pickup days, "Friday and Saturday", "Sunday only". */
+function pickupWords(days: number[]) {
+  const order = [5, 6, 0, 1, 2, 3, 4], on = order.filter(d => days.includes(d)), at = on.map(d => order.indexOf(d))
+  if (!on.length) return ''
+  if (on.length === 1) return dayName(on[0]) + ' only'
+  const run = at.every((x, i) => i === 0 || x === at[i - 1] + 1)
+  return run && on.length > 2 ? `${dayName(on[0])} to ${dayName(on[on.length - 1])}` : on.map(dayName).join(on.length === 2 ? ' and ' : ', ')
 }
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
@@ -58,15 +67,14 @@ const toBake = () => document.getElementById('bake')?.scrollIntoView({ behavior:
 
 function ProductRow({ p, it, buy, days }: { p: Product; it?: ReleaseItem; buy?: React.ReactNode; days?: number[] }) {
   const soon = it?.stock === 0   // on the page, not yet on the rack
-  // the days it can be picked up: this release's pickup days that suit the item, or the product's own days between releases
-  // Only items made for particular days say so; everything else can be picked up any day, which the day picker already shows.
-  const own = (it ?? p).pickupDays, on = own?.length ? (days?.length ? days.filter(d => allowsDay(it ?? p, d)) : own) : []
-  const when = on.length ? `Baked for ${dayWords(on)} pickup` : null
+  // Logan 2026-12-18: the day picker above the list is gone; each item says its own pickup days beside its name instead.
+  // With a release: that release's pickup days that suit the item. Between releases: the product's own days, or Friday to Monday.
+  const own = (it ?? p).pickupDays, all = days?.length ? days : [5, 6, 0, 1]
+  const when = pickupWords(own?.length ? all.filter(d => own.includes(d)).length ? all.filter(d => own.includes(d)) : own : all)
   return <article className={'row' + (soon ? ' coming' : '')} id={'p-' + p.slug}>
     <ProductPic p={p} />
     <div className="what">
-      <h3>{p.name}</h3>
-      {when && <p className="when">{when}</p>}
+      <div className="name"><h3>{p.name}</h3>{when && <span className="pickup"><span className="vh">Pick up </span>{when}</span>}</div>
       <p className="note">{p.description}</p>
     </div>
     <div className="buy">
@@ -88,7 +96,6 @@ function Menu<T>({ rows, product, render, divider }: { rows: T[]; product: (x: T
 
 export function Week() {
   const { bag, setQty, openBag, me } = useApp()
-  const [day, setDay] = useState<number | null>(null)
   const [, tick] = useState(0)
   useEffect(() => { const i = setInterval(() => tick(n => n + 1), 30_000); return () => clearInterval(i) }, [])
   const [data, err] = useLive(async () => ({ r: await store.currentRelease(), ps: await store.products(), c: await store.content() }))
@@ -96,30 +103,40 @@ export function Week() {
   const { r, ps, c } = data
 
   if (c.mode === 'waitlist' || !r) {
+    // Logan 2026-12-18: "allow them to sign up but do not make the add to bag button active", then "add a waitlist header
+    // and build out the function". Nothing sits over the picture (his 2026-12-16 call); the waitlist is the first thing
+    // under it, with the join form in place, and every item shows its Add to bag button switched off.
+    const word = c.mode === 'waitlist' ? 'waitlist' : 'list'
     return <>
-      <Hero>
-        <h1><span>{c.mode === 'waitlist' ? 'The oven is warming up' : 'Between bakes'}</span>Bread, made slowly in Harlem</h1>
-        <div className="facts">
-          <span>{c.mode === 'waitlist' ? 'Sourdough, country breads and crackers, baked in small batches each week and picked up Friday to Monday. Join the list to hear the moment the first bake opens.'
-            : 'The next bake is being planned. Join the list and we’ll write the day it opens.'}</span>
-        </div>
-        <div className="hero-go">{me?.emailOptIn ? <span className="state">You’re on the list</span> : <a className="btn warm" href="#join">Join the list</a>}
-          <button className="btn ghost" onClick={toBake}>See what we bake</button></div>
-      </Hero>
-      <div className="wrap"><section className="items" id="bake" aria-label="What we bake">
-        <Menu rows={ps} product={p => p} divider={c.divider} render={p => <ProductRow key={p.id} p={p} />} />
-      </section></div>
+      <Hero quiet><h1 className="vh">Brownstone Kitchen</h1></Hero>
+      <div className="wrap">
+        <section className="waitlist" id="waitlist" aria-labelledby="waitlist-h">
+          <div>
+            <h2 id="waitlist-h">{c.mode === 'waitlist' ? 'Join the waitlist' : 'Between bakes'}</h2>
+            <p className="lede">{c.mode === 'waitlist'
+              ? 'The oven is warming up. Sourdough, country breads and crackers, baked in small batches in Harlem and picked up Friday to Monday. Each bake is small, so the waitlist hears first.'
+              : 'The next bake is being planned. Join the list and we’ll write the day it opens.'}</p>
+            <ol className="next">
+              <li><b>Join</b>Your name, an email and a password. That’s your account for ordering later too.</li>
+              <li><b>One email</b>The day the {c.mode === 'waitlist' ? 'first' : 'next'} bake opens, with what’s in it and the pickup times.</li>
+              <li><b>Fill your bag</b>Order from the bake below while it’s open, then pick up in Harlem.</li>
+            </ol>
+          </div>
+          <ListCard word={word} />
+        </section>
+        <section className="items" id="bake" aria-labelledby="baking-h">
+          <h2 className="baking" id="baking-h">What we have baking</h2>
+          <Menu rows={ps} product={p => p} divider={c.divider} render={p => <ProductRow key={p.id} p={p} buy={<div className="closed">
+            <button className="btn" disabled aria-describedby={'closed-' + p.slug}>Add to bag</button>
+            <span id={'closed-' + p.slug}>Opens with the {c.mode === 'waitlist' ? 'first' : 'next'} bake</span></div>} />} />
+        </section>
+      </div>
     </>
   }
 
   const open = r.status === 'open' && Date.now() >= Date.parse(r.opensAt) && Date.now() < Date.parse(r.closesAt)
   const days = [...new Set(r.slots.map(s => dayOf(s.start)))]
-  const shown = r.items.filter(it => day == null || allowsDay(it, day))
   const mine = r.items.filter(it => bag[it.id]), count = mine.reduce((n, it) => n + bag[it.id], 0), total = mine.reduce((n, it) => n + bag[it.id] * it.priceCents, 0)
-  // the day's sourdough: any sourdough loaf that can be picked up that day
-  const bread = (d: number) => r.items.some(it => it.stock > 0 && allowsDay(it, d) && ps.find(p => p.id === it.productId)?.category === 'sourdough')
-  // a day's specials, under its button; a day-only item with none made is left off
-  const only = (d: number) => r.items.filter(it => it.stock > 0 && it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
   return <>
     <Hero quiet>
       {/* Logan 2026-12-16: over the picture, the name only; 2026-12-18 the name moved up into the header, so nothing shows
@@ -128,12 +145,8 @@ export function Week() {
     </Hero>
     <div className="wrap">
       <Welcome r={r} open={open} />
-      {days.length > 1 && <div className="days" id="bake" role="group" aria-label="Show what you can pick up on">
-        <span>When are you picking up?<small>Tap a day to see what’s baked for it.</small></span>
-        {days.map(d => <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)}>{dayName(d)}{bread(d) && <small>Sourdough</small>}{only(d).map(n => <small key={n}>{n}</small>)}</button>)}
-      </div>}
-      <section className="items" id={days.length > 1 ? undefined : 'bake'} aria-label="In this release">
-        <Menu rows={shown} product={it => ps.find(x => x.id === it.productId)} divider={c.divider} render={(it, p) => {
+      <section className="items" id="bake" aria-label="In this release">
+        <Menu rows={r.items} product={it => ps.find(x => x.id === it.productId)} divider={c.divider} render={(it, p) => {
           const left = it.stock - it.sold, q = bag[it.id] ?? 0
           // nothing made for it yet: listed so people know it is coming, with no rack and nothing to add to the bag
           if (!it.stock) return <ProductRow key={it.id} p={p} it={it} days={days} buy={<div className="soon"><b>Not on the rack yet</b>
