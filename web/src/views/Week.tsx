@@ -15,7 +15,7 @@ import { track } from '../lib/track'
 
 /** The front of the page: Logan's own photo when there is one (media.front), otherwise the rendered Upper West Side
  *  street with its live layer (media.street), otherwise the painted lake film. Text sits over it. */
-function Hero({ children }: { children: React.ReactNode }) {
+function Hero({ children, quiet }: { children: React.ReactNode, quiet?: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const mode = media.front.src ? 'photo' : media.street.src ? 'street' : 'lake'
   useEffect(() => {
@@ -23,7 +23,7 @@ function Hero({ children }: { children: React.ReactNode }) {
     if (mode === 'street') { const phone = matchMedia('(max-width: 860px)'), f = street(cv.current, () => phone.matches ? streetFocus.phone : streetFocus.desktop); return () => f.stop() }
     if (mode === 'lake') { const f: Film = lake(cv.current); return () => f.stop() }
   }, [mode])
-  return <section className="hero" aria-label="This week">
+  return <section className={'hero' + (quiet ? ' quiet' : '')} aria-label="This week">
     <div className={'film' + (mode === 'street' ? ' street' : '')}>
       {mode === 'photo' ? <img src={media.front.src} alt={media.front.alt} fetchPriority="high" />
         : mode === 'street' ? <div className="push">
@@ -120,9 +120,10 @@ export function Week() {
   // a day's specials, under its button; a day-only item with none made is left off
   const only = (d: number) => r.items.filter(it => it.stock > 0 && it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
   return <>
-    <Hero>
-      {/* Logan 2026-12-16: over the picture, the name only (no release line, title, ordering state, pickup line, story or buttons) */}
-      <h1>Brownstone Kitchen</h1>
+    <Hero quiet>
+      {/* Logan 2026-12-16: over the picture, the name only; 2026-12-18 the name moved up into the header, so nothing shows
+          over the picture and the page heading is kept for screen readers only */}
+      <h1 className="vh">Brownstone Kitchen</h1>
     </Hero>
     <div className="wrap">
       <Welcome r={r} open={open} />

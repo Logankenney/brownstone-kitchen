@@ -47,7 +47,8 @@ export function App() {
   const nav = [['starter', 'Let’s Bake'], ['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
   return <App$.Provider value={ctx}>
     <header className={'top' + (route === 'week' ? ' over' : '')}><div className="wrap">
-      <a className="mark" href="#week"><Logo size={52} variant="mark" />Brownstone Kitchen</a>
+      {/* Logan 2026-12-18: the glowing name from over the picture moved up here, a little bigger, and the round mark beside it removed */}
+      <a className="mark" href="#week">Brownstone Kitchen</a>
       <nav className="main" aria-label="Main">{nav.map(([h, t]) => <a key={h} href={'#' + h} aria-current={route === h ? 'page' : undefined}>{t}</a>)}
         {isStaff(me) && <a href="#kitchen" aria-current={route === 'kitchen' ? 'page' : undefined}>Kitchen</a>}</nav>
       <button className="bagbtn" onClick={() => setDrawer(true)} aria-label={`Bag, ${count} items`}>Bag <b>{count}</b></button>
@@ -65,7 +66,8 @@ export function App() {
       {route === 'kitchen' && <Suspense fallback={<div className="wrap page muted">Loading the kitchen…</div>}><Kitchen /></Suspense>}
     </main>
     <footer><div className="wrap">
-      <div><Logo size={132} className="foot" /><span className="mark">Brownstone Kitchen</span><p>Sourdough, country breads and crackers from a Harlem kitchen. A fresh bake each week, picked up Friday to Monday.</p>
+      {/* Logan 2026-12-18: "make all of this much much smaller" */}
+      <div><span className="mark"><Logo size={44} className="foot" />Brownstone Kitchen</span><p>Sourdough, country breads and crackers from a Harlem kitchen. A fresh bake each week, picked up Friday to Monday.</p>
         <p className="small" style={{ opacity: .7 }}>The pickup address arrives with your confirmation.</p>
         <p className="small" style={{ opacity: .7 }}>A <a href="https://mentisveritas.com/" rel="noopener" style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}>Mentis Veritas</a> product.</p></div>
       <div><a href="#week">This week’s bake</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a><a href="#starter">Let’s Bake</a></div>

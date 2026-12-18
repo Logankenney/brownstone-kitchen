@@ -1,25 +1,26 @@
-/* Brownstone Kitchen. Ground: oat and flour, with a little paper grain. Ink: brownstone. One accent: dill.
+/* Brownstone Kitchen. Ground: brownstone brown (Logan 2026-12-18: "make the bottom background color brown, switch other
+   text and graphics to work with it"), with a little paper grain. Ink: flour. One accent: dill.
    The home page opens on the rendered street (lib/street.ts); ember is the glow of its windows and is kept for the one main action.
    Shapes are a little uneven on purpose (photos, cards, buttons), like things cut and shaped by hand. */
 @font-face{font-family:'Fraunces Variable';font-style:normal;font-display:swap;font-weight:100 900;
   src:url(../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-soft-normal.woff2) format('woff2-variations')}
-:root{color-scheme:light dark;
-  --stone:light-dark(#efe8dc,#1d1512);--paper:light-dark(#f9f5ed,#281e19);--ink:light-dark(#33221c,#ece5da);
-  --ink2:light-dark(#6e5f55,#b3a69a);--line:light-dark(#dccfbd,#45372f);--oat:light-dark(#e6dccb,#2f241e);--dill:light-dark(#40613a,#9cc08a);
+:root{color-scheme:dark;
+  --stone:light-dark(#efe8dc,#4a3022);--paper:light-dark(#f9f5ed,#58392a);--ink:light-dark(#33221c,#f6eedf);
+  --ink2:light-dark(#6e5f55,#dccab4);--line:light-dark(#dccfbd,#77513d);--oat:light-dark(#e6dccb,#613f2e);--dill:light-dark(#40613a,#9cc08a);
   --on-dill:light-dark(#f4f4f1,#14100d);--crust:light-dark(#8a4f27,#e0a777);
   --w:1240px;--g:clamp(16px,4vw,40px);
   --lake:#0e1c22;--flour:#f6f2e7;--ember:#f2a541;
   --loaf:light-dark(#c08238,#e3a55e);--plank:light-dark(#76523a,#8d6a4b);--sauce:light-dark(#b23f2c,#d8634c);--pasta:light-dark(#dcab45,#ecc76c);--kraft:light-dark(#b28d62,#c9a57a);--icing:light-dark(#fff8e8,#fbf1dc);
   --blob:30px 24px 34px 22px/24px 32px 22px 30px;--blob2:22px 32px 24px 30px/30px 22px 32px 24px;
   --sans:'Archivo',system-ui,sans-serif;--serif:'Fraunces Variable',Georgia,serif;--display:'Fraunces Variable',Georgia,serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* the page is always brown now, whatever the device's light or dark setting */
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
 body{margin:0;background:var(--stone);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 /* a faint paper grain over the whole page, so the flat colour feels like flour sacking rather than a screen */
 body::after{content:'';position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.07;mix-blend-mode:multiply;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .13 0 0 0 0 .1 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
-@media(prefers-color-scheme:dark){body::after{mix-blend-mode:screen;opacity:.05}}
+body::after{mix-blend-mode:screen;opacity:.05}
 ::selection{background:var(--pasta);color:#2a1a0c}
 a{color:inherit}
 img,video{display:block;max-width:100%}
@@ -32,7 +33,7 @@ p{margin:0 0 1em}
 .small{font-size:14px}
 
 /* header */
-.demo{background:var(--ink);color:var(--stone);font-size:13px;padding:10px var(--g);text-align:center}
+.demo{background:#33201a;color:var(--ink2);border-top:1px solid var(--line);font-size:13px;padding:10px var(--g);text-align:center}
 /* the header has no band of its own (Logan 2026-12-16): the name on the left, the links flush right; over the home page picture it floats in light type */
 header.top{position:relative;z-index:20;background:none}
 header.top .wrap{display:flex;align-items:center;gap:20px;min-height:72px;flex-wrap:wrap;max-width:none;padding:0 clamp(16px,3vw,40px)}
@@ -43,9 +44,11 @@ header.top.over::before{content:'';position:absolute;inset:0 0 -30px;z-index:-1;
 .mark{font-family:var(--display);font-variation-settings:'SOFT' 100;font-weight:600;font-size:19px;text-decoration:none;letter-spacing:-.01em;margin-right:auto}
 /* the animated round logo (views/Logo.tsx): beside the name in the header, larger over it in the footer */
 .logo{display:inline-block;flex:none;line-height:0}.logo svg{width:100%;height:100%;display:block}
-header.top .mark{display:inline-flex;align-items:center;gap:10px}
+header.top .mark{display:inline-flex;align-items:center;gap:10px;font-size:23px;font-weight:430;letter-spacing:-.02em}
+/* Logan 2026-12-18: the hero's glowing name now sits in the header, slightly bigger than the name that was there */
+header.top.over .mark{color:#fbf3e2;text-shadow:0 0 10px rgb(255 206 140/.45),0 0 26px rgb(255 178 96/.26),0 1px 2px rgb(8 16 20/.35);animation:glowup 4.5s .6s ease-out both}
 header.top.over .logo{filter:drop-shadow(0 2px 8px rgb(6 12 20/.45))}
-footer .logo.foot{display:block;margin-bottom:14px}
+footer .logo.foot{display:inline-block}
 nav.main{display:flex;gap:4px;flex-wrap:wrap}
 nav.main a{text-decoration:none;padding:10px 12px;border-radius:6px;font-size:15px;color:var(--ink2)}
 nav.main a[aria-current=page]{color:var(--ink);font-weight:600}
@@ -89,6 +92,8 @@ nav.main a:hover{color:var(--ink)}
 .hero .state::before{background:var(--ember);box-shadow:0 0 0 4px rgb(242 165 65/.25)}
 .state.off::before{background:var(--ink2);box-shadow:none}
 .state small{font-weight:400;font-size:15px;opacity:.8}
+.hero.quiet .hero-in{padding:0}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .hero-go{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
 .hero .btn.ghost{color:var(--flour);border-color:rgb(246 242 231/.55)}
 @media(max-width:860px){
@@ -249,13 +254,15 @@ fieldset.dividers .garland{margin-top:2px}
 .steps li:nth-child(2)::before{border-radius:var(--blob2);transform:rotate(-4deg)}.steps li:nth-child(3)::before{transform:rotate(3deg)}
 .steps b{display:block;font-size:20px;margin-bottom:4px}
 @media(max-width:720px){.steps{grid-template-columns:1fr}}
-footer{position:relative;background:var(--ink);color:var(--stone);padding:64px 0 64px;margin-top:22px}
+/* Logan 2026-12-18: the footer much smaller, in a darker brown under the brown page */
+footer{position:relative;background:#33201a;color:var(--ink);padding:18px 0 16px;margin-top:22px;font-size:13px;line-height:1.45}
+footer p{margin:0 0 4px}footer .small{font-size:12px}
 /* a scalloped top edge, like the bakery's awning */
-footer::before{content:'';position:absolute;left:0;right:0;top:-15px;height:16px;background:radial-gradient(circle at 15px 16px,var(--ink) 14.5px,transparent 15.5px) 0 0/30px 16px repeat-x}
-footer .wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:var(--g)}
-footer a{display:block;padding:6px 0;text-decoration:none;opacity:.85}
-footer .mark{font-size:28px;display:block;margin-bottom:10px}
-@media(max-width:720px){footer .wrap{grid-template-columns:1fr}}
+footer::before{content:'';position:absolute;left:0;right:0;top:-15px;height:16px;background:radial-gradient(circle at 15px 16px,#33201a 14.5px,transparent 15.5px) 0 0/30px 16px repeat-x}
+footer .wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px var(--g);align-items:start}
+footer a{display:block;padding:2px 0;text-decoration:none;opacity:.85}
+footer .mark{font-size:17px;display:inline-flex;align-items:center;gap:8px;margin-bottom:6px}
+@media(max-width:720px){footer .wrap{grid-template-columns:1fr 1fr}footer .wrap>div:first-child{grid-column:1/-1}}
 
 /* panels, forms */
 .page{padding-block:40px 72px}   /* block only, so .wrap keeps its side padding */

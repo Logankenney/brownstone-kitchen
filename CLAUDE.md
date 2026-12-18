@@ -199,6 +199,11 @@ make it animated but close to life like"; also "replace the lake animation with 
 - Logan 2026-12-16: the header has no band. The name sits left and the links (Our kitchen, Sign in, Bag) flush right; on the
   home page it floats over the picture in light type and scrolls away. There is no This week link (the name goes home).
   The browser preview's notice sits at the bottom of the page.
+- Logan 2026-12-18: the glowing name moved from over the picture into the header (23 px, same rising glow; the hero `h1` is
+  screen-reader only) and the round mark beside it was removed; the page below the picture is brownstone brown with flour
+  text in every device theme ("make the bottom background color brown, switch other text and graphics to work with it");
+  the footer is a small darker-brown strip with a 44 px logo ("make all of this much much smaller"); snow 960 flakes
+  ("increase snow flake to 120", read as 120%).
 - Logan 2026-12-16: "Keep pick up as Harlem". The copy says Harlem; the picture stays an Upper West Side street.
 - Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer) and the Any day button
   (tap the chosen pickup day again to see every day).
