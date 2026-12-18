@@ -105,12 +105,16 @@ do $$ declare i int; begin
   for i in 1..5 loop
     perform public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001',
           '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":1}]');
-    perform public.bk_cancel_my_order((select id from public.bk_orders where profile_id = auth.uid() and status = 'confirmed' limit 1));
   end loop;
   perform public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001',
         '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":1}]');
   raise exception 'FAIL sixth order in ten minutes accepted';
 exception when sqlstate 'P0001' then raise notice 'PASS order rate limit: %', sqlerrm; end $$;
+-- and a customer cannot cancel their own order (Logan 2026-12-18: "no cancellations")
+do $$ begin
+  perform public.bk_cancel_my_order((select id from public.bk_orders where profile_id = auth.uid() and status = 'confirmed' limit 1));
+  raise exception 'FAIL a customer cancelled an order';
+exception when sqlstate 'P0001' then raise notice 'PASS customer cancel refused: %', sqlerrm; end $$;
 
 -- 6. no sign-in, no access
 reset role;

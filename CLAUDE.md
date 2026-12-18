@@ -44,8 +44,8 @@ In the package zip the same tree sits under `repo/`, next to `docs/` (business p
   `bk_content` (site text and settings), `bk_product_costs` (staff only), `bk_notices` + `bk_notice_reads` (notes from the
   baker on the member profile page; staff write, members read their own), `bk_newsletters` (the newsletter; see
   `web/docs/NEWSLETTER.md`, including the Claude Duet handoff brief), storage bucket `bk-media`.
-- Orders go only through `bk_place_order` (checks stock, slot capacity, open window, the kitchen switch) and
-  `bk_cancel_my_order`.
+- Orders go only through `bk_place_order` (checks stock, slot capacity, open window, the kitchen switch).
+  `bk_cancel_my_order` always refuses since 2026-12-18 (no cancellations); staff cancel.
 - Settings in `bk_content`: `kitchen.phase` = `{"phase":"apartment"}` or `{"phase":"shared"}`; `site.mode` =
   `{"mode":"store"}` or `{"mode":"waitlist"}` (store unless Logan switches it).
 - Release defaults follow the business plan: orders open Sunday 7 PM, close Tuesday 10 PM New York time; pickup
@@ -286,4 +286,5 @@ Logan 2026-12-18: "add an allergy page, privacy page and terms page, make them s
 `#privacy` and `#terms` are reached only from one small faint line at the very bottom of the footer, not the top menu.
 The allergy table reads each product's allergens from the store (what customers can see in the current phase). The
 privacy text follows `analytics/LEGAL.md`. Logan 2026-12-18: "no cancellations": the terms say every sale is final and the
-order page has no Cancel button (staff can still cancel in the Kitchen; the store's `bk_cancel_my_order` is unchanged). All three are starting text, not legal advice; Logan confirms the wording.
+order page has no Cancel button and, on his "switch it off too", `bk_cancel_my_order` always refuses (migration
+`20261218100000_brownstone_no_cancellations.sql`; the browser preview refuses too). Staff can still cancel in the Kitchen. All three are starting text, not legal advice; Logan confirms the wording.
