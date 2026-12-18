@@ -39,7 +39,6 @@ export function RackDefs() {
     <linearGradient id="rk-kraft-dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a47b49" /><stop offset="1" stopColor="#7d5a31" /></linearGradient>
     <radialGradient id="rk-moz" cx=".4" cy=".35" r=".7"><stop offset="0" stopColor="#fffdf6" /><stop offset="1" stopColor="#efe2c2" /></radialGradient>
     <radialGradient id="rk-swirl" cx=".4" cy=".35" r=".75"><stop offset="0" stopColor="#f6cd82" /><stop offset=".7" stopColor="#d4914a" /><stop offset="1" stopColor="#a1601f" /></radialGradient>
-    <linearGradient id="rk-loafside" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3a1a06" stopOpacity=".18" /><stop offset=".35" stopColor="#3a1a06" stopOpacity="0" /><stop offset=".75" stopColor="#3a1a06" stopOpacity="0" /><stop offset="1" stopColor="#3a1a06" stopOpacity=".3" /></linearGradient>
     <linearGradient id="rk-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a8774c" /><stop offset=".55" stopColor="#8a5c37" /><stop offset="1" stopColor="#6a4226" /></linearGradient>
     <linearGradient id="rk-woodtop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e0b582" /><stop offset="1" stopColor="#c08c5a" /></linearGradient>
     <linearGradient id="rk-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2a160a" stopOpacity=".3" /><stop offset="1" stopColor="#2a160a" stopOpacity="0" /></linearGradient>
@@ -48,43 +47,13 @@ export function RackDefs() {
 }
 
 // ---- breads
-// Logan 2026-12-18: "make the sourdough better". A country boule as it comes out of the pot: a low wide dome, a dark
-// caramelised base, rice-flour dusting on top, and one long curved score that has burst open into a raised ear over a
-// pale bloom of crumb, with two short wheat cuts beside it.
-const loafBody = 'M3 40.6C2.6 28 11 16.5 24 16.5S45.4 28 45 40.6c-6.5 1.5-35.5 1.5-42 0z'
-const boule = (flecks?: [string, string]) => <>
-  {shadow(21)}
-  <path d={loafBody} fill="url(#rk-crust)" />
-  <path d={loafBody} fill="url(#rk-loafside)" />
-  <path d="M3.4 36c7 2.6 34 2.6 41.2 0l.4 4.6c-6.5 1.5-35.5 1.5-42 0z" fill="#4e240a" opacity=".6" />
-  <ellipse cx="22" cy="24" rx="17" ry="7.6" fill="url(#rk-flour)" />
-  {scatter(41, 34, 7, 18.5, 32, 12).map(([x, y, k], i) => ((x - 22) / 17) ** 2 + ((y - 24) / 7.6) ** 2 < 1 &&
-    <circle key={'f' + i} cx={x} cy={y} r={.25 + k * .35} fill="#fffaf0" opacity={.45 + k * .4} />)}
-  {/* Logan 2026-12-18: "make the scoring upside down so it looks like a smiley face". The long score is turned over into a
-     smile (drawn as before, mirrored), and the two wheat cuts sit above it as eyes. */}
-  <g transform="matrix(1 0 0 -1 0 52)">
-  {/* the bloom: crumb showing where the score opened */}
-  <path d="M10.5 26.5C16 19.6 28 18.6 37.5 27.5C31 25 19 24.5 10.5 26.5z" fill="url(#rk-ear)" />
-  <path d="M12 26.2C18 22.6 28 22.4 35.8 26.6" stroke="#fff3d6" strokeWidth=".6" opacity=".55" {...round} />
-  {/* the ear: the crust lip lifted along the top of the cut, dark at the edge where it caught the heat */}
-  <path d="M10.2 26.4C15.5 18.6 28.5 17.4 37.8 27.6C29.5 20.6 18 20.2 10.2 26.4z" fill="#7a3a13" />
-  <path d="M10.6 25.8C16 19.2 28.4 18.2 37 26.6" stroke="#3f1a06" strokeWidth=".9" {...round} />
-  <path d="M12.5 23.9C18 19.6 27 19.2 33.5 23" stroke="#e8a85c" strokeWidth=".6" opacity=".7" {...round} />
-  </g>
-  {[[16.5, 22.5, -12], [29.5, 22.5, 12]].map(([x, y, r]) => <g key={x} transform={`rotate(${r} ${x} ${y})`}>
-    <ellipse cx={x} cy={y} rx="2.2" ry="1" fill="url(#rk-ear)" /><path d={`M${x - 2} ${y - .5}c1.3-.9 2.7-.9 4 0`} stroke="#4a2008" strokeWidth=".6" {...round} />
-  </g>)}
-  {/* blisters on the lower crust, and a warm rim of light on the right */}
-  {scatter(17, 14, 6, 32, 36, 6).map(([x, y, k], i) => <circle key={'c' + i} cx={x} cy={y} r={.25 + k * .3} fill={k > .6 ? '#5a280b' : '#f3cf92'} opacity=".35" />)}
-  <path d="M36 19.5c5 4 8 11 8.3 20" stroke="#ffd79a" strokeWidth="1" opacity=".3" {...round} />
-  {flecks && scatter(7, 16, 8, 28, 32, 10).map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={k > .5 ? 1.5 : .9} ry=".6"
-    transform={`rotate(${k * 180} ${x} ${y})`} fill={i % 3 ? flecks[0] : flecks[1]} />)}
-</>
-const batard = <>
+const batard = (flecks?: [string, string]) => <>
   {shadow(21)}
   <path d="M3 40.5C3 28 11 18 24 18s21 10 21 22.5c-6 1.4-36 1.4-42 0z" fill="url(#rk-crust)" />
   <ellipse cx="22" cy="25" rx="15" ry="5" fill="url(#rk-flour)" />
   {[13, 21, 29].map(x => <path key={x} d={`M${x} 23.5c2 1 4 3.5 5 7c-2.5-2-4.5-4-5-7z`} fill="url(#rk-ear)" stroke="#5a2a0c" strokeWidth=".5" strokeOpacity=".5" />)}
+  {flecks && scatter(23, 18, 8, 27, 32, 10).map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={k > .5 ? 1.5 : .9} ry=".6"
+    transform={`rotate(${k * 180} ${x} ${y})`} fill={i % 3 ? flecks[0] : flecks[1]} />)}
 </>
 const baguette = <>
   {shadow(22)}
@@ -279,7 +248,7 @@ export type RackKind = 'scallion' | 'sourdough' | 'baguette' | 'focaccia' | 'ros
   | 'tagliatelle' | 'lemon-tagliatelle' | 'pappardelle' | 'ravioli' | 'squash-ravioli' | 'pickles' | 'giardiniera' | 'sauce'
   | 'kit' | 'brining' | 'starter'
 const art: Record<RackKind, ReactNode> = {
-  scallion: boule(['#4f8a35', '#c0392b']), sourdough: batard, baguette,
+  scallion: batard(['#4f8a35', '#c0392b']), sourdough: batard(), baguette,
   focaccia: focaccia(false), 'rosemary-focaccia': focaccia(true), pizza, pinwheel: pinwheel(false), 'special-pinwheel': pinwheel(true),
   'crackers-salt': crackers(toppings.salt), 'crackers-pepper': crackers(toppings.pepper), 'crackers-seed': crackers(toppings.seed),
   'crackers-zaatar': crackers(toppings.zaatar), 'crackers-seasonal': crackers(toppings.seasonal), 'crackers-rosemary': crackers(toppings.rosemary),
@@ -307,7 +276,7 @@ export function rackKindFor(p: Product): RackKind {
   if (p.category === 'artisan') return s.includes('focaccia') ? (s.includes('rosemary') ? 'rosemary-focaccia' : 'focaccia') : 'sourdough'
   if (s.includes('scallion') || s.includes('chili')) return 'scallion'
   // Logan 2026-12-18: the long loaf (once called batard) is the sourdough's picture ("use this as the sourdough"); the round smiling boule was
-  // taken off ("delete this one"). The scallion chili loaf still uses the round loaf with its flecks.
+  // taken off ("delete this one"), and the scallion chili loaf uses the long loaf too ("switch scallion too").
   return 'sourdough'
 }
 
