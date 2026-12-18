@@ -1,7 +1,9 @@
-# Let’s Bake: lesson films
+# Baker’s Education: lesson films
 
 Logan 2026-12-17: "high level human like rendered videos" to support each lesson of the starter series, which he renamed
-from "Create your own baby" to **Let’s Bake** the same day. One film per lesson, eight in all.
+from "Create your own baby" to **Let’s Bake** the same day, then to **Baker’s Education** with four courses on 2026-12-18.
+One film per lesson; the shot list below covers the first course (Making a Starter). Lesson ids for all four courses are in
+`web/src/content/starter.ts`.
 
 ## How a film reaches the site
 
