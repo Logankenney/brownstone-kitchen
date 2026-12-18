@@ -14,6 +14,7 @@ import { Allergies, Privacy, Terms } from './views/Fine'
 import { useLive } from './views/ui'
 import { Logo } from './views/Logo'
 import { track } from './lib/track'
+import { applyMeta, metaFor } from './lib/seo'
 
 // Staff pages load only when staff open them, so customers never download them.
 // Behind the two-step sign-in gate: the code from an authenticator app is asked for before the Kitchen loads.
@@ -47,6 +48,8 @@ export function App() {
   const count = Object.values(bag).reduce((a, b) => a + b, 0)
   const route = hash.startsWith('order-') ? 'order' : hash.startsWith('unsubscribe-') ? 'unsubscribe' : hash.startsWith('starter') ? 'starter' : hash || 'week'
   // Logan 2026-12-16: no This week link (the name goes home); the header is see-through, its links flush right
+  // tab title, description and share-card text for the page being shown (lib/seo.ts)
+  useEffect(() => { applyMeta(metaFor(route, hash)) }, [route, hash])
   const nav = [['starter', 'Baker’s Education'], ['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
   return <App$.Provider value={ctx}>
     <header className={'top' + (route === 'week' ? ' over' : '')}><div className="wrap">
