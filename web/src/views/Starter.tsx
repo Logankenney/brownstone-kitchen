@@ -11,8 +11,9 @@ import { useLive } from './ui'
 // #starter-certificate. Everything is kept in this browser only.
 
 // Lesson films (web/docs/LESSON-VIDEOS.md): drop src/assets/lessons/<lesson id>.mp4 (and an optional <lesson id>.jpg
-// poster) and that lesson page shows it under its heading. A lesson with no file shows no player.
-const films = import.meta.glob('../assets/lessons/*.{mp4,jpg,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+// poster, and an optional <lesson id>.vtt captions file, on by default) and that lesson page shows it under its heading.
+// A lesson with no film shows no player.
+const films = import.meta.glob('../assets/lessons/*.{mp4,jpg,webp,vtt}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const film = (id: string, ext: string[]) => ext.map(e => films[`../assets/lessons/${id}.${e}`]).find(Boolean)
 
 const PK = 'bk.starter.progress', CK = 'bk.starter.cert', JK = 'bk.starter.journal'
@@ -201,7 +202,9 @@ function LessonPage({ l, c, p, setP }: { l: Lesson; c: Course; p: Progress; setP
       <Pic c={c} level={.15 + .75 * i / Math.max(1, ls.length - 1)} size={150} />
     </header>
     {film(l.id, ['mp4']) && <figure className="sb-film card">
-      <video src={film(l.id, ['mp4'])} poster={film(l.id, ['jpg', 'webp'])} controls playsInline preload="metadata" aria-label={`Lesson film: ${l.title}`} />
+      <video src={film(l.id, ['mp4'])} poster={film(l.id, ['jpg', 'webp'])} controls playsInline preload="metadata" aria-label={`Lesson film: ${l.title}`}>
+        {film(l.id, ['vtt']) && <track kind="captions" src={film(l.id, ['vtt'])} srcLang="en" label="English" default />}
+      </video>
     </figure>}
     <div className="sb-body">
       <div className="sb-main">{l.blocks.map(b => <BlockView key={b.h} b={b} />)}</div>
