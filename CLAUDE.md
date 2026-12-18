@@ -272,6 +272,19 @@ make it animated but close to life like"; also "replace the lake animation with 
   page's "Made the slow way" shows the first six, in two rows of three (Logan: "make this at least 6 pictures"). He then took BKM-0020 out as a duplicate. The photos are cropped toward the
   pasta with the room behind softened (Logan: "clean them up, reduce background").
 
+## Profile and reservation page (Logan 2026-12-17: "lets connect and build out the profile and reservation page")
+
+- Reservation page (`web/src/views/Bag.tsx`): pickup windows grouped by day, each with one mark per place (filled once
+  booked) and the places left; signing in or making an account sits at the top of the page and keeps the bag; once signed
+  in, an Allergies card shows the note on file, warns when it matches an item's allergens (`allergyClashes` in
+  `views/Pickup.tsx`; it warns, never blocks) and edits it in place.
+- Profile (`web/src/views/Account.tsx`): each coming pickup has Pay now (the order page's pay box, opened in place), Change
+  pickup time, Add to my calendar and Follow this order. The order page has the same change and calendar buttons.
+- Changing the time goes through `bk_change_my_slot` (migration `20261217120000_brownstone_change_pickup.sql`): own order,
+  still reserved, before ordering closes, room in the window, a day that suits every item; logged in `bk_events` as
+  `pickup_changed_by_customer`. After ordering closes the customer messages the kitchen.
+- The calendar file names Harlem only; the street address stays in the order email.
+
 ## Security (docs/SECURITY.md)
 
 Logan 2026-12-16: "extremely strong security". Kitchen powers need an authenticator code: `bk_is_staff()` is true only

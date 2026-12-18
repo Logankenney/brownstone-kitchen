@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useApp } from '../App'
 import { showcase, SHOWCASE_CLOSED } from '../lib/showcase'
 import { money, slotLabel, store } from '../lib/store'
-import type { Product, ReleaseItem } from '../lib/types'
+import type { Product, Profile, ReleaseItem } from '../lib/types'
 import { AuthForm } from './Account'
 import { Qty, useLive } from './ui'
 import { allowsDay, dayOf, dayWords } from '../lib/days'
+import { Windows, allergyClashes } from './Pickup'
 
 function useBagData() {
   const { bag } = useApp()
@@ -61,18 +62,18 @@ export function Bag() {
     <ol className="crumbsteps" aria-label="Steps"><li className="done">Your bag</li><li aria-current="step">Pickup time</li><li>Reserved</li></ol>
     <div className="cols">
       <div>
+        {!me && <div className="card signin-first"><h2>Sign in to reserve</h2>
+          <p className="small muted">Your bag stays as it is while you sign in or make an account. The account keeps your orders together and shows you when one is ready.</p><AuthForm /></div>}
         <div className="card"><h2>Pickup time</h2>
-          <div className="slots" role="radiogroup" aria-label="Pickup time">{r.slots.map(s => { const full = s.booked >= s.capacity, not = blockers(s.start)
-            return <label className="slot" key={s.id}><input type="radio" name="slot" value={s.id} checked={picked?.id === s.id} disabled={full || not.length > 0} onChange={() => setSlot(s.id)} />
-              <b>{slotLabel(s)}</b><small>{not.length ? `Not for ${not.join(', ')}` : full ? 'Full' : `${s.capacity - s.booked} of ${s.capacity} open`}</small></label> })}</div>
+          <Windows r={r} need={lines.map(l => ({ name: l.p.name, it: l.it }))} value={picked?.id ?? ''} onPick={setSlot} />
           {!fits && <div className="err" role="alert" style={{ marginTop: 12 }}>These items are baked for different days, so they go in separate orders. Take one out, reserve the rest, then come back for it.</div>}
         </div>
+        {me && <Allergies me={me} items={lines.map(l => l.p)} />}
         <div className="card"><h2>Note for the kitchen</h2>
           <label className="f">Optional<span className="h">Sliced or whole, running late, a birthday: tell us anything that helps.</span>
             <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={300} /></label>
           <p className="small muted" style={{ margin: 0 }}>Every order is paid ahead. Once you reserve, your order page has Zelle and Cash App to pay.</p>
         </div>
-        {!me && <div className="card"><h2>Sign in to reserve</h2><p className="small muted">Your account keeps your orders in one place and shows you when they’re ready on pickup day.</p><AuthForm /></div>}
       </div>
       <div className="card" style={{ position: 'sticky', top: 90 }}>
         <h2>Release {r.number}: {r.title}</h2>
@@ -86,5 +87,27 @@ export function Bag() {
         <p className="small muted" style={{ marginTop: 8 }}>{showcase ? SHOWCASE_CLOSED : !picked ? 'Choose a pickup time to continue.' : !me ? 'Sign in to continue.' : 'Every order is paid ahead.'}</p>
       </div>
     </div>
+  </div>
+}
+
+/** The allergy check before reserving: what the kitchen has on file, any item in the bag that matches it, and a quick edit.
+ *  It warns and never blocks; every item lists its ingredients and the kitchen handles wheat and sesame. */
+function Allergies({ me, items }: { me: Profile; items: Product[] }) {
+  const [edit, setEdit] = useState(false); const [note, setNote] = useState(me.allergyNote); const [err, setErr] = useState('')
+  const clash = allergyClashes(me.allergyNote, items)
+  const all = [...new Set(items.flatMap(p => p.allergens))]
+  const save = async () => { setErr(''); try { await store.saveProfile({ ...me, allergyNote: note.trim() }); setEdit(false) } catch (e: any) { setErr(e.message) } }
+  return <div className={'card allergy' + (clash.length ? ' warn' : '')}><h2>Allergies</h2>
+    {!edit ? <>
+      <p className="small" style={{ marginTop: 0 }}>{me.allergyNote ? <>On file for the kitchen: <b>{me.allergyNote}</b></> : 'No allergies on file.'}{' '}
+        <button type="button" className="linkish" onClick={() => { setNote(me.allergyNote); setEdit(true) }}>{me.allergyNote ? 'Change' : 'Add one'}</button></p>
+      {clash.length > 0 && <div className="err" role="alert">Check before you reserve: {clash.map(c => `${c.name} contains ${c.allergen}`).join('; ')}.</div>}
+      <p className="small muted" style={{ margin: '8px 0 0' }}>{all.length ? `In this bag: ${all.join(', ')}.` : 'Nothing in this bag lists an allergen.'} Our kitchen handles wheat and sesame.</p>
+    </> : <>
+      <label className="f">Allergies we should know about<span className="h">Only the kitchen sees this, at pickup.</span>
+        <textarea maxLength={500} value={note} onChange={e => setNote(e.target.value)} autoFocus /></label>
+      {err && <div className="err" role="alert">{err}</div>}
+      <div className="acts"><button type="button" className="btn" onClick={save}>Save</button><button type="button" className="btn quiet" onClick={() => setEdit(false)}>Cancel</button></div>
+    </>}
   </div>
 }

@@ -168,6 +168,23 @@ export const demoStore: DataStore = {
     o.transactions.push({ id: uid('t'), kind: 'payment', method: 'card', amountCents: o.totalCents, at: now(), note: 'Stripe (preview)', ref: uid('pi_preview_') }); o.paymentStatus = 'paid'
     log(d, 'transaction', o.id, 'insert', { code: o.code, method: 'card', amount_cents: o.totalCents }); save(); return null
   },
+  // the same rules as bk_change_my_slot: your own order, still confirmed, before ordering closes, room in the window, the right day
+  async changeSlot(id, slotId) {
+    const d = load(); const u = me(d); if (!u) throw new Error('Sign in to change your order.')
+    const o = d.orders.find(x => x.id === id && x.profileId === u.id); if (!o) throw new Error('No such order.')
+    const r = d.releases.find(x => x.id === o.releaseId)
+    if (!r || o.status !== 'confirmed' || Date.now() > Date.parse(r.closesAt)) throw new Error('The pickup time can no longer be changed online; message the kitchen.')
+    const s = r.slots.find(x => x.id === slotId); if (!s) throw new Error('Pick a pickup time from this release.')
+    if (s.id === o.slotId) return clone(o)
+    if (d.orders.filter(x => x.slotId === s.id && x.status !== 'cancelled').length >= s.capacity) throw new Error('That pickup time is full.')
+    for (const l of o.lines) {
+      const it = r.items.find(i => i.id === l.releaseItemId); const p = d.products.find(x => x.id === l.productId)
+      const days = [it?.pickupDays, p?.pickupDays].find(x => x?.length)
+      if (days && !days.includes(dayOf(s.start))) throw new Error(wrongDay(l.name, days))
+    }
+    const was = o.slotId; o.slotId = s.id; o.updatedAt = now()
+    log(d, 'order', o.id, 'pickup_changed_by_customer', { code: o.code, from_slot: was, to_slot: s.id }); save(); return clone(o)
+  },
   // Logan 2026-12-18: "no cancellations" — every sale is final; staff cancel in the Kitchen
   async cancelOrder(_id) { throw new Error('Orders can’t be cancelled; every sale is final. Message the kitchen if something is wrong.') },
   async newsletters() { const d = load(); return clone((d.newsletters ?? []).filter(n => n.status === 'sent' || staff(d))).sort((a, b) => (b.sentAt ?? b.createdAt).localeCompare(a.sentAt ?? a.createdAt)) },

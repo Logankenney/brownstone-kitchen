@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../App'
 import { fmtDay, fmtTime, money, payWords, slotLabel, statusWords, store } from '../lib/store'
-import type { Newsletter, Notice, Order, Profile, Release } from '../lib/types'
+import type { Newsletter, Notice, Order, PayLinks, Profile, Release } from '../lib/types'
 import { blocks } from '../../supabase/functions/_shared/newsletter'
 import { useLive } from './ui'
+import { CalendarButton, ChangePickup, canChange } from './Pickup'
+import { PayAhead } from './Order'
 
 export function AuthForm({ start = 'in', join = false }: { start?: 'in' | 'up'; join?: boolean }) {
   const [mode, setMode] = useState<'in' | 'up'>(join ? 'up' : start)
@@ -45,7 +47,7 @@ export function Join() {
  *  the release email and order texts. Each part stays short and opens up on request. */
 export function Account() {
   const { me, setQty, openBag } = useApp()
-  const [d] = useLive(async () => me ? { orders: await store.myOrders(), releases: await store.releases(), notes: await store.notices(), issues: (await store.newsletters()).filter(n => n.status === 'sent') } : null, [me?.id])
+  const [d] = useLive(async () => me ? { orders: await store.myOrders(), releases: await store.releases(), notes: await store.notices(), issues: (await store.newsletters()).filter(n => n.status === 'sent'), c: await store.content() } : null, [me?.id])
   if (me === undefined) return <div className="wrap page muted">Loading…</div>
   if (!me) return <div className="wrap page"><h1>Sign in</h1><div className="cols"><div className="card"><AuthForm /></div>
     <div><p className="prose">An account keeps your pickup orders together, lets you follow an order on pickup day, and can email you when a release opens.</p></div></div></div>
@@ -66,13 +68,8 @@ export function Account() {
       <button type="button" className="btn quiet" onClick={() => store.signOut()}>Sign out</button>
     </div>
 
-    {coming.length > 0 && <section className="acct-next" aria-label="Coming up">{coming.map(o => { const s = slotOf(o)
-      return <a key={o.id} className={'acct-pick' + (o.status === 'ready' ? ' ready' : '')} href={'#order-' + o.code}>
-        <span className={'chip' + (o.status === 'ready' ? ' g' : '')}>{statusWords[o.status]}</span>
-        <b>{s ? slotLabel(s) : 'Pickup time to be set'}</b>
-        <span className="small">{o.lines.map(l => `${l.qty} × ${l.name}`).join(', ')}</span>
-        <span className="small muted">{o.code} · {money(o.totalCents)} · {payWords[o.paymentStatus]} · <span className="go">Follow this order</span></span>
-      </a> })}</section>}
+    {coming.length > 0 && <section className="acct-next" aria-label="Coming up">{coming.map(o =>
+      <NextPickup key={o.id} o={o} r={d.releases.find(r => r.id === o.releaseId)} pay={d.c.pay} />)}</section>}
 
     <div className="acct-grid">
       <div className="acct-main">
@@ -88,6 +85,29 @@ export function Account() {
       </div>
     </div>
   </div>
+}
+
+/** A coming pickup: when and what, and the three things a member does before it: pay, move the time, put it in a calendar. */
+function NextPickup({ o, r, pay }: { o: Order; r?: Release; pay?: PayLinks }) {
+  const [open, setOpen] = useState<'' | 'pay' | 'move'>(''); const [msg, setMsg] = useState('')
+  const s = r?.slots.find(x => x.id === o.slotId)
+  const owes = o.paymentStatus === 'pay_at_pickup' && o.status !== 'cancelled' && !!pay
+  const flip = (k: 'pay' | 'move') => { setMsg(''); setOpen(open === k ? '' : k) }
+  return <article className={'acct-pick' + (o.status === 'ready' ? ' ready' : '')} aria-label={`Order ${o.code}`}>
+    <span className={'chip' + (o.status === 'ready' ? ' g' : '')}>{statusWords[o.status]}</span>
+    <b>{s ? slotLabel(s) : 'Pickup time to be set'}</b>
+    <span className="small">{o.lines.map(l => `${l.qty} × ${l.name}`).join(', ')}</span>
+    <span className="small muted">{o.code}, {money(o.totalCents)}, {payWords[o.paymentStatus].toLowerCase()}</span>
+    <div className="acct-acts">
+      {owes && <button type="button" className="btn" aria-expanded={open === 'pay'} onClick={() => flip('pay')}>Pay {money(o.totalCents)} now</button>}
+      {canChange(o, r) && <button type="button" className="btn quiet" aria-expanded={open === 'move'} onClick={() => flip('move')}>Change pickup time</button>}
+      <CalendarButton o={o} slot={s} />
+      <a className="btn quiet" href={'#order-' + o.code}>Follow this order</a>
+    </div>
+    {open === 'pay' && owes && <PayAhead o={o} pay={pay!} />}
+    {open === 'move' && r && <ChangePickup o={o} r={r} onDone={m => { setOpen(''); setMsg(m) }} />}
+    {msg && <p className="ok small" role="status">{msg}</p>}
+  </article>
 }
 
 /** Notes from the baker, with this week's release at the top while it is open. New ones are marked until opened. */
@@ -120,7 +140,7 @@ function Orders({ orders, cur, reorder }: { orders: Order[]; cur: Release | null
         <div className="small muted">{o.lines.map(l => `${l.qty} × ${l.name}`).join(', ')}</div></div>
       <div className="r"><span className={'chip' + (o.status === 'picked_up' ? ' g' : '')}>{statusWords[o.status]}</span>
         <div className="small">{money(o.totalCents)}</div>
-        {cur && cur.id !== o.releaseId && o.lines.some(l => cur.items.some(i => i.productId === l.productId)) &&
+        {cur && (cur.id !== o.releaseId || o.status === 'cancelled') && o.lines.some(l => cur.items.some(i => i.productId === l.productId)) &&
           <button type="button" className="btn quiet" onClick={() => reorder(o.lines)}>Order again</button>}</div>
     </li>)}</ul>
     {orders.length > 4 && <button type="button" className="btn quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${orders.length} orders`}</button>}

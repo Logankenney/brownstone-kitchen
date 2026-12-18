@@ -295,6 +295,29 @@ textarea{min-height:80px;resize:vertical}
 .slot:has(input:disabled){opacity:.45;cursor:not-allowed}
 .slot b{display:block}.slot small{color:var(--ink2)}
 @media(max-width:480px){.slots{grid-template-columns:1fr}}
+/* Pickup windows grouped by day (reservation page, change pickup time). One mark per place in a window, filled once booked,
+   the same idea as the rack of loaves on the menu. */
+.windows{display:grid;gap:14px}
+.wday{border:0;margin:0;padding:0;min-width:0}
+.wday legend{padding:0;margin-bottom:8px;font-family:var(--display);font-variation-settings:'SOFT' 100;font-weight:520;font-size:21px;line-height:1.2}
+.wday legend span{font-family:var(--sans);font-size:14px;color:var(--ink2);margin-left:6px;font-variation-settings:normal;font-weight:400}
+.wslots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,138px),1fr));gap:10px}
+@media(max-width:480px){.wslot{padding:10px 12px}.wslot b{font-size:15px}}
+.wslot{position:relative;display:grid;gap:6px;border:1px solid var(--line);border-radius:var(--blob2);padding:12px 14px;cursor:pointer;background:var(--stone)}
+.wslot input{position:absolute;opacity:0;pointer-events:none}
+.wslot:has(input:checked){border-color:var(--dill);box-shadow:inset 0 0 0 1px var(--dill);background:var(--paper)}
+.wslot:has(input:focus-visible){outline:2px solid var(--dill);outline-offset:2px}
+.wslot.off{opacity:.5;cursor:not-allowed}
+.wslot b{font-weight:600}
+.wslot small{color:var(--ink2);font-size:13px}
+.places{display:flex;flex-wrap:wrap;gap:3px}
+.places i{width:9px;height:12px;border-radius:5px 5px 3px 3px;border:1px solid var(--loaf);background:transparent}
+.places i.on{background:var(--loaf)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.change{display:grid;gap:10px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line);width:100%}
+.change p{margin:0}
+.linkish{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.card.allergy.warn{box-shadow:inset 4px 0 0 var(--sauce)}
 .lines{width:100%;border-collapse:collapse;font-size:16px}
 .lines td{padding:12px 0;border-bottom:1px solid var(--line);vertical-align:middle}
 .lines td.r{text-align:right;white-space:nowrap}
@@ -467,9 +490,12 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
 .acct-next{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-bottom:18px}
 .acct-pick{display:grid;gap:4px;justify-items:start;padding:16px 18px;border-radius:8px;background:var(--paper);border-left:4px solid var(--line);text-decoration:none}
 .acct-pick.ready{border-left-color:var(--dill)}
-.acct-pick b{font-family:var(--display);font-variation-settings:'SOFT' 100;font-weight:520;font-size:22px;line-height:1.2}
-.acct-pick .go{text-decoration:underline}
-.acct-pick:hover .go{color:var(--ink)}
+.acct-pick>b{font-family:var(--display);font-variation-settings:'SOFT' 100;font-weight:520;font-size:22px;line-height:1.2}
+.acct-pick:has(.change,.payahead){grid-column:1/-1}
+.acct-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acct-acts .btn{min-height:38px}
+.acct-pick .payahead{width:100%;margin-top:6px}
+.acct-pick .ok{margin:4px 0 0}
 .acct-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
 .acct-grid .card+.card{margin-top:16px}
 @media(max-width:860px){.acct-grid{grid-template-columns:1fr}}

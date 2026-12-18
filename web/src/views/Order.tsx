@@ -3,6 +3,7 @@ import { useApp } from '../App'
 import { fmtTime, money, payWords, slotLabel, statusWords, store } from '../lib/store'
 import type { OrderStatus } from '../lib/types'
 import { useLive } from './ui'
+import { CalendarButton, ChangePickup, canChange } from './Pickup'
 import type { Order, PayLinks } from '../lib/types'
 
 const path: OrderStatus[] = ['confirmed', 'ready', 'picked_up']
@@ -10,7 +11,7 @@ const path: OrderStatus[] = ['confirmed', 'ready', 'picked_up']
 /** Every order is paid ahead (Logan 2026-12-17). A card goes through Stripe's own page (when "Take cards" is on; the order
  *  turns paid by itself when Stripe confirms). Zelle has no payment link, so it shows who to send to and a copy button;
  *  Cash App opens with the amount filled in. The kitchen marks Zelle and Cash App payments paid when the money arrives. */
-function PayAhead({ o, pay }: { o: Order; pay: PayLinks }) {
+export function PayAhead({ o, pay }: { o: Order; pay: PayLinks }) {
   const [copied, setCopied] = useState('')
   const [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const copy = (k: string, v: string) => navigator.clipboard?.writeText(v).then(() => setCopied(k), () => {})
@@ -50,7 +51,7 @@ function payHow(p: PayLinks) {
 export function OrderView({ code }: { code: string }) {
   const { me } = useApp()
   const [d, err] = useLive(async () => { const o = await store.order(code); const r = o ? (await store.releases()).find(x => x.id === o.releaseId) : undefined; return { o, r, c: await store.content() } }, [code, me?.id])
-  const [msg, setMsg] = useState('')
+  const [msg, setMsg] = useState(''); const [moving, setMoving] = useState(false); const [moved, setMoved] = useState('')
   if (err) return <div className="wrap page"><div className="err">{err}</div></div>
   if (!d) return <div className="wrap page muted">Loading your order…</div>
   const { o, r, c } = d
@@ -77,6 +78,11 @@ export function OrderView({ code }: { code: string }) {
       <div className="card"><h2>Pickup</h2>
         <p style={{ fontSize: 20, fontWeight: 700, margin: '0 0 6px' }}>{slot ? slotLabel(slot) : 'Pickup time to be set'}</p>
         <p className="small muted">{c.pickup}</p>
+        {!moving && <div className="acts" style={{ marginBottom: 8 }}>
+          {canChange(o, r) && <button type="button" className="btn quiet" onClick={() => { setMoved(''); setMoving(true) }}>Change pickup time</button>}
+          <CalendarButton o={o} slot={slot} /></div>}
+        {moving && r && <ChangePickup o={o} r={r} onDone={m => { setMoving(false); setMoved(m) }} />}
+        {moved && <p className="ok small" role="status">{moved}</p>}
         {o.transactions.length > 0 && <><h2 style={{ marginTop: 20 }}>Payments</h2>
           <ul className="log">{o.transactions.map(t => <li key={t.id}><b>{t.kind === 'refund' ? '−' : ''}{money(Math.abs(t.amountCents))}</b> {t.kind === 'refund' ? 'refunded' : t.kind} {t.method === 'transfer' ? `by ${t.note?.split(':')[0] || 'transfer'}` : t.method === 'card' ? 'by card' : `in ${t.method}`} <span className="muted">{fmtTime(t.at)}</span></li>)}</ul></>}
         <p className="small muted" style={{ marginTop: 12 }}>Keep this page open on pickup day: it changes the moment your order is ready.</p>

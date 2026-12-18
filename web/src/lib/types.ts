@@ -109,6 +109,8 @@ export interface DataStore {
   myOrders(): Promise<Order[]>
   order(code: string): Promise<Order | null>
   cancelOrder(id: string): Promise<Order>
+  /** Move one of my own orders to another window of its release, while ordering is still open (bk_change_my_slot). */
+  changeSlot(id: string, slotId: string): Promise<Order>
   startCardPayment(id: string): Promise<string | null>   // Stripe's card page to go to (null: the preview, paid in place)
   newsletters(): Promise<Newsletter[]>                // sent issues, newest first (staff: drafts too)
   unsubscribe(token: string): Promise<void>          // the link at the foot of every issue

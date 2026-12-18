@@ -184,3 +184,57 @@ do $$ declare c record; r text; begin
 end $$;
 reset role;
 select set_config('request.jwt.claim.aal', '', false);
+
+-- changing my pickup time: my own confirmed order, while ordering is open, into a window with room on a day that suits it
+reset role;
+insert into public.bk_pickup_slots (id, release_id, starts_at, ends_at, capacity) values
+  ('90000000-0000-0000-0000-000000000002', '70000000-0000-0000-0000-000000000001', now() + interval '4 days', now() + interval '4 days 1 hour', 1),
+  ('90000000-0000-0000-0000-000000000003', '70000000-0000-0000-0000-000000000001', now() + interval '5 days', now() + interval '5 days 1 hour', 5);
+set role authenticated;
+select set_config('request.jwt.claim.aal', 'aal1', false);
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000d', false);
+select public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001', '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":1}]') is not null;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000c', false);
+select public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001', '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":1}]') is not null;
+reset role;
+create temp table move_case as select id from public.bk_orders where profile_id = '50000000-0000-0000-0000-00000000000c' and status = 'confirmed' and release_id = '70000000-0000-0000-0000-000000000001' order by created_at desc limit 1;
+create temp table other_case as select id from public.bk_orders where profile_id = '50000000-0000-0000-0000-00000000000d' and status = 'confirmed' and release_id = '70000000-0000-0000-0000-000000000001' order by created_at desc limit 1;
+grant select on move_case, other_case to authenticated;
+-- someone else already holds the only place in window 2
+update public.bk_orders set slot_id = '90000000-0000-0000-0000-000000000002' where id = (select id from other_case);
+-- the loaf is a day-only item for windows 1 and 2's days, not window 3's
+update public.bk_release_items set pickup_days = array[
+  extract(dow from (now() + interval '3 days') at time zone 'America/New_York')::smallint,
+  extract(dow from (now() + interval '4 days') at time zone 'America/New_York')::smallint]
+  where id = '80000000-0000-0000-0000-000000000001';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000c', false);
+select set_config('request.jwt.claim.aal', 'aal1', false);
+do $$ declare o public.bk_orders; m uuid; begin
+  select id into m from move_case; if m is null then raise exception 'FAIL no order to move'; end if;
+  begin perform public.bk_change_my_slot(m, '90000000-0000-0000-0000-000000000002'); raise exception 'FAIL moved into a full window';
+  exception when sqlstate 'P0001' then if sqlerrm !~ 'full' then raise; end if; end;
+  begin perform public.bk_change_my_slot(m, '90000000-0000-0000-0000-000000000003'); raise exception 'FAIL moved a day-only item to another day';
+  exception when sqlstate 'P0001' then if sqlerrm !~ 'picked up on' then raise; end if; end;
+  begin perform public.bk_change_my_slot((select id from other_case), '90000000-0000-0000-0000-000000000001'); raise exception 'FAIL moved someone else''s order';
+  exception when sqlstate 'P0002' then null; end;
+end $$;
+reset role;
+update public.bk_pickup_slots set capacity = 2 where id = '90000000-0000-0000-0000-000000000002';
+set role authenticated;
+do $$ declare o public.bk_orders; n int; begin
+  o := public.bk_change_my_slot((select id from move_case), '90000000-0000-0000-0000-000000000002');
+  if o.slot_id <> '90000000-0000-0000-0000-000000000002' then raise exception 'FAIL slot not changed'; end if;
+  select count(*) into n from public.bk_events where entity_id = o.id::text and action = 'pickup_changed_by_customer';
+  raise notice 'PASS change my pickup time: own order only, window must have room and suit every item';
+end $$;
+reset role;
+update public.bk_releases set closes_at = now() - interval '1 minute' where id = '70000000-0000-0000-0000-000000000001';
+set role authenticated;
+do $$ begin
+  perform public.bk_change_my_slot((select id from move_case), '90000000-0000-0000-0000-000000000001'); raise exception 'FAIL changed after ordering closed';
+exception when sqlstate 'P0001' then raise notice 'PASS pickup time fixed once ordering closes'; end $$;
+reset role;
+update public.bk_releases set closes_at = now() + interval '2 days' where id = '70000000-0000-0000-0000-000000000001';
+update public.bk_release_items set pickup_days = null where id = '80000000-0000-0000-0000-000000000001';
+select set_config('request.jwt.claim.aal', '', false);
