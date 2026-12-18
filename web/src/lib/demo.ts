@@ -6,7 +6,8 @@ import { previewReleases, seedContent, seedProducts } from '../content/seed'
 import { showcase, SHOWCASE_CLOSED } from './showcase'
 import { dayOf, wrongDay } from './days'
 
-const KEY = 'bk.v2'
+// a waitlist-mode preview build keeps its own saved copy, so it never opens on a store-mode one left by another preview
+const KEY = import.meta.env.VITE_PREVIEW_MODE === 'waitlist' ? 'bk.v2.waitlist' : 'bk.v2'
 type User = Profile & { hash: string; readNotices?: string[]; joinedAt?: string }
 type StoredNotice = Omit<Notice, 'read'>
 interface Db { previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; notices?: StoredNotice[]; newsletters?: Newsletter[]; events: ActivityEvent[]; content: SiteContent; seq: number }
