@@ -14,7 +14,7 @@ track = np.zeros(int(TOTAL * SR), np.float32); cues = []
 for k, text in lines.items():
     t = starts[k]
     for sent in re.split(r'(?<=[.!?])\s+', text):
-        subprocess.run(['/tmp/tts/venv/bin/piper', '-m', '/tmp/tts/lt/en-us-libritts-high.onnx', '--speaker', '14', '--length-scale', '1.08', '-f', '/tmp/film/vo/s.wav'], input=sent.encode(), capture_output=True)
+        subprocess.run(['/tmp/tts/venv/bin/piper', '-m', '/tmp/tts/lt/en-us-libritts-high.onnx', '--speaker', '92', '--length-scale', '1.08', '-f', '/tmp/film/vo/s.wav'], input=sent.encode(), capture_output=True)
         w = wave.open('/tmp/film/vo/s.wav'); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
         nz = np.where(np.abs(x) > .01)[0]; x = x[max(0, nz[0] - 200): nz[-1] + 400]   # trim silence
         i = int(t * SR); track[i:i + len(x)] += x * .85

@@ -9,7 +9,7 @@ Logan 2026-12-18 picked Blender 3D films (free, no people on screen), pilot less
 - `shots.py`: the four shots and what changes in each (height, bubbles, day and night light, camera).
   `python shots.py <a|b|c|d> <out dir> <fps>`; shot a at 12 fps, the time-lapse shots at 8 fps. About 11 s a frame
   at 1280x720, 10 samples, on 4 CPU cores (452 frames, about 80 minutes).
-- `lines.json` + `vo.py`: the narration, spoken by Piper with the LibriTTS voice (CC BY 4.0, speaker 14), one sentence at
+- `lines.json` + `vo.py`: the narration, spoken by Piper with the LibriTTS voice (CC BY 4.0, speaker 92, Logan's pick 2026-12-18), one sentence at
   a time so the captions file is timed to the voice.
 - `cards.py`: title and end cards and the day chips (Fraunces and Archivo from `../fonts`).
 - `assemble.sh`: joins the cards and shots, adds the voice, and makes a review copy with the captions burned in.
