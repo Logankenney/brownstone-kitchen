@@ -117,7 +117,8 @@ export function Week() {
   const mine = r.items.filter(it => bag[it.id]), count = mine.reduce((n, it) => n + bag[it.id], 0), total = mine.reduce((n, it) => n + bag[it.id] * it.priceCents, 0)
   // the day's sourdough: any sourdough loaf that can be picked up that day
   const bread = (d: number) => r.items.some(it => it.stock > 0 && allowsDay(it, d) && ps.find(p => p.id === it.productId)?.category === 'sourdough')
-  const only = (d: number) => r.items.filter(it => it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
+  // a day's specials, under its button; a day-only item with none made is left off
+  const only = (d: number) => r.items.filter(it => it.stock > 0 && it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
   return <>
     <Hero>
       {/* Logan 2026-12-16: over the picture, the name only (no release line, title, ordering state, pickup line, story or buttons) */}

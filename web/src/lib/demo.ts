@@ -18,7 +18,7 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
     content: { ...clone(seedContent), mode: 'store', phase: 'shared' }, notices: welcome(),   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
-    previewLines: 9,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
+    previewLines: 10,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
@@ -45,6 +45,20 @@ function load(): Db {
   if (db && (db.previewLines ?? 1) < 9) {
     db.previewLines = 9
     const cur = db.releases.find(r => r.id === 'rel-preview-2'); if (cur?.title === 'First bake') cur.title = 'First Bake'
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
+  // Logan, 2026-12-18: these show as unavailable (0 made, "Not on the rack yet"), and the za'atar crackers are off the
+  // products for now; a saved preview takes the same once (its orders keep their lines)
+  if (db && (db.previewLines ?? 1) < 10) {
+    db.previewLines = 10
+    db.products = db.products.filter(x => x.id !== 'p-zaatar-crackers')
+    for (const r of db.releases) r.items = r.items.filter(i => i.productId !== 'p-zaatar-crackers')
+    const off = ['scallion-chili-sourdough', 'baguette', 'saturday-pinwheel', 'margherita-pizza']
+    const cur = db.releases.find(r => r.id === 'rel-preview-2'), src = fresh().releases.find(r => r.id === 'rel-preview-2')
+    if (cur) {
+      for (const i of cur.items) { const p = db.products.find(x => x.id === i.productId); if (p && (off.includes(p.slug) || p.category === 'crackers')) i.stock = 0 }
+      if (src) cur.story = src.story
+    }
     try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
   }
   // notes from the baker came after the first previews: start a saved preview with the welcome note

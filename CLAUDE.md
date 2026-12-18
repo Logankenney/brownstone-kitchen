@@ -223,8 +223,9 @@ make it animated but close to life like"; also "replace the lake animation with 
   photo uploaded in the Kitchen page's Products tab (`ProductPic` returns nothing otherwise; `photoCrop` is empty). Don't bring
   back renders, crops or drawings as product pictures. `web/scripts/product-render.py` stays for reference only.
 - Crackers come in a range (Logan 2026-12-16: "a multitude of cracker spice ranges of the same sourdough rolled style"):
-  sea salt, cracked black pepper, four seed, za'atar, a seasonal one (winter: orange, fennel and pepper) on the home line
-  with store-bought dried spices and seeds, plus rosemary and thyme on the commercial line. The four new ones have stand-in
+  sea salt, cracked black pepper, four seed, a seasonal one (winter: orange, fennel and pepper) on the home line
+  with store-bought dried spices and seeds, plus rosemary and thyme on the commercial line (za'atar was taken off the products
+  for now on 2026-12-18). The three new ones have stand-in
   recipes and prices and sit in `unconfirmedSlugs`; the plan wants each new home product added to the registration first.
 - Pasta specials (Logan 2026-12-16: "offer pasta on limited release and specialty items"): lemon and black pepper tagliatelle,
   saffron pappardelle and winter squash and sage ravioli join the egg tagliatelle and sage ravioli on the commercial line, as
