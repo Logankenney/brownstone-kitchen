@@ -59,7 +59,7 @@ export function Terms() {
     <h2>Pickup</h2>
     <p>Each order has one pickup window. The address comes with your confirmation. Bread is best on the day it is picked up; please collect it in your window. An order not picked up by the end of its pickup day isn’t held over, and it isn’t refunded.</p>
     <h2>Changes and refunds</h2>
-    <p>You can cancel online until ordering closes, and we refund what you paid. After that, message us and we’ll do what we can. If something is wrong with your order, tell us within a day and we’ll make it right, with a replacement or a refund. If we have to cancel a bake, you get your money back in full.</p>
+    <p>Every sale is final: once an order is placed it can’t be cancelled, so please check your bag and pickup window before you order. If something is wrong with your order, tell us within a day and we’ll make it right, with a replacement or a refund. If we have to cancel a bake, you get your money back in full.</p>
     <h2>The food</h2>
     <p>Our food is made in small batches by hand, so loaves vary in shape and size. Read the ingredients and our <a href="#allergies">allergy page</a> before you order. Eat or freeze bread within a few days.</p>
     <h2>The site</h2>

@@ -280,4 +280,5 @@ site loads from a new address must be added to the Content-Security-Policy in `w
 Logan 2026-12-18: "add an allergy page, privacy page and terms page, make them small and relatively hidden". `#allergies`,
 `#privacy` and `#terms` are reached only from one small faint line at the very bottom of the footer, not the top menu.
 The allergy table reads each product's allergens from the store (what customers can see in the current phase). The
-privacy text follows `analytics/LEGAL.md`. All three are starting text, not legal advice; Logan confirms the wording.
+privacy text follows `analytics/LEGAL.md`. Logan 2026-12-18: "no cancellations": the terms say every sale is final and the
+order page has no Cancel button (staff can still cancel in the Kitchen; the store's `bk_cancel_my_order` is unchanged). All three are starting text, not legal advice; Logan confirms the wording.
