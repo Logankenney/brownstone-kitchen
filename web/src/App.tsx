@@ -12,6 +12,7 @@ import { Story } from './views/Story'
 import { Starter } from './views/Starter'
 import { Allergies, Privacy, Terms } from './views/Fine'
 import { useLive } from './views/ui'
+import { WaitlistPop } from './views/WaitlistPop'
 import { Logo } from './views/Logo'
 import { track } from './lib/track'
 import { applyMeta, metaFor } from './lib/seo'
@@ -22,7 +23,7 @@ const Kitchen = lazy(() => Promise.all([import('./views/Kitchen'), import('./vie
   .then(([k, g]) => ({ default: () => <g.StaffGate><k.Kitchen /></g.StaffGate> })))
 
 export type BagLines = Record<string, number>
-interface Ctx { bag: BagLines; setQty: (id: string, n: number) => void; clear: () => void; me: Profile | null | undefined; go: (h: string) => void; openBag: () => void }
+interface Ctx { bag: BagLines; setQty: (id: string, n: number) => void; clear: () => void; me: Profile | null | undefined; go: (h: string) => void; openBag: () => void; openWaitlist: () => void }
 export const App$ = createContext<Ctx>(null!)
 export const useApp = () => useContext(App$)
 
@@ -32,6 +33,7 @@ export function App() {
   const [hash, setHash] = useState(location.hash.slice(1))
   const [bag, setBag] = useState<BagLines>(readBag)
   const [drawer, setDrawer] = useState(false)
+  const [pop, setPop] = useState(false)
   const [me] = useLive(() => store.me())
   const [site] = useLive(() => store.content())
   const waitlist = site?.mode === 'waitlist'   // nothing can be bagged, so the header offers the waitlist in the bag's place
@@ -40,13 +42,21 @@ export function App() {
   // one count per page shown, once we know whether this is a staff account (staff are not counted)
   useEffect(() => { if (me !== undefined) track(hash, { staff: isStaff(me) }) }, [hash, me === undefined])
   const ctx: Ctx = {
-    bag, me, openBag: () => setDrawer(true),
+    bag, me, openBag: () => setDrawer(true), openWaitlist: () => setPop(true),
     setQty: (id, n) => { if (n > (bag[id] ?? 0)) track('week', { kind: 'bag_add', staff: isStaff(me) }); setBag(b => { const c = { ...b }; if (n > 0) c[id] = n; else delete c[id]; return c }) },
     clear: () => setBag({}),
     go: h => { setDrawer(false); location.hash = h },
   }
   const count = Object.values(bag).reduce((a, b) => a + b, 0)
   const route = hash.startsWith('order-') ? 'order' : hash.startsWith('unsubscribe-') ? 'unsubscribe' : hash.startsWith('starter') ? 'starter' : hash || 'week'
+  // the waitlist pop-up opens by itself once a visit, a few seconds after the home page shows, for anyone not on the list
+  useEffect(() => {
+    if (!waitlist || route !== 'week' || me === undefined || me?.emailOptIn || isStaff(me)) return
+    try { if (sessionStorage.getItem('bk.pop')) return } catch { /* ignore */ }
+    const t = setTimeout(() => setPop(true), 3500)
+    return () => clearTimeout(t)
+  }, [waitlist, route, me === undefined, me?.emailOptIn])
+  const closePop = () => { setPop(false); try { sessionStorage.setItem('bk.pop', '1') } catch { /* ignore */ } }
   // Logan 2026-12-16: no This week link (the name goes home); the header is see-through, its links flush right
   // tab title, description and share-card text for the page being shown (lib/seo.ts)
   useEffect(() => { applyMeta(metaFor(route, hash)) }, [route, hash])
@@ -58,7 +68,7 @@ export function App() {
       <nav className="main" aria-label="Main">{nav.map(([h, t]) => <a key={h} href={'#' + h} aria-current={route === h ? 'page' : undefined}>{t}</a>)}
         {isStaff(me) && <a href="#kitchen" aria-current={route === 'kitchen' ? 'page' : undefined}>Kitchen</a>}</nav>
       {waitlist ? <a className="bagbtn" href={me?.emailOptIn ? '#account' : '#join'}
-        onClick={e => { const el = route === 'week' && !me?.emailOptIn && document.getElementById('waitlist'); if (el) { e.preventDefault(); el.scrollIntoView({ behavior: 'smooth' }) } }}>{me?.emailOptIn ? 'On the waitlist' : 'Join the waitlist'}</a>
+        onClick={e => { if (!me?.emailOptIn) { e.preventDefault(); setPop(true) } }}>{me?.emailOptIn ? 'On the waitlist' : 'Join the waitlist'}</a>
         : <button className="bagbtn" onClick={() => setDrawer(true)} aria-label={`Bag, ${count} items`}>Bag <b>{count}</b></button>}
     </div></header>
     <main>
@@ -89,5 +99,6 @@ export function App() {
     </footer>
     {store.mode === 'demo' && <div className="demo">{showcase ? 'A first look at the shop. Ordering and accounts open with the first release.' : 'Preview: orders and accounts stay in this browser and nothing is charged. To see the kitchen side, sign in as kitchen@brownstone.test with the password bake-demo.'}</div>}
     {drawer && <BagDrawer onClose={() => setDrawer(false)} />}
+    {pop && <WaitlistPop word={waitlist ? 'waitlist' : 'list'} onClose={closePop} />}
   </App$.Provider>
 }
