@@ -101,7 +101,9 @@ is used.
 - Log the work in Jarvis with Document Control and ML (procedure P143, Action Log 72w; Duet records with
   `tools/duet_log.py`, dataset `tools/brownstone_kitchen_dataset.py`).
 - Don't use the Fable model for subagents or delegated work.
-- No keys or passwords in files; the app reads them from its own settings on Logan's computer.
+- No keys or passwords in files; the app reads them from its own settings on Logan's computer. One exception, Logan's
+  pick on 2026-12-18: the live database's address and its public (publishable) key sit in `.github/workflows/pages.yml`,
+  so the public site builds as the real store. Never a secret or service key.
 - No customer details in logs, ML rows or Jarvis filings.
 
 ## Phased start across two kitchens (business plan: docs/plans/business-plan-2026-12-15.md)
