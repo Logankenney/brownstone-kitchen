@@ -43,7 +43,9 @@ header.top.over::before{content:'';position:absolute;inset:0 0 -30px;z-index:-1;
 .mark{font-family:var(--display);font-variation-settings:'SOFT' 100;font-weight:600;font-size:19px;text-decoration:none;letter-spacing:-.01em;margin-right:auto}
 /* the animated round logo (views/Logo.tsx): beside the name in the header, larger over it in the footer */
 .logo{display:inline-block;flex:none;line-height:0}.logo svg{width:100%;height:100%;display:block}
-header.top .mark{display:inline-flex;align-items:center;gap:10px}
+header.top .mark{display:inline-flex;align-items:center;gap:10px;font-size:23px;font-weight:430;letter-spacing:-.02em}
+/* Logan 2026-12-18: the hero's glowing name now sits in the header, slightly bigger than the name that was there */
+header.top.over .mark{color:#fbf3e2;text-shadow:0 0 10px rgb(255 206 140/.45),0 0 26px rgb(255 178 96/.26),0 1px 2px rgb(8 16 20/.35);animation:glowup 4.5s .6s ease-out both}
 header.top.over .logo{filter:drop-shadow(0 2px 8px rgb(6 12 20/.45))}
 footer .logo.foot{display:block;margin-bottom:14px}
 nav.main{display:flex;gap:4px;flex-wrap:wrap}
@@ -89,6 +91,8 @@ nav.main a:hover{color:var(--ink)}
 .hero .state::before{background:var(--ember);box-shadow:0 0 0 4px rgb(242 165 65/.25)}
 .state.off::before{background:var(--ink2);box-shadow:none}
 .state small{font-weight:400;font-size:15px;opacity:.8}
+.hero.quiet .hero-in{padding:0}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .hero-go{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
 .hero .btn.ghost{color:var(--flour);border-color:rgb(246 242 231/.55)}
 @media(max-width:860px){

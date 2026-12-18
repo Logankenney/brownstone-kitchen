@@ -47,7 +47,8 @@ export function App() {
   const nav = [['starter', 'Let’s Bake'], ['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
   return <App$.Provider value={ctx}>
     <header className={'top' + (route === 'week' ? ' over' : '')}><div className="wrap">
-      <a className="mark" href="#week"><Logo size={52} variant="mark" />Brownstone Kitchen</a>
+      {/* Logan 2026-12-18: the glowing name from over the picture moved up here, a little bigger, and the round mark beside it removed */}
+      <a className="mark" href="#week">Brownstone Kitchen</a>
       <nav className="main" aria-label="Main">{nav.map(([h, t]) => <a key={h} href={'#' + h} aria-current={route === h ? 'page' : undefined}>{t}</a>)}
         {isStaff(me) && <a href="#kitchen" aria-current={route === 'kitchen' ? 'page' : undefined}>Kitchen</a>}</nav>
       <button className="bagbtn" onClick={() => setDrawer(true)} aria-label={`Bag, ${count} items`}>Bag <b>{count}</b></button>
