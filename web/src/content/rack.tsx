@@ -298,14 +298,8 @@ function Plank({ seed, l, r }: { seed: number; l?: boolean; r?: boolean }) {
   </g>
 }
 type Cell = { seed: number; l?: boolean; r?: boolean }
-/** The 3D renders: scripts/rack-render.py (Blender, built from product-render.py's shapes) then scripts/pack-rack.py write
- *  one trimmed WebP per kind to assets/rack. Logan 2026-12-18: "give me an option for more life like 3d renders". */
-const renders = Object.fromEntries(Object.entries(import.meta.glob('../assets/rack/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)
-  .map(([k, v]) => [k.replace(/^.*\/|\.webp$/g, ''), v]))
-export function RackItem({ kind, seed, l, r, look = 'drawn' }: { kind: RackKind; look?: 'drawn' | '3d' } & Cell) {
-  const src = look === '3d' ? renders[kind] : undefined
-  return <svg viewBox="0 0 48 52" aria-hidden="true"><Plank seed={seed} l={l} r={r} />
-    {src ? <g className="mini"><image href={src} x="1" y="1" width="46" height="42.2" preserveAspectRatio="xMidYMax meet" /></g> : <g className="mini">{art[kind]}</g>}</svg>
+export function RackItem({ kind, seed, l, r }: { kind: RackKind } & Cell) {
+  return <svg viewBox="0 0 48 52" aria-hidden="true"><Plank seed={seed} l={l} r={r} /><g className="mini">{art[kind]}</g></svg>
 }
 /** where one has been taken: a few crumbs and a dusting of flour left on the shelf */
 export function RackCrumbs({ seed, l, r }: Cell) {

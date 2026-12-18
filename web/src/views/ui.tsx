@@ -46,7 +46,7 @@ const NOUNS: Record<Product['unit'], [string, string] | null> = { loaf: ['loaf',
 
 /** The rack: one little loaf, jar or bag for each one still to be had, crumbs where one has been taken, and a line that
  *  says there is still one for you and that it will not wait. `open` is false when ordering is not open, so nothing nudges. */
-export function Ticks({ stock, sold, p, open = true, look = 'drawn' }: { stock: number; sold: number; p?: Product; open?: boolean; look?: 'drawn' | '3d' }) {
+export function Ticks({ stock, sold, p, open = true }: { stock: number; sold: number; p?: Product; open?: boolean }) {
   const left = Math.max(0, stock - sold), shown = Math.min(stock, 36), on = Math.ceil(left / Math.max(1, stock) * shown)
   const words = p && NOUNS[p.unit], n = (k: number) => words ? `${k} ${words[k === 1 ? 0 : 1]}` : `${k}`
   const low = left > 0 && (left <= 3 || left * 4 <= stock)
@@ -63,7 +63,7 @@ export function Ticks({ stock, sold, p, open = true, look = 'drawn' }: { stock: 
     <RackDefs />
     <div className="rack" aria-hidden="true" style={{ '--cols': cols, '--w': Math.min(44, Math.floor(286 / cols)) + 'px' } as CSSProperties}>{Array.from({ length: cells }, (_, i) => {
       const c = { key: i, seed: i + 1, l: i % cols === 0, r: i % cols === cols - 1 }
-      return i >= shown ? <RackBoard {...c} /> : i < on ? <RackItem {...c} kind={kind} look={look} /> : <RackCrumbs {...c} />
+      return i >= shown ? <RackBoard {...c} /> : i < on ? <RackItem {...c} kind={kind} /> : <RackCrumbs {...c} />
     })}</div>
     <div className="left">{head}</div>
     {(open || left === 0) && <div className="nudge">{nudge}</div>}

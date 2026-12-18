@@ -113,7 +113,6 @@ export const keepsBySlug: Record<string, string> = {
 
 export const seedContent: SiteContent = {
   divider: 'pantry',   // the garland between items; themes live in content/dividers.tsx
-  rack: (import.meta.env.VITE_RACK === '3d' ? '3d' : 'drawn') as 'drawn' | '3d',   // the rack's pictures (content/rack.tsx); a build can start on 3D
   mode: 'store', phase: 'apartment',   // Phase 1: selling is on, the home line only; switch to 'shared' when the commercial kitchen starts producing
   story: [
     'Brownstone Kitchen begins in a Harlem apartment kitchen: one oven, a starter fed morning and night, and plenty of patience.',
