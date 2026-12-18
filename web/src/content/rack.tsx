@@ -39,6 +39,9 @@ export function RackDefs() {
     <linearGradient id="rk-kraft-dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a47b49" /><stop offset="1" stopColor="#7d5a31" /></linearGradient>
     <radialGradient id="rk-moz" cx=".4" cy=".35" r=".7"><stop offset="0" stopColor="#fffdf6" /><stop offset="1" stopColor="#efe2c2" /></radialGradient>
     <radialGradient id="rk-swirl" cx=".4" cy=".35" r=".75"><stop offset="0" stopColor="#f6cd82" /><stop offset=".7" stopColor="#d4914a" /><stop offset="1" stopColor="#a1601f" /></radialGradient>
+    <linearGradient id="rk-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a8774c" /><stop offset=".55" stopColor="#8a5c37" /><stop offset="1" stopColor="#6a4226" /></linearGradient>
+    <linearGradient id="rk-woodtop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e0b582" /><stop offset="1" stopColor="#c08c5a" /></linearGradient>
+    <linearGradient id="rk-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2a160a" stopOpacity=".3" /><stop offset="1" stopColor="#2a160a" stopOpacity="0" /></linearGradient>
     <pattern id="rk-check" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#fbf4e6" /><rect width="1.5" height="3" fill="#c0392b" fillOpacity=".75" /><rect width="3" height="1.5" fill="#c0392b" fillOpacity=".55" /></pattern>
   </defs></svg>
 }
@@ -53,6 +56,9 @@ const boule = (flecks?: [string, string]) => <>
   <path d="M12.5 21.5C19 16 30 17.5 36 29c-5-5-14-7.5-23.5-7.5z" fill="url(#rk-ear)" />
   <path d="M13 21.3C19 16.6 29.5 17.6 35.5 28" stroke="#fdf1d8" strokeWidth=".9" opacity=".8" {...round} />
   <ellipse cx="15.5" cy="17.5" rx="4" ry="2" fill="#fff" opacity=".22" transform="rotate(-30 15.5 17.5)" />
+  {scatter(17, 12, 7, 27, 34, 11).map(([x, y, k], i) => <circle key={'c' + i} cx={x} cy={y} r={.3 + k * .35} fill={k > .7 ? '#6b330f' : '#f3cf92'} opacity=".3" />)}
+  <path d="M29 24.5c2.5 1.5 4 3.5 4.5 6M8.5 30c1.5-1.8 3.5-2.8 6-3" stroke="#5e2a0b" strokeWidth=".5" opacity=".45" {...round} />
+  <path d="M35.5 16.5c4.5 4 7 11 7.3 22" stroke="#ffd79a" strokeWidth=".9" opacity=".28" {...round} />
   {flecks && scatter(7, 16, 9, 22, 30, 14).map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={k > .5 ? 1.5 : .9} ry=".6"
     transform={`rotate(${k * 180} ${x} ${y})`} fill={i % 3 ? flecks[0] : flecks[1]} />)}
 </>
@@ -65,8 +71,9 @@ const batard = <>
 const baguette = <>
   {shadow(22)}
   <g transform="rotate(-14 24 30)">
-    <rect x="1.5" y="25" width="45" height="12" rx="6" fill="url(#rk-stick)" />
-    <rect x="3" y="26" width="42" height="3.5" rx="1.75" fill="#fff" opacity=".16" />
+    <path d="M1.5 31.5C2 27 6 25 12 25h24c6 0 10 2 10.5 6.5c-.5 4.5-4.5 5.8-10.5 5.8H12c-6 0-10-1.3-10.5-5.8z" fill="url(#rk-stick)" />
+    <path d="M6 27c3-.8 6-1 10-1h18c3.5 0 6.5.3 8.5 1" stroke="#fff" strokeWidth="1.4" opacity=".18" {...round} />
+    {scatter(29, 16, 4, 27, 40, 8).map(([x, y, k], i) => <ellipse key={'c' + i} cx={x} cy={y} rx={.4 + k * .6} ry=".3" fill={k > .5 ? '#5e2a0b' : '#f6d6a0'} opacity=".4" />)}
     {[8, 16, 24, 32].map(x => <g key={x}>
       <path d={`M${x} 31.5c2-3.2 5.5-4.2 8-4c-2 3-5 4.2-8 4z`} fill="url(#rk-ear)" />
       <path d={`M${x} 31.5c2.5-.3 5.5-1.5 8-4`} stroke="#6b3512" strokeWidth=".6" opacity=".6" {...round} />
@@ -274,14 +281,35 @@ export function rackKindFor(p: Product): RackKind {
   return /rye|seed|grain|batard/.test(s) ? 'batard' : 'boule'
 }
 
-export function RackItem({ kind }: { kind: RackKind }) {
-  return <svg className="mini" viewBox="0 0 48 44" aria-hidden="true">{art[kind]}</svg>
+/** one board of the oak shelf under each cell: lit top edge, grained face, a darker lip, and the shadow it throws on the wall.
+ *  The cells sit edge to edge, so the boards join into one shelf; `l` and `r` round off its ends. */
+function Plank({ seed, l, r }: { seed: number; l?: boolean; r?: boolean }) {
+  const x0 = l ? 1 : 0, x1 = r ? 47 : 48, rr = (v: boolean | undefined) => v ? 1.2 : 0
+  const grain = [44.6, 45.9, 47.2].map((y, i) => { const p = scatter(seed * 5 + i, 3, 0, -.4, 1, .8).map(([, d]) => d)
+    return `M${x0} ${y + p[0]}C${x0 + 14} ${y + p[1]} ${x1 - 16} ${y - p[2]} ${x1} ${y + p[0] * .6}` })
+  const knot = scatter(seed * 3 + 1, 1, 8, 45, 32, 2)[0]
+  return <g>
+    <rect x={x0} y="48.6" width={x1 - x0} height="3.4" fill="url(#rk-wall)" />
+    <path d={`M${x0 + rr(l)} 42h${x1 - x0 - rr(l) - rr(r)}${r ? 'q1.2 0 1.2 1.2v4.6q0 1.2-1.2 1.2' : 'v7'}H${x0 + rr(l)}${l ? 'q-1.2 0-1.2-1.2v-4.6q0-1.2 1.2-1.2' : 'z'}`} fill="url(#rk-wood)" />
+    <rect x={x0 + rr(l) * .6} y="42" width={x1 - x0 - (rr(l) + rr(r)) * .6} height="1.7" fill="url(#rk-woodtop)" />
+    {grain.map((d, i) => <path key={i} d={d} stroke="#4f3019" strokeWidth=".35" opacity=".35" fill="none" />)}
+    {knot[2] > .72 && <ellipse cx={knot[0]} cy={knot[1] + 1} rx="1.3" ry=".55" fill="none" stroke="#4f3019" strokeWidth=".35" opacity=".5" />}
+    <rect x={x0 + rr(l)} y="48.4" width={x1 - x0 - rr(l) - rr(r)} height=".6" fill="#3f2512" opacity=".6" />
+  </g>
+}
+type Cell = { seed: number; l?: boolean; r?: boolean }
+export function RackItem({ kind, seed, l, r }: { kind: RackKind } & Cell) {
+  return <svg viewBox="0 0 48 52" aria-hidden="true"><Plank seed={seed} l={l} r={r} /><g className="mini">{art[kind]}</g></svg>
 }
 /** where one has been taken: a few crumbs and a dusting of flour left on the shelf */
-export function RackCrumbs({ seed }: { seed: number }) {
-  return <svg className="crumbs" viewBox="0 0 48 44" aria-hidden="true">
-    <ellipse cx="24" cy="41.6" rx="13" ry="1.3" fill="#f5ecda" opacity=".5" />
-    {scatter(seed * 7 + 3, 7, 12, 38.5, 24, 3).map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={.7 + k * .9} ry={.5 + k * .5}
+export function RackCrumbs({ seed, l, r }: Cell) {
+  return <svg className="crumbs" viewBox="0 0 48 52" aria-hidden="true"><Plank seed={seed} l={l} r={r} />
+    <ellipse cx="24" cy="42.3" rx="12" ry="1" fill="#fbf3e2" opacity=".55" />
+    {scatter(seed * 7 + 3, 7, 12, 40.6, 24, 2).map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={.7 + k * .9} ry={.5 + k * .5}
       fill={i % 3 ? '#a8692c' : '#e5c08a'} />)}
   </svg>
+}
+/** an empty stretch of shelf that finishes a row */
+export function RackBoard(c: Cell) {
+  return <svg viewBox="0 0 48 52" aria-hidden="true"><Plank {...c} /></svg>
 }

@@ -3,7 +3,7 @@ import { media } from '../content/media'
 import type { Product } from '../lib/types'
 import { cropFor, mediaUrl, store } from '../lib/store'
 import { defaultDivider, dividerRenamed, dividerThemes, Mini } from '../content/dividers'
-import { RackCrumbs, RackDefs, RackItem, rackKindFor } from '../content/rack'
+import { RackBoard, RackCrumbs, RackDefs, RackItem, rackKindFor } from '../content/rack'
 
 const ASPECT = 1280 / 542   // the flat-lay photo
 const BOX = 4 / 5           // product frame
@@ -50,7 +50,8 @@ export function Ticks({ stock, sold, p, open = true }: { stock: number; sold: nu
   const left = Math.max(0, stock - sold), shown = Math.min(stock, 36), on = Math.ceil(left / Math.max(1, stock) * shown)
   const words = p && NOUNS[p.unit], n = (k: number) => words ? `${k} ${words[k === 1 ? 0 : 1]}` : `${k}`
   const low = left > 0 && (left <= 3 || left * 4 <= stock)
-  const cols = Math.min(12, shown <= 8 ? Math.max(shown, 5) : Math.ceil(shown / (shown <= 16 ? 2 : 3)))   // one, two or three shelves
+  const cols = shown <= 7 ? Math.max(shown, 5) : Math.ceil(shown / Math.min(3, Math.ceil(shown / 7)))   // about seven a shelf, so each is big enough to see; never more than three shelves
+  const cells = Math.ceil(shown / cols) * cols, kind = p ? rackKindFor(p) : 'boule'
   // the line under the rack changes from item to item, so a page of racks doesn't repeat itself
   const say = (lines: string[]) => lines[(p?.sort ?? 0) % lines.length]
   const [head, nudge] = left === 0 ? ['All spoken for this week', say(['The oven is on again in a few days.', 'Another bake is a few days away.'])]
@@ -60,8 +61,10 @@ export function Ticks({ stock, sold, p, open = true }: { stock: number; sold: nu
     : [`All ${n(left)} on the rack`, say(['Baked to order. Early birds do best.', 'A full shelf, waiting for its people.', 'Fresh for pickup day. Save yours early.', 'Made in small numbers, so the first ones go first.'])]
   return <div className={'rackbox' + (low ? ' low' : '') + (left ? '' : ' gone')}>
     <RackDefs />
-    <div className="rack" aria-hidden="true" style={{ '--cols': cols, '--w': Math.min(40, Math.floor((244 - 4 * (cols - 1)) / cols)) + 'px' } as CSSProperties}>{Array.from({ length: shown }, (_, i) => i < on
-      ? <RackItem key={i} kind={p ? rackKindFor(p) : 'boule'} /> : <RackCrumbs key={i} seed={i} />)}</div>
+    <div className="rack" aria-hidden="true" style={{ '--cols': cols, '--w': Math.min(44, Math.floor(286 / cols)) + 'px' } as CSSProperties}>{Array.from({ length: cells }, (_, i) => {
+      const c = { key: i, seed: i + 1, l: i % cols === 0, r: i % cols === cols - 1 }
+      return i >= shown ? <RackBoard {...c} /> : i < on ? <RackItem {...c} kind={kind} /> : <RackCrumbs {...c} />
+    })}</div>
     <div className="left">{head}</div>
     {(open || left === 0) && <div className="nudge">{nudge}</div>}
   </div>
