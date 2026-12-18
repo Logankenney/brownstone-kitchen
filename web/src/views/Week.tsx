@@ -6,7 +6,7 @@ import { Garland } from './ui'
 import { BakeLine } from './BakeLine'
 import { KitchenStrip } from './Story'
 import { useApp } from '../App'
-import { menuSections, keeps, keepsBySlug, unitWords } from '../content/seed'
+import { menuSections } from '../content/seed'
 import { media } from '../content/media'
 import { clock, fmtDay, money, store } from '../lib/store'
 import type { Product, Release, ReleaseItem } from '../lib/types'
@@ -62,15 +62,13 @@ function ProductRow({ p, it, buy, days }: { p: Product; it?: ReleaseItem; buy?: 
   // Only items made for particular days say so; everything else can be picked up any day, which the day picker already shows.
   const own = (it ?? p).pickupDays, on = own?.length ? (days?.length ? days.filter(d => allowsDay(it ?? p, d)) : own) : []
   const when = on.length ? `Baked for ${dayWords(on)} pickup` : null
-  const size = p.unit === 'each' ? '' : unitWords[p.unit][0].toUpperCase() + unitWords[p.unit].slice(1) + '. '
   return <article className={'row' + (soon ? ' coming' : '')} id={'p-' + p.slug}>
     <ProductPic p={p} />
     <div className="what">
       <h3>{p.name}</h3>
       {when && <p className="when">{when}</p>}
       <p className="note">{p.description}</p>
-      <div className="ingr"><div className="lbl">What goes in</div><ul>{p.ingredients.map(x => <li key={x}>{x}</li>)}</ul></div>
-      <p className="small muted">{size}{keepsBySlug[p.slug] ?? keeps[p.category]}{p.allergens.length ? ` Contains ${p.allergens.join(', ')}.` : ''}</p>
+      {p.allergens.length > 0 && <p className="small muted">Contains {p.allergens.join(', ')}.</p>}
     </div>
     <div className="buy">
       <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && !soon && <small>Reserve up to {it.limitPerCustomer}</small>}</div>
