@@ -345,7 +345,7 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-/* starter series ("Let’s Bake", was "Create your own baby", views/Starter.tsx): course page, lessons, check-in, certificate, baby journal */
+/* Baker’s Education (was "Let’s Bake", first "Create your own baby", views/Starter.tsx): course list, course pages, lessons, check-in, certificate, baby journal */
 .sb .kicker a{text-decoration:none}
 .sb h1{font-size:clamp(38px,5.4vw,72px);font-weight:460;margin:6px 0 14px;text-wrap:balance}
 .sb.narrow{max-width:860px}
@@ -500,7 +500,7 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
 .acct-letter h3{font-size:17px;margin:12px 0 4px}
 .acct-letter p{margin:6px 0}.acct-letter ul{margin:4px 0;padding-left:18px}
 
-/* lesson film on a Let’s Bake lesson page (only when src/assets/lessons/<id>.mp4 exists) */
+/* lesson film on a Baker’s Education lesson page (only when src/assets/lessons/<id>.mp4 exists) */
 .sb-film { margin: 0 0 1.75rem; padding: 0; overflow: hidden; }
 .sb-film video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #2b2420; object-fit: cover; }
 /* the home page's "Made the slow way" band: six steps in two even rows of three (two columns on phones) */
@@ -514,3 +514,14 @@ pre.json{background:var(--stone);padding:10px;border-radius:6px;font-size:12px;m
 .refund label{display:grid;gap:3px;font-size:13px;color:var(--ink2)}
 .refund input,.refund select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper,#fff);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.reader[role=status] b::before{animation:none}}
+
+/* Baker’s Education: the four course cards on #starter */
+.be-courses ol{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.be-courses a{display:grid;gap:6px;align-content:start;height:100%;padding:20px 22px;border:1px solid var(--line);border-radius:var(--blob);background:var(--paper);text-decoration:none;color:inherit;transition:transform .2s,box-shadow .2s}
+.be-courses a:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(51,34,28,.08)}
+.be-pic{display:grid;place-items:center;background:var(--oat);border-radius:var(--blob);height:120px;margin-bottom:6px}
+.be-n{color:var(--crust);font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.be-courses b{font-family:var(--display);font-weight:520;font-size:22px;line-height:1.2}
+.be-courses a>span:not(.be-pic):not(.be-n){color:var(--ink2);font-size:15px}
+.be-courses small{color:var(--ink2);font-size:13px;margin-top:4px}
+.sb-more li a{text-decoration:none;color:inherit}
