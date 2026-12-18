@@ -170,7 +170,8 @@ make it animated but close to life like"; also "replace the lake animation with 
   a `<style>` inside inline SVG); `web/scripts/logo-icons.py` rasterises the icons. `views/Logo.tsx` puts the mark beside
   the name in the header and the full logo in the footer. The plaque in `street.webp` is still the earlier logo until the
   street is rendered again. The same logo is the site's icon (Logan 2026-12-16: "use this logo as the favicon"): `web/public`
-  holds favicon.ico and favicon-32.png (the brownstone without the lettering, which can't be read that small),
+  holds favicon.ico and favicon-32.png, now a scored sourdough boule on the green and brass disc (Logan 2026-12-18 picked "the
+  loaf" over the bakery for the tab; `web/src/assets/brownstone-kitchen-favicon.svg`),
   apple-touch-icon.png and the manifest icons (the full logo). Print-ready sticker sheets are kept outside the repo (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
   at 1024 px, `web/scripts/brownstone-kitchen-logo.png`).
   Every street tree is wrapped in warm white Christmas lights, round the trunk and up each main limb, with more scattered
