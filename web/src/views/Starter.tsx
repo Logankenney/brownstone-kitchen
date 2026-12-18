@@ -26,6 +26,7 @@ const useStored = <T,>(k: string, d: T): [T, (v: T) => void] => {
   return [v, (x: T) => { put(k, x); setV(x) }]
 }
 const href = (id: string) => '#starter-' + id
+// Recipe cards: public/cards/<lesson id>.pdf, made by scripts/recipe-cards.py from this copy (re-run it when a lesson changes).
 const longDate = (d = new Date()) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
 
 export function Starter({ path }: { path: string }) {
@@ -205,6 +206,7 @@ function LessonPage({ l, c, p, setP }: { l: Lesson; c: Course; p: Progress; setP
     <div className="sb-body">
       <div className="sb-main">{l.blocks.map(b => <BlockView key={b.h} b={b} />)}</div>
       <aside className="sb-facts"><h2>Worth knowing</h2><ul>{l.facts.map(f => <li key={f}>{f}</li>)}</ul>
+        <a className="btn ghost" href={`${import.meta.env.BASE_URL}cards/${l.id}.pdf`} target="_blank" rel="noopener">Recipe card (PDF)</a>
         {(l.id === 'checking-and-monitoring' || l.id === 'weekly-care') && <a className="btn" href={href('journal')}>Open the baby journal</a>}
         {ancient.offered && (l.id === 'two-ways-to-begin' || l.id === 'first-grow') && <a className="btn ghost" href={href(series.id)}>Get the free ancient starter</a>}</aside>
     </div>
