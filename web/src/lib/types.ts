@@ -101,7 +101,10 @@ export interface DataStore {
   currentRelease(): Promise<Release | null>
   content(): Promise<SiteContent>
   me(): Promise<Profile | null>
+  /** null = the account is made and a confirmation email is on its way; the member signs in after opening it */
   signUp(email: string, password: string, fullName: string, emailOptIn: boolean, zip?: string): Promise<Profile | null>
+  /** staff: the members who asked to hear when a bake opens, newest first */
+  waitlist(): Promise<{ name: string; email: string; at: string }[]>
   signIn(email: string, password: string): Promise<Profile>
   signOut(): Promise<void>
   saveProfile(p: Profile): Promise<void>

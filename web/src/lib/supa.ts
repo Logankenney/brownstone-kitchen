@@ -80,7 +80,7 @@ export function supabaseStore(url: string, key: string): DataStore {
       const bk_attr = { zip: /^\d{5}$/.test(zip ?? '') ? zip : null, utm: visitTags() }
       const r = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: fullName, bk_attr }, emailRedirectTo: location.origin + location.pathname + '#account' } })) as any
       if (r.session && emailOptIn) await sb.from('bk_profiles').update({ email_opt_in: true }).eq('id', r.user.id)
-      if (!r.session) { if (emailOptIn) localStorage.setItem('bk.optin.' + email.toLowerCase(), '1'); throw new Error('Check your email to confirm your account, then sign in.') }
+      if (!r.session) { if (emailOptIn) localStorage.setItem('bk.optin.' + email.toLowerCase(), '1'); return null }   // confirmation email sent; the form says so
       return store.me()
     },
     async signIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); return (await store.me())! },
@@ -113,6 +113,10 @@ export function supabaseStore(url: string, key: string): DataStore {
         status: 'draft', drafted_by: n.draftedBy, created_by: user?.id })); ping()
     },
     async deleteNewsletter(id) { ok(await sb.from('bk_newsletters').delete().eq('id', id).neq('status', 'sent')); ping() },
+    async waitlist() {
+      const rows = ok(await sb.from('bk_profiles').select('full_name,email,consent_at,created_at').eq('email_opt_in', true).order('created_at', { ascending: false }).limit(500)) as any[]
+      return rows.map(p => ({ name: p.full_name ?? '', email: p.email ?? '', at: p.consent_at ?? p.created_at }))
+    },
     async newsletterAudience() { return ok(await sb.rpc('bk_newsletter_audience')) as number },
     async startCardPayment(id) {
       const { data, error } = await sb.functions.invoke('bk-card-checkout', { body: { order_id: id } })

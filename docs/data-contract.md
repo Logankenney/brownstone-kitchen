@@ -16,6 +16,9 @@ Owner: the repo and Windows app thread. Read-only for the plans and web threads;
   in the window, a day that suits every item; event `pickup_changed_by_customer`). `bk_cancel_my_order` now always refuses: no
   cancellations since 2026-12-18; staff cancel. Both need a signed-in Supabase Auth user. Errors come back as plain sentences safe
   to show the customer.
+- Waitlist mode (migration `20261218120000_brownstone_waitlist.sql`): while `bk_content` `site.mode` is `{"mode":"waitlist"}` a
+  non-staff insert into `bk_orders` is refused ("ordering opens with the first bake"); `bk_waitlist_on()` says whether it is on.
+  Joining the waitlist is `bk_profiles.email_opt_in = true`. Staff and the kitchen app are not held to it.
 - A customer's account page reads their own `bk_profiles`, `bk_orders`, `bk_order_items`, `bk_transactions` (RLS limits rows).
 - Notes from the baker (migration `20261216100000_brownstone_member_notes.sql`): `bk_notices` (`kind` release, pickup or note;
   `title`, `body`; `profile_id` null = every member, else one member) written by staff on the site's Kitchen page, Notes to

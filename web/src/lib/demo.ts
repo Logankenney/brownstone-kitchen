@@ -6,8 +6,9 @@ import { previewReleases, seedContent, seedProducts } from '../content/seed'
 import { showcase, SHOWCASE_CLOSED } from './showcase'
 import { dayOf, wrongDay } from './days'
 
-const KEY = 'bk.v2'
-type User = Profile & { hash: string; readNotices?: string[] }
+// a waitlist-mode preview build keeps its own saved copy, so it never opens on a store-mode one left by another preview
+const KEY = import.meta.env.VITE_PREVIEW_MODE === 'waitlist' ? 'bk.v2.waitlist' : 'bk.v2'
+type User = Profile & { hash: string; readNotices?: string[]; joinedAt?: string }
 type StoredNotice = Omit<Notice, 'read'>
 interface Db { previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; notices?: StoredNotice[]; newsletters?: Newsletter[]; events: ActivityEvent[]; content: SiteContent; seq: number }
 
@@ -17,8 +18,8 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
-    content: { ...clone(seedContent), mode: 'store', phase: 'shared' }, notices: welcome(),   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
-    previewLines: 11,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
+    content: { ...clone(seedContent), mode: import.meta.env.VITE_PREVIEW_MODE === 'waitlist' ? 'waitlist' : 'store', phase: 'shared' }, notices: welcome(),   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
+    previewLines: 12,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
@@ -66,6 +67,12 @@ function load(): Db {
     db.previewLines = 11
     db.products = db.products.filter(x => x.id !== 'p-ancient-starter')
     for (const r of db.releases) r.items = r.items.filter(i => i.productId !== 'p-ancient-starter')
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
+  // Logan, 2026-12-18: "change to from the Brownstone Kitchen"; a saved preview takes the new line once
+  if (db && (db.previewLines ?? 1) < 12) {
+    db.previewLines = 12
+    for (const r of db.releases) r.story = r.story?.replace('from the commercial kitchen', 'from the Brownstone Kitchen')
     try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
   }
   // notes from the baker came after the first previews: start a saved preview with the welcome note
@@ -117,7 +124,7 @@ export const demoStore: DataStore = {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter an email address like name@example.com.')
     if (password.length < 8) throw new Error('Use at least 8 characters for your password.')
     if (d.users.some(u => u.email === email)) throw new Error('That email already has an account. Sign in instead.')
-    const u: User = { id: uid('u'), email, fullName: fullName.trim(), phone: '', role: 'customer', emailOptIn, smsOptIn: false, allergyNote: '', hash: await hash(password) }
+    const u: User = { id: uid('u'), email, fullName: fullName.trim(), phone: '', role: 'customer', emailOptIn, smsOptIn: false, allergyNote: '', hash: await hash(password), joinedAt: now() }
     d.users.push(u); d.session = u.id; log(d, 'profile', u.id, 'insert', { fullName: u.fullName, emailOptIn }); save(); return strip(u)
   },
   async signIn(email, password) {
@@ -136,6 +143,8 @@ export const demoStore: DataStore = {
   async placeOrder({ releaseId, slotId, lines, note }) {
     if (showcase) throw new Error(SHOWCASE_CLOSED)
     const d = load(); const u = me(d); if (!u) throw new Error('Sign in to order.')
+    // the same rule as the store's bk_orders_waitlist trigger: nothing is reserved while the site is a waitlist
+    if (d.content.mode === 'waitlist' && !staff(d)) throw new Error('Ordering opens with the first bake. Join the waitlist to hear the day.')
     const r = d.releases.find(x => x.id === releaseId); const t = Date.now()
     if (!r || r.status !== 'open' || t < Date.parse(r.opensAt) || t > Date.parse(r.closesAt)) throw new Error('This release is not taking orders.')
     const s = r.slots.find(x => x.id === slotId); if (!s) throw new Error('Pick a pickup time for this release.')
@@ -204,6 +213,7 @@ export const demoStore: DataStore = {
     log(d, 'newsletter', n.id, i >= 0 ? 'update' : 'insert', { campaign: n.campaign }); save()
   },
   async deleteNewsletter(id) { const d = load(); needStaff(d); d.newsletters = (d.newsletters ?? []).filter(n => n.id !== id || n.status === 'sent'); save() },
+  async waitlist() { const d = load(); needStaff(d); return d.users.filter(u => u.emailOptIn).map(u => ({ name: u.fullName, email: u.email, at: u.joinedAt ?? '' })).sort((a, b) => b.at.localeCompare(a.at)) },
   async newsletterAudience() { const d = load(); needStaff(d); return d.users.filter(u => u.emailOptIn).length },
   async sendNewsletter(id, test) {
     // the preview sends nothing: it marks the issue sent and counts who would have had it

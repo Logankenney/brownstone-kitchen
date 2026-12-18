@@ -238,3 +238,31 @@ reset role;
 update public.bk_releases set closes_at = now() + interval '2 days' where id = '70000000-0000-0000-0000-000000000001';
 update public.bk_release_items set pickup_days = null where id = '80000000-0000-0000-0000-000000000001';
 select set_config('request.jwt.claim.aal', '', false);
+
+-- Waitlist mode (Logan 2026-12-18): accounts and the opt-in work, orders do not; the kitchen can still enter one
+insert into public.bk_content (key, body) values ('site.mode', '{"mode":"waitlist"}') on conflict (key) do update set body = excluded.body;
+update public.bk_pickup_slots set capacity = 100 where id = '90000000-0000-0000-0000-000000000001';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000d', false);
+select set_config('request.jwt.claim.aal', 'aal1', false);
+do $$ begin
+  if not public.bk_waitlist_on() then raise exception 'FAIL waitlist mode not seen'; end if;
+  update public.bk_profiles set email_opt_in = true where id = auth.uid();
+  if not (select email_opt_in from public.bk_profiles where id = auth.uid()) then raise exception 'FAIL could not join the waitlist'; end if;
+  begin
+    perform public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001',
+          '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":1}]');
+    raise exception 'FAIL an order went through in waitlist mode';
+  exception when sqlstate 'P0001' then if sqlerrm !~ 'waitlist' then raise; end if; end;
+  raise notice 'PASS waitlist mode: members can join, orders are refused';
+end $$;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000b', false);
+select set_config('request.jwt.claim.aal', 'aal2', false);
+do $$ begin
+  insert into public.bk_orders (profile_id, release_id, slot_id, source)
+  values ('50000000-0000-0000-0000-00000000000d', '70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001', 'phone');
+  raise notice 'PASS waitlist mode: the kitchen can still enter an order';
+end $$;
+reset role;
+update public.bk_content set body = '{"mode":"store"}' where key = 'site.mode';
+select set_config('request.jwt.claim.aal', '', false);
