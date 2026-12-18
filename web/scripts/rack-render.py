@@ -2,13 +2,14 @@
 # Logan 2026-12-18: "give me an option for more life like 3d renders". The shapes and materials come from product-render.py
 # (loaded below without running it); here each product is built once, small, on a shadow catcher with a clear background,
 # lit by the same soft window from the left. scripts/pack-rack.py then trims each one and sets it on the shelf's baseline.
-# Run: bpyenv/bin/python rack-render.py OUTDIR SIZE SAMPLES [kind ...]
+# Run: bpyenv/bin/python rack-render.py OUTDIR SIZE SAMPLES [--rustic] [kind ...]   (--rustic: ink outlines, the site's look)
 import sys, math, random, os
 import bpy, bmesh
 from mathutils import Vector
 
 OUT, SIZE, SAMPLES = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-ONLY = sys.argv[4:]
+ONLY = [a for a in sys.argv[4:] if not a.startswith('--')]
+STYLE = 'rustic' if '--rustic' in sys.argv else 'real'
 here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, 'product-render.py')).read()
 argv = sys.argv
@@ -51,8 +52,24 @@ def shot(kind):
     S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.samples = SAMPLES; S.cycles.use_adaptive_sampling = True
     S.cycles.use_denoising = True; S.cycles.max_bounces = 8; S.cycles.transmission_bounces = 8; S.cycles.sample_clamp_indirect = 6
     S.render.film_transparent = True
+    if STYLE == 'rustic':
+        # Logan 2026-12-18: "this is too realistic, make them a combination of the rustic animation mixed with this".
+        # Hand-inked outlines in warm brown over the rendered form; pack-rack.py then softens the shading like paint.
+        S.render.use_freestyle = True; S.render.line_thickness_mode = 'ABSOLUTE'; S.render.line_thickness = SIZE / 150
+        vl = bpy.context.view_layer; vl.use_freestyle = True
+        ls = vl.freestyle_settings.linesets[0] if vl.freestyle_settings.linesets else vl.freestyle_settings.linesets.new('ink')
+        ls.select_by_visibility = True; ls.select_by_edge_types = True
+        ls.select_silhouette = False; ls.select_border = False; ls.select_crease = False; ls.select_external_contour = True   # only the outline of the whole thing
+        ls.select_by_collection = False
+        fl = bpy.data.objects.get('floor')
+        if fl:   # no line round the floor
+            col = bpy.data.collections.new('noink'); bpy.context.scene.collection.children.link(col)
+            for c in fl.users_collection: c.objects.unlink(fl)
+            col.objects.link(fl); ls.select_by_collection = True; ls.collection = col; ls.collection_negation = 'EXCLUSIVE'
+        st = ls.linestyle or bpy.data.linestyles.new('ink'); ls.linestyle = st; st.color = (.16, .08, .03); st.alpha = .9; st.thickness = SIZE / 150
+        vl.freestyle_settings.crease_angle = math.radians(120)
     S.render.resolution_x = S.render.resolution_y = SIZE; S.render.resolution_percentage = 100
-    S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'
+    S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast' if STYLE == 'real' else 'AgX - Medium Low Contrast'
     S.render.filepath = f'{OUT}/{kind}.png'; S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'
     bpy.ops.render.render(write_still=True)
 
