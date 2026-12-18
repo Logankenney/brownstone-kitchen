@@ -1,7 +1,16 @@
-# Let’s Bake: lesson films
+# Baker’s Education: lesson films
 
 Logan 2026-12-17: "high level human like rendered videos" to support each lesson of the starter series, which he renamed
-from "Create your own baby" to **Let’s Bake** the same day. One film per lesson, eight in all.
+from "Create your own baby" to **Let’s Bake** the same day, then to **Baker’s Education** with four courses on 2026-12-18.
+One film per lesson; the shot list below covers the first course (Making a Starter). Lesson ids for all four courses are in
+`web/src/content/starter.ts`.
+
+## Blender films (Logan 2026-12-18)
+
+Logan chose 3D films rendered in Blender (free, no Artlist credits, no people on screen), one pilot lesson first:
+"The first grow". Each film is a title card, rendered shots of the jar on a butcher-block counter with a day chip,
+an end card, a voiceover from an open voice (Piper, LibriTTS voice, CC BY 4.0) and an English captions file.
+Save `<lesson id>.vtt` beside the film and the player shows the captions, on by default.
 
 ## How a film reaches the site
 

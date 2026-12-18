@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useApp } from '../App'
-import { ancient, courses, lessons, quiz, series, type Block, type Lesson } from '../content/starter'
+import { allLessons, ancient, courseOf, courses, education, lessons, quiz, series, type Block, type Course, type Lesson } from '../content/starter'
 import { store } from '../lib/store'
 import { useLive } from './ui'
 
-// "Let’s Bake" (was "Create your own baby"), the sourdough starter series (Logan 2026-12-16), after King Bee Ai's Bee-Better Education:
-// a course page, one page per lesson (marked read when its end is reached), a check-in quiz at 80%, and a certificate
-// drawn in the browser. Plus the baby journal, a feed log that flags trouble early. Routes: #starter, #starter-<lesson>,
-// #starter-journal, #starter-checkin, #starter-certificate. Everything is kept in this browser only.
+// Baker’s Education (Logan 2026-12-18; was "Let’s Bake", first "Create your own baby"), after King Bee Ai's Bee-Better Education:
+// a page listing the four courses, a page per course, one page per lesson (marked read when its end is reached), and for the
+// first course a check-in quiz at 80% and a certificate drawn in the browser, plus the baby journal, a feed log that flags
+// trouble early. Routes: #starter (all courses), #starter-<course>, #starter-<lesson>, #starter-journal, #starter-checkin,
+// #starter-certificate. Everything is kept in this browser only.
 
 // Lesson films (web/docs/LESSON-VIDEOS.md): drop src/assets/lessons/<lesson id>.mp4 (and an optional <lesson id>.jpg
-// poster) and that lesson page shows it under its heading. A lesson with no file shows no player.
-const films = import.meta.glob('../assets/lessons/*.{mp4,jpg,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+// poster, and an optional <lesson id>.vtt captions file, on by default) and that lesson page shows it under its heading.
+// A lesson with no film shows no player.
+const films = import.meta.glob('../assets/lessons/*.{mp4,jpg,webp,vtt}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const film = (id: string, ext: string[]) => ext.map(e => films[`../assets/lessons/${id}.${e}`]).find(Boolean)
 
 const PK = 'bk.starter.progress', CK = 'bk.starter.cert', JK = 'bk.starter.journal'
@@ -25,16 +27,18 @@ const useStored = <T,>(k: string, d: T): [T, (v: T) => void] => {
   return [v, (x: T) => { put(k, x); setV(x) }]
 }
 const href = (id: string) => '#starter-' + id
+// Recipe cards: public/cards/<lesson id>.pdf, made by scripts/recipe-cards.py from this copy (re-run it when a lesson changes).
 const longDate = (d = new Date()) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
 
 export function Starter({ path }: { path: string }) {
   const [p, setP] = useStored<Progress>(PK, { read: [], last: null })
-  const lesson = lessons.find(l => l.id === path)
-  if (lesson) return <LessonPage l={lesson} p={p} setP={setP} />
+  const lesson = allLessons.find(l => l.id === path), course = courses.find(c => c.id === path)
+  if (lesson) return <LessonPage l={lesson} c={courseOf(lesson.id)} p={p} setP={setP} />
+  if (course) return <CourseHome c={course} p={p} />
   if (path === 'journal') return <Journal />
   if (path === 'checkin') return <CheckIn p={p} />
   if (path === 'certificate') return <Certificate />
-  return <Home p={p} />
+  return <Hub p={p} />
 }
 
 /** A jar with the baby in it. `level` 0..1 is how far it has risen; the band marks where it started. */
@@ -52,59 +56,102 @@ export function Jar({ level = .5, mood = 'happy', size = 120 }: { level?: number
   </svg>
 }
 
-function Bar({ p }: { p: Progress }) {
-  const cert = get<Cert | null>(CK, null), n = lessons.filter(l => p.read.includes(l.id)).length, pct = Math.round(100 * (n + (cert ? 1 : 0)) / (lessons.length + 1))
+const minutes = (c: Course) => c.lessons.reduce((m, l) => m + l.minutes, 0)
+const readIn = (c: Course, p: Progress) => c.lessons.filter(l => p.read.includes(l.id)).length
+
+function Bar({ c, p }: { c: Course; p: Progress }) {
+  const cert = c.checkin ? get<Cert | null>(CK, null) : null, n = readIn(c, p), steps = c.lessons.length + (c.checkin ? 1 : 0)
+  const pct = Math.round(100 * (n + (cert ? 1 : 0)) / steps)
   return <div className="sb-prog">
     <div className="sb-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Your progress"><i style={{ width: pct + '%' }} /></div>
-    <span className="small muted">{n} of {lessons.length} lessons read · {cert ? `check-in passed (${cert.score} of ${cert.total})` : 'check-in not taken yet'}</span>
+    <span className="small muted">{n} of {c.lessons.length} lessons read{c.checkin && ` · ${cert ? `check-in passed (${cert.score} of ${cert.total})` : 'check-in not taken yet'}`}</span>
   </div>
 }
-function resume(p: Progress) {
-  const cert = get<Cert | null>(CK, null), unread = lessons.find(l => !p.read.includes(l.id)), last = lessons.find(l => l.id === p.last && !p.read.includes(l.id))
-  if (!p.read.length && !p.last) return { t: 'Start the first lesson', h: href(lessons[0].id) }
+function resume(c: Course, p: Progress) {
+  const ls = c.lessons, unread = ls.find(l => !p.read.includes(l.id)), last = ls.find(l => l.id === p.last && !p.read.includes(l.id))
+  if (!ls.some(l => p.read.includes(l.id) || l.id === p.last)) return { t: 'Start the first lesson', h: href(ls[0].id) }
   const s = last ?? unread
-  if (s) return { t: `Pick up where you left off: ${lessons.indexOf(s) + 1}. ${s.title}`, h: href(s.id) }
-  return cert ? { t: 'See your baby’s birth certificate', h: href('certificate') } : { t: 'Take the check-in', h: href('checkin') }
+  if (s) return { t: `Pick up where you left off: ${ls.indexOf(s) + 1}. ${s.title}`, h: href(s.id) }
+  if (!c.checkin) { const nx = courses[courses.indexOf(c) + 1]; return nx ? { t: `Next course: ${nx.title}`, h: href(nx.id) } : { t: 'All courses', h: '#starter' } }
+  return get<Cert | null>(CK, null) ? { t: 'See your baby’s birth certificate', h: href('certificate') } : { t: 'Take the check-in', h: href('checkin') }
 }
 
-function Home({ p }: { p: Progress }) {
-  const r = resume(p), j = get<Entry[]>(JK, [])
+/** A loaf on a board, for the Bread Storage course. */
+function Loaf({ size = 120 }: { size?: number }) {
+  return <svg viewBox="0 0 120 100" width={size} height={size * 100 / 120} aria-hidden="true">
+    <rect x="10" y="74" width="100" height="10" rx="4" fill="var(--plank)" />
+    <path d="M18 74c0-26 20-42 42-42s42 16 42 42z" fill="var(--loaf)" stroke="var(--crust)" strokeWidth="2" />
+    <path d="M38 52q10-8 20 0M58 46q10-8 20 0M46 62q10-8 20 0" stroke="var(--icing)" strokeWidth="3" fill="none" strokeLinecap="round" />
+  </svg>
+}
+const Pic = ({ c, level, size }: { c: Course; level: number; size: number }) => c.id === 'bread-storage' ? <Loaf size={size} />
+  : <Jar level={level} mood={c.id === 'our-ancient-starter' && level < .3 ? 'sleepy' : 'happy'} size={size} />
+
+/** Baker’s Education: every course, in order. */
+function Hub({ p }: { p: Progress }) {
   return <div className="wrap page sb">
     <section className="sb-hero">
       <div>
-        <p className="kicker">{series.kicker}</p>
-        <h1>{series.name}</h1>
-        <p className="lede">{series.lede}</p>
-        <ul className="facts-row">{series.meta.map(m => <li key={m}>{m}</li>)}</ul>
-        <Bar p={p} />
-        <p className="sb-go"><a className="btn" href={r.h}>{r.t}</a><a className="btn ghost" href={href('journal')}>{j.length ? 'Open the baby journal' : 'Start a baby journal'}</a></p>
+        <p className="kicker">{education.kicker}</p>
+        <h1>{education.name}</h1>
+        <p className="lede">{education.lede}</p>
+        <ul className="facts-row"><li>{courses.length} courses</li><li>{allLessons.length} short lessons</li><li>Free, and kept in your browser</li></ul>
       </div>
-      <div className="sb-hero-jar"><Jar level={.25 + .6 * p.read.length / lessons.length} mood={p.read.length ? 'happy' : 'sleepy'} size={200} /></div>
+      <div className="sb-hero-jar"><Jar level={.25 + .6 * allLessons.filter(l => p.read.includes(l.id)).length / allLessons.length} mood="happy" size={200} /></div>
+    </section>
+    <section className="be-courses" aria-label="The courses">
+      <ol>{courses.map((c, i) => { const n = readIn(c, p)
+        return <li key={c.id}><a href={href(c.id)}>
+          <span className="be-pic"><Pic c={c} level={.2 + .2 * i} size={84} /></span>
+          <span className="be-n">Course {i + 1}</span>
+          <b>{c.title}</b>
+          <span>{c.short}</span>
+          <small>{c.lessons.length} lessons · about {minutes(c)} minutes{n ? ` · ${n === c.lessons.length ? 'all read' : `${n} read`}` : ''}</small>
+        </a></li> })}</ol>
+    </section>
+  </div>
+}
+
+function CourseHome({ c, p }: { c: Course; p: Progress }) {
+  const r = resume(c, p), j = get<Entry[]>(JK, []), i = courses.indexOf(c), free = c.checkin && ancient.offered
+  return <div className="wrap page sb">
+    <p className="kicker"><a href="#starter">{education.name}</a></p>
+    <section className="sb-hero">
+      <div>
+        <p className="kicker">{c.kicker}</p>
+        <h1>{c.title}</h1>
+        <p className="lede">{c.lede}</p>
+        <ul className="facts-row"><li>About {minutes(c)} minutes to read</li><li>{c.lessons.length} short lessons</li>
+          {c.checkin && <><li>A baby journal that spots trouble early</li><li>{quiz.length}-question check-in</li></>}</ul>
+        <Bar c={c} p={p} />
+        <p className="sb-go"><a className="btn" href={r.h}>{r.t}</a>{(c.checkin || c.id === 'starter-maintenance') && <a className="btn ghost" href={href('journal')}>{j.length ? 'Open the baby journal' : 'Start a baby journal'}</a>}</p>
+      </div>
+      <div className="sb-hero-jar"><Pic c={c} level={.25 + .6 * readIn(c, p) / c.lessons.length} size={200} /></div>
     </section>
 
-    <div className="sb-cols">
+    <div className="sb-cols" style={free ? undefined : { gridTemplateColumns: '1fr' }}>
       <div>
-        <section className="card"><h2>About this series</h2><div className="prose small-prose">{series.about.map((t, i) => <p key={i}>{t}</p>)}</div>
-          <p className="sb-note">{series.note}</p></section>
-        <section className="card"><h2>What you will learn</h2><ul className="sb-ticks">{series.learn.map(t => <li key={t}>{t}</li>)}</ul></section>
+        <section className="card"><h2>About this course</h2><div className="prose small-prose">{c.about.map((t, k) => <p key={k}>{t}</p>)}</div>
+          {c.note && <p className="sb-note">{c.note}</p>}</section>
+        <section className="card"><h2>What you will learn</h2><ul className="sb-ticks">{c.learn.map(t => <li key={t}>{t}</li>)}</ul></section>
       </div>
-      <FreeStarter />
+      {free && <FreeStarter />}
     </div>
 
     <section className="sb-toc" aria-labelledby="toc">
       <h2 id="toc">The lessons</h2>
-      <ol>{lessons.map((l, i) => <li key={l.id} className={p.read.includes(l.id) ? 'read' : ''}>
-        <a href={href(l.id)}><span className="n">{p.read.includes(l.id) ? '✓' : i + 1}</span>
+      <ol>{c.lessons.map((l, k) => <li key={l.id} className={p.read.includes(l.id) ? 'read' : ''}>
+        <a href={href(l.id)}><span className="n">{p.read.includes(l.id) ? '✓' : k + 1}</span>
           <span><b>{l.title}</b><small>{l.short}</small></span><em>{l.minutes} min</em></a></li>)}
-        <li className={get<Cert | null>(CK, null) ? 'read' : ''}><a href={href('checkin')}><span className="n">★</span>
-          <span><b>The check-in</b><small>{quiz.length} questions on what you read. Pass, name your baby and print its birth certificate.</small></span><em>{get<Cert | null>(CK, null) ? 'Passed' : 'Not taken yet'}</em></a></li>
+        {c.checkin && <li className={get<Cert | null>(CK, null) ? 'read' : ''}><a href={href('checkin')}><span className="n">★</span>
+          <span><b>The check-in</b><small>{quiz.length} questions on what you read. Pass, name your baby and print its birth certificate.</small></span><em>{get<Cert | null>(CK, null) ? 'Passed' : 'Not taken yet'}</em></a></li>}
       </ol>
     </section>
 
     <section className="sb-more" aria-labelledby="more">
-      <h2 id="more">Where the extras lead</h2>
-      <p className="muted">This is the first course in our kitchen series. The others pick up where your starter leaves off.</p>
-      <ul>{courses.filter(c => c.id !== series.id).map(c => <li key={c.id}><b>{c.title}</b><span>{c.line}</span><small>{c.live ? 'Open' : 'Coming soon'}</small></li>)}</ul>
+      <h2 id="more">The other courses</h2>
+      <ul>{courses.filter(x => x.id !== c.id).map(x => <li key={x.id}><a href={href(x.id)}><b>{x.title}</b></a><span>{x.short}</span><small>Course {courses.indexOf(x) + 1}</small></li>)}</ul>
+      {i < courses.length - 1 && <p className="sb-go"><a className="btn ghost" href={href(courses[i + 1].id)}>Next course: {courses[i + 1].title} →</a></p>}
     </section>
   </div>
 }
@@ -119,7 +166,7 @@ function FreeStarter() {
     <Jar level={.12} mood="sleepy" size={84} />
     <p className="kicker">Free for members</p>
     <h2>Adopt our ancient starter</h2>
-    <p>{ancient.line} It comes with a card for waking it, and lesson 3 walks you through it.</p>
+    <p>{ancient.line} It comes with a card for waking it, and the Making our Ancient Starter course walks you through it.</p>
     {me === undefined ? null : !me ? <p className="sb-go"><a className="btn" href="#join">Join to get yours free</a><a className="btn quiet" href="#account">I have an account</a></p>
       : inBag ? <p className="sb-go"><span className="state">In your bag</span><button className="btn ghost" onClick={openBag}>View bag</button></p>
       : open ? <p className="sb-go"><button className="btn" onClick={() => setQty(it!.id, 1)}>Add my free packet</button></p>
@@ -138,8 +185,8 @@ function BlockView({ b }: { b: Block }) {
   </section>
 }
 
-function LessonPage({ l, p, setP }: { l: Lesson; p: Progress; setP: (p: Progress) => void }) {
-  const i = lessons.indexOf(l), prev = lessons[i - 1], next = lessons[i + 1], end = useRef<HTMLDivElement>(null)
+function LessonPage({ l, c, p, setP }: { l: Lesson; c: Course; p: Progress; setP: (p: Progress) => void }) {
+  const ls = c.lessons, i = ls.indexOf(l), prev = ls[i - 1], next = ls[i + 1], after = courses[courses.indexOf(c) + 1], end = useRef<HTMLDivElement>(null)
   useEffect(() => { const cur = get<Progress>(PK, { read: [], last: null }); setP({ ...cur, last: l.id }) }, [l.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = end.current; if (!el || !('IntersectionObserver' in window)) return
@@ -147,26 +194,30 @@ function LessonPage({ l, p, setP }: { l: Lesson; p: Progress; setP: (p: Progress
     io.observe(el); return () => io.disconnect()
   }, [l.id]) // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="wrap page sb">
-    <nav className="sb-dots" aria-label="Lessons"><a href="#starter">Series home</a>
-      {lessons.map((x, k) => <a key={x.id} href={href(x.id)} aria-current={x.id === l.id ? 'page' : undefined} className={p.read.includes(x.id) ? 'read' : ''} title={x.title}>{k + 1}</a>)}
-      <a href={href('checkin')} title="The check-in">★</a></nav>
+    <nav className="sb-dots" aria-label="Lessons"><a href={href(c.id)}>{c.title}</a>
+      {ls.map((x, k) => <a key={x.id} href={href(x.id)} aria-current={x.id === l.id ? 'page' : undefined} className={p.read.includes(x.id) ? 'read' : ''} title={x.title}>{k + 1}</a>)}
+      {c.checkin && <a href={href('checkin')} title="The check-in">★</a>}</nav>
     <header className="sb-head">
-      <div><p className="kicker">Lesson {i + 1} of {lessons.length} · about {l.minutes} minutes</p><h1>{l.title}</h1><p className="lede">{l.lead}</p></div>
-      <Jar level={.15 + .75 * i / (lessons.length - 1)} mood={i === 0 ? 'sleepy' : 'happy'} size={150} />
+      <div><p className="kicker"><a href={href(c.id)}>{c.title}</a> · Lesson {i + 1} of {ls.length} · about {l.minutes} minutes</p><h1>{l.title}</h1><p className="lede">{l.lead}</p></div>
+      <Pic c={c} level={.15 + .75 * i / Math.max(1, ls.length - 1)} size={150} />
     </header>
     {film(l.id, ['mp4']) && <figure className="sb-film card">
-      <video src={film(l.id, ['mp4'])} poster={film(l.id, ['jpg', 'webp'])} controls playsInline preload="metadata" aria-label={`Lesson film: ${l.title}`} />
+      <video src={film(l.id, ['mp4'])} poster={film(l.id, ['jpg', 'webp'])} controls playsInline preload="metadata" aria-label={`Lesson film: ${l.title}`}>
+        {film(l.id, ['vtt']) && <track kind="captions" src={film(l.id, ['vtt'])} srcLang="en" label="English" default />}
+      </video>
     </figure>}
     <div className="sb-body">
       <div className="sb-main">{l.blocks.map(b => <BlockView key={b.h} b={b} />)}</div>
       <aside className="sb-facts"><h2>Worth knowing</h2><ul>{l.facts.map(f => <li key={f}>{f}</li>)}</ul>
-        {l.id === 'checking-and-monitoring' && <a className="btn" href={href('journal')}>Open the baby journal</a>}
-        {(l.id === 'two-ways-to-begin' || l.id === 'first-grow') && <a className="btn ghost" href="#starter">Get the free ancient starter</a>}</aside>
+        <a className="btn ghost" href={`${import.meta.env.BASE_URL}cards/${l.id}.pdf`} target="_blank" rel="noopener">Recipe card (PDF)</a>
+        {(l.id === 'checking-and-monitoring' || l.id === 'weekly-care') && <a className="btn" href={href('journal')}>Open the baby journal</a>}
+        {ancient.offered && (l.id === 'two-ways-to-begin' || l.id === 'first-grow') && <a className="btn ghost" href={href(series.id)}>Get the free ancient starter</a>}</aside>
     </div>
     <div ref={end} />
     <nav className="sb-pager" aria-label="Next and previous">
-      {prev ? <a className="btn ghost" href={href(prev.id)}>← {i}. {prev.title}</a> : <a className="btn ghost" href="#starter">← Series home</a>}
-      {next ? <a className="btn" href={href(next.id)}>Next: {i + 2}. {next.title} →</a> : <a className="btn" href={href('checkin')}>Take the check-in →</a>}
+      {prev ? <a className="btn ghost" href={href(prev.id)}>← {i}. {prev.title}</a> : <a className="btn ghost" href={href(c.id)}>← {c.title}</a>}
+      {next ? <a className="btn" href={href(next.id)}>Next: {i + 2}. {next.title} →</a> : c.checkin ? <a className="btn" href={href('checkin')}>Take the check-in →</a>
+        : after ? <a className="btn" href={href(after.id)}>Next course: {after.title} →</a> : <a className="btn" href="#starter">All courses →</a>}
     </nav>
   </div>
 }
@@ -174,7 +225,7 @@ function LessonPage({ l, p, setP }: { l: Lesson; p: Progress; setP: (p: Progress
 function CheckIn({ p }: { p: Progress }) {
   const [ans, setAns] = useState<Record<number, number>>({}), [score, setScore] = useState<number | null>(null)
   const [baby, setBaby] = useState(''), { me, go } = useApp(), [parent, setParent] = useState(me?.fullName ?? '')
-  const pass = score != null && score >= series.pass, unread = lessons.length - p.read.length
+  const pass = score != null && score >= series.pass, unread = lessons.filter(l => !p.read.includes(l.id)).length
   const check = (e: FormEvent) => { e.preventDefault(); setScore(quiz.reduce((s, q, i) => s + (ans[i] === q.ok ? 1 : 0), 0)) }
   const save = (e: FormEvent) => {
     e.preventDefault(); if (!baby.trim() || !parent.trim()) return
@@ -184,7 +235,7 @@ function CheckIn({ p }: { p: Progress }) {
     go('starter-certificate')
   }
   return <div className="wrap page sb narrow">
-    <p className="kicker"><a href="#starter">{series.name}</a> · The check-in</p>
+    <p className="kicker"><a href={href(series.id)}>{series.name}</a> · The check-in</p>
     <h1>The check-in</h1>
     <p className="lede">{quiz.length} questions on what you read. Get {series.pass} right to pass, then name your baby.{unread > 0 && ` You have ${unread} lesson${unread > 1 ? 's' : ''} still to read, but you can try now.`}</p>
     <form onSubmit={check} className="sb-quiz">
@@ -214,10 +265,10 @@ function Certificate() {
   const c = get<Cert | null>(CK, null)
   if (!c) return <div className="wrap page sb narrow"><h1>No certificate yet</h1><p className="lede">Pass the check-in and name your baby to get one.</p><a className="btn" href={href('checkin')}>Take the check-in</a></div>
   return <div className="wrap page sb narrow">
-    <p className="kicker"><a href="#starter">{series.name}</a> · Birth certificate</p>
+    <p className="kicker"><a href={href(series.id)}>{series.name}</a> · Birth certificate</p>
     <div className="sb-cert">
       <Jar level={.8} size={96} />
-      <p className="kicker">Brownstone Kitchen · The starter series</p>
+      <p className="kicker">Brownstone Kitchen · {education.name}</p>
       <h1>Certificate of Birth</h1>
       <p>This is to certify that the sourdough starter</p>
       <p className="big">{c.baby}</p>
@@ -237,7 +288,7 @@ function certPng(c: Cert) {
   g.strokeStyle = '#8a4f27'; g.lineWidth = 12; g.strokeRect(46, 46, W - 92, H - 92); g.lineWidth = 3; g.strokeRect(76, 76, W - 152, H - 152)
   for (let i = 0; i < 9; i++) { const x = W / 2 - 240 + i * 60; g.fillStyle = i % 2 ? '#e3a55e' : '#c08238'; g.beginPath(); g.ellipse(x, 190, 22, 15, 0, Math.PI, 0); g.fill() }
   const t = (s: string, y: number, font: string, col = '#33221c') => { g.font = font; g.fillStyle = col; g.textAlign = 'center'; g.fillText(s, W / 2, y) }
-  t('BROWNSTONE KITCHEN · THE STARTER SERIES', 290, `600 32px ${sans}`, '#8a4f27')
+  t(`BROWNSTONE KITCHEN · ${education.name.toUpperCase()}`, 290, `600 32px ${sans}`, '#8a4f27')
   t('Certificate of Birth', 410, `500 104px ${serif}`)
   t('This is to certify that the sourdough starter', 510, `38px ${sans}`, '#6e5f55')
   t(c.baby, 630, `600 96px ${serif}`, '#40613a')
@@ -301,7 +352,7 @@ function Journal() {
   const pick = <K extends 'rise' | 'smell' | 'top'>(k: K, opts: Record<string, string>) => <fieldset className="sb-pick"><legend>{{ rise: 'How high did it get since the last feed?', smell: 'How does it smell?', top: 'What is on top?' }[k]}</legend>
     {Object.entries(opts).map(([v, t]) => <label key={v}><input type="radio" name={k} checked={f[k] === v} onChange={() => setF({ ...f, [k]: v })} /><span>{t}</span></label>)}</fieldset>
   return <div className="wrap page sb">
-    <p className="kicker"><a href="#starter">{series.name}</a> · The baby journal</p>
+    <p className="kicker"><a href={href(series.id)}>{series.name}</a> · The baby journal</p>
     <h1>{cert ? `${cert.baby}’s journal` : 'The baby journal'}</h1>
     <p className="lede">Ten seconds after each feed. The journal reads the last few lines and tells you what needs doing, before a small problem becomes one. It stays in this browser.</p>
     <div className="sb-journal">

@@ -19,7 +19,7 @@ export interface Product {
   sort: number
   pickupDays?: number[] | null   // days of the week it is made for (0 = Sunday ... 6 = Saturday, New York); none = any pickup day
 }
-export interface ReleaseItem { id: string; productId: string; stock: number; sold: number; limitPerCustomer: number; priceCents: number; sort: number
+export interface ReleaseItem { id: string; productId: string; stock: number; sold: number; priceCents: number; sort: number
   pickupDays?: number[] | null   // days it can be picked up; the store fills in the product's days when the release sets none
 }
 export interface PickupSlot { id: string; start: string; end: string; capacity: number; booked: number }
@@ -33,7 +33,6 @@ export interface Release {
   status: ReleaseStatus
   opensAt: string
   closesAt: string
-  perOrderLimit: number
   items: ReleaseItem[]
   slots: PickupSlot[]
 }

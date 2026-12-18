@@ -18,7 +18,7 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
     content: { ...clone(seedContent), mode: 'store', phase: 'shared' }, notices: welcome(),   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
-    previewLines: 9,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
+    previewLines: 11,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
@@ -45,6 +45,27 @@ function load(): Db {
   if (db && (db.previewLines ?? 1) < 9) {
     db.previewLines = 9
     const cur = db.releases.find(r => r.id === 'rel-preview-2'); if (cur?.title === 'First bake') cur.title = 'First Bake'
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
+  // Logan, 2026-12-18: these show as unavailable (0 made, "Not on the rack yet"), and the za'atar crackers are off the
+  // products for now; a saved preview takes the same once (its orders keep their lines)
+  if (db && (db.previewLines ?? 1) < 10) {
+    db.previewLines = 10
+    db.products = db.products.filter(x => x.id !== 'p-zaatar-crackers')
+    for (const r of db.releases) r.items = r.items.filter(i => i.productId !== 'p-zaatar-crackers')
+    const off = ['scallion-chili-sourdough', 'baguette', 'saturday-pinwheel', 'margherita-pizza']
+    const cur = db.releases.find(r => r.id === 'rel-preview-2'), src = fresh().releases.find(r => r.id === 'rel-preview-2')
+    if (cur) {
+      for (const i of cur.items) { const p = db.products.find(x => x.id === i.productId); if (p && (off.includes(p.slug) || p.category === 'crackers')) i.stock = 0 }
+      if (src) cur.story = src.story
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
+  // Logan, 2026-12-18: the free starter is off the products for now; a saved preview drops it once (its orders keep their lines)
+  if (db && (db.previewLines ?? 1) < 11) {
+    db.previewLines = 11
+    db.products = db.products.filter(x => x.id !== 'p-ancient-starter')
+    for (const r of db.releases) r.items = r.items.filter(i => i.productId !== 'p-ancient-starter')
     try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
   }
   // notes from the baker came after the first previews: start a saved preview with the welcome note
@@ -128,12 +149,10 @@ export const demoStore: DataStore = {
       const days = [it.pickupDays, p.pickupDays].find(x => x?.length)
       if (days && !days.includes(dayOf(s.start))) throw new Error(wrongDay(p.name, days))
       if (!(l.qty >= 1)) throw new Error('Quantities start at 1.')
-      const mine = d.orders.filter(o => o.profileId === u.id && o.status !== 'cancelled').flatMap(o => o.lines).filter(x => x.releaseItemId === it.id).reduce((a, x) => a + x.qty, 0)
-      if (mine + l.qty > it.limitPerCustomer) throw new Error(`${p.name} is limited to ${it.limitPerCustomer} per person this week.`)
+      if (it.priceCents === 0 && l.qty + out.filter(x => x.releaseItemId === it.id).reduce((a, x) => a + x.qty, 0) > 1) throw new Error(`${p.name} is one per order.`)
       const left = it.stock - reserved(d, it.id); if (l.qty > left) throw new Error(`Only ${left} left of ${p.name}.`)
       out.push({ releaseItemId: it.id, productId: p.id, name: p.name, qty: l.qty, unitCents: it.priceCents }); units += l.qty
     }
-    if (units > r.perOrderLimit) throw new Error(`One order holds up to ${r.perOrderLimit} items this week.`)
     const sub = out.reduce((a, l) => a + l.qty * l.unitCents, 0)
     const o: Order = { id: uid('o'), code: code(d), profileId: u.id, customerName: u.fullName, customerEmail: u.email, allergyNote: u.allergyNote || null,
       releaseId, slotId, lines: out, subtotalCents: sub, taxCents: 0, totalCents: sub, paymentStatus: 'pay_at_pickup', status: 'confirmed',
@@ -166,12 +185,8 @@ export const demoStore: DataStore = {
     const was = o.slotId; o.slotId = s.id; o.updatedAt = now()
     log(d, 'order', o.id, 'pickup_changed_by_customer', { code: o.code, from_slot: was, to_slot: s.id }); save(); return clone(o)
   },
-  async cancelOrder(id) {
-    const d = load(); const u = me(d); const o = d.orders.find(x => x.id === id && x.profileId === u?.id); if (!o) throw new Error('No such order.')
-    const r = d.releases.find(x => x.id === o.releaseId)!
-    if (o.status !== 'confirmed' || Date.now() > Date.parse(r.closesAt)) throw new Error('This order can no longer be cancelled online. Message the kitchen.')
-    o.status = 'cancelled'; o.updatedAt = now(); log(d, 'order', o.id, 'cancelled_by_customer', { code: o.code }); save(); return clone(o)
-  },
+  // Logan 2026-12-18: "no cancellations" — every sale is final; staff cancel in the Kitchen
+  async cancelOrder(_id) { throw new Error('Orders can’t be cancelled; every sale is final. Message the kitchen if something is wrong.') },
   async newsletters() { const d = load(); return clone((d.newsletters ?? []).filter(n => n.status === 'sent' || staff(d))).sort((a, b) => (b.sentAt ?? b.createdAt).localeCompare(a.sentAt ?? a.createdAt)) },
   async unsubscribe(token) {
     // the preview has no signed links: a token is the member's id, and only the signed-in member can use their own

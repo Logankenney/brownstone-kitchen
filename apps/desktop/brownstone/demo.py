@@ -38,7 +38,7 @@ def seed(store: Store) -> dict:
     rel = k.new_release(str(wk), "Sample week: first bake")
     for pid, qty in zip(ids, (16, 8, 8, 40, 0, 0)):     # the plan's apartment-phase week: 32 loaves, 40 cracker bags
         if qty:
-            k.set_item(rel["id"], pid, qty, 2)
+            k.set_item(rel["id"], pid, qty)
     k.save_release({"id": rel["id"], "status": "open", "story": "Sample release for trying the app. Nothing here is real."})
     # three sample customers, as if they had signed up on the site
     people = [("Sample Customer A", True), ("Sample Customer B", False), ("Sample Customer C", True)]

@@ -89,7 +89,7 @@ async function viewBoard() {
   </div>
   <div class="stamp">
     <div class="wk"><small>Week of</small>${wk.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</div>
-    <div class="title">${esc(rel.title || "")}<div class="muted" style="font-family:var(--ui);font-size:13px">Orders ${esc(day(rel.opens_at))} ${esc(time(rel.opens_at))} to ${esc(day(rel.closes_at))} ${esc(time(rel.closes_at))}, up to ${rel.per_order_limit} items an order</div></div>
+    <div class="title">${esc(rel.title || "")}<div class="muted" style="font-family:var(--ui);font-size:13px">Orders ${esc(day(rel.opens_at))} ${esc(time(rel.opens_at))} to ${esc(day(rel.closes_at))} ${esc(time(rel.closes_at))}</div></div>
     <div><span class="state ${rel.status}">${esc(rel.status)}</span></div>
   </div>
   <div class="row" style="margin-bottom:16px">${statusButtons(rel)}<button class="btn" id="editrel">Edit release</button></div>
@@ -100,14 +100,13 @@ async function viewBoard() {
     <div><b>${money(t.booked_cents - t.materials_cents)}</b><span>after ingredients and packaging</span></div>
   </div>
   <h2>The bake</h2>
-  ${b.items.length ? `<table><thead><tr><th>Item</th><th>Stock</th><th class="num">Left</th><th class="num">Price</th><th>Made</th><th>Per person</th><th></th></tr></thead><tbody>
+  ${b.items.length ? `<table><thead><tr><th>Item</th><th>Stock</th><th class="num">Left</th><th class="num">Price</th><th>Made</th><th></th></tr></thead><tbody>
   ${b.items.map((i) => `<tr data-ri="${i.id}" data-pid="${i.product_id}">
      <td><span class="pname">${esc(i.name)}</span>${i.needs_licensed_kitchen ? `<span class="lic">Licensed kitchen only</span>` : ""}</td>
      <td>${rack(i.total, i.reserved)}</td>
      <td class="num ${i.left === 0 ? "left0" : ""}">${i.left === 0 ? "Sold out" : i.left}</td>
      <td class="num">${money(i.price_cents)}<span class="muted"> / ${esc(UNITS[i.unit] || i.unit)}</span></td>
      <td><span class="stepper"><button data-step="-1" aria-label="One fewer">−</button><input aria-label="How many made" type="number" min="${i.reserved}" value="${i.total}"><button data-step="1" aria-label="One more">+</button></span></td>
-     <td><input aria-label="Limit per person" type="number" min="1" style="width:64px" value="${i.per_customer_limit ?? ""}" placeholder="none" data-lim></td>
      <td><button class="btn" data-pull>Take off</button></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Nothing on the bake yet.</p>`}
   ${prods.length ? `<div class="row" style="margin-top:12px"><select id="addprod" aria-label="Add a product">${prods.map((p) => `<option value="${p.id}" ${p.needs_licensed_kitchen && st.phase !== "shared" ? "disabled" : ""}>${esc(p.name)}${p.needs_licensed_kitchen && st.phase !== "shared" ? " (licensed kitchen)" : ""}</option>`).join("")}</select>
     <input id="addqty" type="number" min="1" value="12" style="width:80px" aria-label="How many"><button class="btn" id="additem">Add to the bake</button></div>` : ""}
@@ -130,8 +129,8 @@ function bindBoard() {
     if (e.target.id === "relpick") { S.release = e.target.value; return render(); }
     const tr = e.target.closest("tr[data-ri]");
     if (tr) {
-      const qty = $(".stepper input", tr).value, lim = $("[data-lim]", tr).value;
-      await act(() => api("/api/release/item", { release_id: S.release, product_id: tr.dataset.pid, qty_total: qty, per_customer_limit: lim || null }), "Saved");
+      const qty = $(".stepper input", tr).value;
+      await act(() => api("/api/release/item", { release_id: S.release, product_id: tr.dataset.pid, qty_total: qty }), "Saved");
     }
   };
   m.onclick = async (e) => {
@@ -161,7 +160,6 @@ function bindBoard() {
         { name: "title", label: "Title", value: r.title },
         { name: "opens_at", label: "Orders open (New York time)", type: "datetime-local", value: local(r.opens_at) },
         { name: "closes_at", label: "Orders close", type: "datetime-local", value: local(r.closes_at) },
-        { name: "per_order_limit", label: "Most items in one order", type: "number", value: r.per_order_limit },
         { name: "story", label: "Note shown on the site this week", type: "textarea", value: r.story }]);
       if (v) act(() => api("/api/release", { id: r.id, ...v, opens_at: fromLocal(v.opens_at), closes_at: fromLocal(v.closes_at) }), "Saved");
       return;

@@ -38,14 +38,14 @@ In the package zip the same tree sits under `repo/`, next to `docs/` (business p
 ## Data model (supabase/migrations/20261215110000_brownstone_core.sql)
 
 - `bk_profiles` (role customer, staff or owner; customers can't change their own role), `bk_products`
-  (`needs_licensed_kitchen` for pasta and pickles), `bk_releases` (one live release a week; `week_of` is a Monday),
-  `bk_release_items` (quantity, per-person limit, price), `bk_pickup_slots` (capacity), `bk_orders` (codes like
+  (`needs_licensed_kitchen` for pasta and pickles), `bk_releases` (one live release a week; `week_of` is a Monday; no items-per-order limit since 2026-12-18),
+  `bk_release_items` (quantity, price; no per-person limit since 2026-12-18), `bk_pickup_slots` (capacity), `bk_orders` (codes like
   `BK-2612-0001`), `bk_order_items`, `bk_transactions` (insert only), `bk_events` (activity log the app syncs from),
   `bk_content` (site text and settings), `bk_product_costs` (staff only), `bk_notices` + `bk_notice_reads` (notes from the
   baker on the member profile page; staff write, members read their own), `bk_newsletters` (the newsletter; see
   `web/docs/NEWSLETTER.md`, including the Claude Duet handoff brief), storage bucket `bk-media`.
-- Orders go only through `bk_place_order` (checks stock, limits, slot capacity, open window, the kitchen switch) and
-  `bk_cancel_my_order`.
+- Orders go only through `bk_place_order` (checks stock, slot capacity, open window, the kitchen switch).
+  `bk_cancel_my_order` always refuses since 2026-12-18 (no cancellations); staff cancel.
 - Settings in `bk_content`: `kitchen.phase` = `{"phase":"apartment"}` or `{"phase":"shared"}`; `site.mode` =
   `{"mode":"store"}` or `{"mode":"waitlist"}` (store unless Logan switches it).
 - Release defaults follow the business plan: orders open Sunday 7 PM, close Tuesday 10 PM New York time; pickup
@@ -157,11 +157,21 @@ make it animated but close to life like"; also "replace the lake animation with 
   old brick wall, a marble counter with loaves on stands, pendant lights (no wreaths in those windows).
   The front door carries the bakery's logo in place of a wreath (Logan 2026-12-16: "remove purple wreath on door. lets
   build a logo and post it there instead"): a round plaque in the awning's green with a brass ring and the name lettered
-  round it in Fraunces. Inside, the bakery's own brownstone at dusk: green awning over two windows of loaves, an arched red
-  door with a fanlight under a stone hood, a head-on stoop with flared iron railings, a shop window of bread below, a lamp
-  post and water towers on the roofs behind (Logan 2026-12-16 picked this from five options, "fix the stairs and door, make
-  this better"). The same logo is the site's icon (Logan 2026-12-16: "use this logo as the favicon"): `web/public`
-  holds favicon.ico and favicon-32.png (the brownstone without the lettering, which can't be read that small),
+  round it in Fraunces. Inside, the bakery from the top of the home page, front on and animated (Logan 2026-12-18: "make
+  the logo an animated representation of the brownstone kitchen shown on the top of the page. remove the holiday effect for
+  the logo"; then "it should be one story taller", "door closed", "make brick seperation between the upper floors"): brick
+  front with two upper floors of windows, a band of brick between them and bracketed cream hoods over each, under a
+  cream cornice, the green scalloped awning lettered "Brownstone Kitchen",
+  the red door with its round plaque between two lanterns, two parlor windows of bread under pendant lamps, a head-on stoop
+  between brownstone cheek walls, the basement shop window, a lamp post. No snow, stars, wreaths or Christmas lights. The
+  windows breathe, the sign glows, the pendants sway, lanterns flicker and steam leaves the chimney; the door stays shut.
+  Reduced motion gets the still. `web/scripts/logo.py` draws it (`brownstone-kitchen-logo.svg`, the lettering-free
+  `brownstone-kitchen-mark.svg`, and `brownstone-kitchen-logo.css`, the animation for the inline copy, since the CSP blocks
+  a `<style>` inside inline SVG); `web/scripts/logo-icons.py` rasterises the icons. `views/Logo.tsx` puts the mark beside
+  the name in the header and the full logo in the footer. The plaque in `street.webp` is still the earlier logo until the
+  street is rendered again. The same logo is the site's icon (Logan 2026-12-16: "use this logo as the favicon"): `web/public`
+  holds favicon.ico and favicon-32.png, now a scored sourdough boule on the green and brass disc (Logan 2026-12-18 picked "the
+  loaf" over the bakery for the tab; `web/src/assets/brownstone-kitchen-favicon.svg`),
   apple-touch-icon.png and the manifest icons (the full logo). Print-ready sticker sheets are kept outside the repo (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
   at 1024 px, `web/scripts/brownstone-kitchen-logo.png`).
   Every street tree is wrapped in warm white Christmas lights, round the trunk and up each main limb, with more scattered
@@ -189,6 +199,11 @@ make it animated but close to life like"; also "replace the lake animation with 
 - Logan 2026-12-16: the header has no band. The name sits left and the links (Our kitchen, Sign in, Bag) flush right; on the
   home page it floats over the picture in light type and scrolls away. There is no This week link (the name goes home).
   The browser preview's notice sits at the bottom of the page.
+- Logan 2026-12-18: the glowing name moved from over the picture into the header (23 px, same rising glow; the hero `h1` is
+  screen-reader only) and the round mark beside it was removed; the page below the picture is brownstone brown with flour
+  text in every device theme ("make the bottom background color brown, switch other text and graphics to work with it");
+  the footer is a small darker-brown strip with a 44 px logo ("make all of this much much smaller"); snow 960 flakes
+  ("increase snow flake to 120", read as 120%).
 - Logan 2026-12-16: "Keep pick up as Harlem". The copy says Harlem; the picture stays an Upper West Side street.
 - Logan 2026-12-15 also removed the Past releases link from the top bar (it stays in the footer) and the Any day button
   (tap the chosen pickup day again to see every day).
@@ -214,8 +229,9 @@ make it animated but close to life like"; also "replace the lake animation with 
   photo uploaded in the Kitchen page's Products tab (`ProductPic` returns nothing otherwise; `photoCrop` is empty). Don't bring
   back renders, crops or drawings as product pictures. `web/scripts/product-render.py` stays for reference only.
 - Crackers come in a range (Logan 2026-12-16: "a multitude of cracker spice ranges of the same sourdough rolled style"):
-  sea salt, cracked black pepper, four seed, za'atar, a seasonal one (winter: orange, fennel and pepper) on the home line
-  with store-bought dried spices and seeds, plus rosemary and thyme on the commercial line. The four new ones have stand-in
+  sea salt, cracked black pepper, four seed, a seasonal one (winter: orange, fennel and pepper) on the home line
+  with store-bought dried spices and seeds, plus rosemary and thyme on the commercial line (za'atar was taken off the products
+  for now on 2026-12-18). The three new ones have stand-in
   recipes and prices and sit in `unconfirmedSlugs`; the plan wants each new home product added to the registration first.
 - Pasta specials (Logan 2026-12-16: "offer pasta on limited release and specialty items"): lemon and black pepper tagliatelle,
   saffron pappardelle and winter squash and sage ravioli join the egg tagliatelle and sage ravioli on the commercial line, as
@@ -276,3 +292,12 @@ for a session with `aal = aal2` (switch `bk_security_settings.staff_mfa`, change
 `bk_security_log`). Only the owner changes roles; the owner role is set in SQL only; a profile's email follows the
 sign-in email. New tables: enable RLS, grant explicitly, never to `anon` unless the public truly needs it. Anything the
 site loads from a new address must be added to the Content-Security-Policy in `web/render.yaml`.
+
+## Fine print (web/src/views/Fine.tsx)
+
+Logan 2026-12-18: "add an allergy page, privacy page and terms page, make them small and relatively hidden". `#allergies`,
+`#privacy` and `#terms` are reached only from one small faint line at the very bottom of the footer, not the top menu.
+The allergy table reads each product's allergens from the store (what customers can see in the current phase). The
+privacy text follows `analytics/LEGAL.md`. Logan 2026-12-18: "no cancellations": the terms say every sale is final and the
+order page has no Cancel button and, on his "switch it off too", `bk_cancel_my_order` always refuses (migration
+`20261218100000_brownstone_no_cancellations.sql`; the browser preview refuses too). Staff can still cancel in the Kitchen. All three are starting text, not legal advice; Logan confirms the wording.

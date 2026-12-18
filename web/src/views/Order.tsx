@@ -59,7 +59,6 @@ export function OrderView({ code }: { code: string }) {
   const slot = r?.slots.find(s => s.id === o.slotId)
   const at = path.indexOf(o.status)
   const stamp: Partial<Record<OrderStatus, string | null>> = { confirmed: o.createdAt, picked_up: o.pickedUpAt }
-  const canCancel = o.status === 'confirmed' && r && Date.now() < Date.parse(r.closesAt)
   return <div className="wrap page">
     <p className="muted" style={{ margin: 0 }}>Order</p>
     <div className="code">{o.code}</div>
@@ -73,8 +72,7 @@ export function OrderView({ code }: { code: string }) {
         <div className="total"><span>Total</span><span>{money(o.totalCents)}</span></div>
         <p className="small muted" style={{ marginTop: 8 }}>{payWords[o.paymentStatus]}.{o.note && <> Your note: “{o.note}”</>}</p>
         {o.paymentStatus === 'pay_at_pickup' && o.status !== 'cancelled' && c.pay && <PayAhead o={o} pay={c.pay} />}
-        {canCancel && <button className="btn ghost" onClick={async () => {
-          try { await store.cancelOrder(o.id); setMsg('Cancelled. Your items are back on the rack for someone else.') } catch (e: any) { setMsg(e.message) } }}>Cancel order</button>}
+        {/* Logan 2026-12-18: "no cancellations". No cancel button for customers; staff can still cancel in the Kitchen */}
         {msg && <div className="ok" style={{ marginTop: 12 }} role="status">{msg}</div>}
       </div>
       <div className="card"><h2>Pickup</h2>

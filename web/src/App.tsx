@@ -10,7 +10,9 @@ import { OrderView } from './views/Order'
 import { Archive } from './views/Archive'
 import { Story } from './views/Story'
 import { Starter } from './views/Starter'
+import { Allergies, Privacy, Terms } from './views/Fine'
 import { useLive } from './views/ui'
+import { Logo } from './views/Logo'
 import { track } from './lib/track'
 
 // Staff pages load only when staff open them, so customers never download them.
@@ -43,9 +45,10 @@ export function App() {
   const count = Object.values(bag).reduce((a, b) => a + b, 0)
   const route = hash.startsWith('order-') ? 'order' : hash.startsWith('unsubscribe-') ? 'unsubscribe' : hash.startsWith('starter') ? 'starter' : hash || 'week'
   // Logan 2026-12-16: no This week link (the name goes home); the header is see-through, its links flush right
-  const nav = [['starter', 'Let’s Bake'], ['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
+  const nav = [['starter', 'Baker’s Education'], ['story', 'Our kitchen'], ['account', me ? 'Your account' : 'Sign in']]
   return <App$.Provider value={ctx}>
     <header className={'top' + (route === 'week' ? ' over' : '')}><div className="wrap">
+      {/* Logan 2026-12-18: the glowing name from over the picture moved up here, a little bigger, and the round mark beside it removed */}
       <a className="mark" href="#week">Brownstone Kitchen</a>
       <nav className="main" aria-label="Main">{nav.map(([h, t]) => <a key={h} href={'#' + h} aria-current={route === h ? 'page' : undefined}>{t}</a>)}
         {isStaff(me) && <a href="#kitchen" aria-current={route === 'kitchen' ? 'page' : undefined}>Kitchen</a>}</nav>
@@ -61,15 +64,22 @@ export function App() {
       {route === 'archive' && <Archive />}
       {route === 'story' && <Story />}
       {route === 'starter' && <Starter path={hash.slice(8)} />}
+      {route === 'allergies' && <Allergies />}
+      {route === 'privacy' && <Privacy />}
+      {route === 'terms' && <Terms />}
       {route === 'kitchen' && <Suspense fallback={<div className="wrap page muted">Loading the kitchen…</div>}><Kitchen /></Suspense>}
     </main>
     <footer><div className="wrap">
-      <div><span className="mark">Brownstone Kitchen</span><p>Sourdough, country breads and crackers from a Harlem kitchen. A fresh bake each week, picked up Friday to Monday.</p>
+      {/* Logan 2026-12-18: "make all of this much much smaller" */}
+      <div><span className="mark"><Logo size={44} className="foot" />Brownstone Kitchen</span><p>Sourdough, country breads and crackers from a Harlem kitchen. A fresh bake each week, picked up Friday to Monday.</p>
         <p className="small" style={{ opacity: .7 }}>The pickup address arrives with your confirmation.</p>
         <p className="small" style={{ opacity: .7 }}>A <a href="https://mentisveritas.com/" rel="noopener" style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}>Mentis Veritas</a> product.</p></div>
-      <div><a href="#week">This week’s bake</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a><a href="#starter">Let’s Bake</a></div>
+      <div><a href="#week">This week’s bake</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a><a href="#starter">Baker’s Education</a></div>
       <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">Join the list</a>}</div>
-    </div></footer>
+    </div>
+      {/* the fine print, kept small and out of the way (Logan 2026-12-18) */}
+      <p className="wrap fineprint"><a href="#allergies">Allergies</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></p>
+    </footer>
     {store.mode === 'demo' && <div className="demo">{showcase ? 'A first look at the shop. Ordering and accounts open with the first release.' : 'Preview: orders and accounts stay in this browser and nothing is charged. To see the kitchen side, sign in as kitchen@brownstone.test with the password bake-demo.'}</div>}
     {drawer && <BagDrawer onClose={() => setDrawer(false)} />}
   </App$.Provider>

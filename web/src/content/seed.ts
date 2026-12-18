@@ -25,16 +25,14 @@ export const seedProducts: Product[] = [
     ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'sesame seeds', 'poppy seeds', 'flax seeds', 'sunflower seeds', 'sea salt'], ['wheat', 'sesame'], 'bag', 1200, 54),
   P('seasonal-crackers', 'Seasonal cracker: orange, fennel and pepper', 'crackers', 'This winter’s cracker: dried orange peel, toasted fennel seed and black pepper. The flavour changes with the season.',
     ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'dried orange peel', 'fennel seed', 'black pepper', 'sea salt'], ['wheat'], 'bag', 1300, 56),
-  P('zaatar-crackers', 'Za’atar crackers', 'crackers', 'Brushed with olive oil and a bright mix of dried thyme, tangy sumac and toasted sesame.',
-    ['sourdough starter', 'whole wheat flour', 'extra virgin olive oil', 'dried thyme', 'sumac', 'sesame seeds', 'sea salt'], ['wheat', 'sesame'], 'bag', 1200, 55),
+  // Za'atar crackers taken off the products for now (Logan 2026-12-18); their stand-in recipe is in the history.
   P('pasta-night-kit', 'Pasta night kit', 'pantry', 'Bronze-cut dried pasta, a dried garlic, chili and lemon blend, and a card with the method. Serves four.',
     ['durum wheat semolina', 'water', 'dried garlic', 'chili flakes', 'dried lemon peel', 'black pepper', 'sea salt'], ['wheat'], 'box', 2000, 60),
   P('dill-brining-blend', 'Dill brining spice blend', 'pantry', 'A dill and mustard seed blend with a measured brine card, for your own kitchen.',
     ['dill seed', 'mustard seed', 'coriander seed', 'black peppercorns', 'bay leaf', 'chili flakes', 'dried garlic'], ['mustard'], 'bag', 1200, 70),
-  // Dried ancient starter (Logan 2026-12-16: "offer ancient sourdough starter send out ... for free with registration"). Free, one per
-  // order; orders need an account, so only members can have it. The starter series (#starter) tells people how to wake it.
-  P('ancient-starter', 'Ancient starter, dried', 'pantry', 'Dried flakes of the long-lived starter we bake with, with a card for waking it. Free for members.',
-    ['whole wheat flour', 'water'], ['wheat'], 'bag', 0, 75),
+  // The free dried ancient starter (slug ancient-starter, $0, one per order) is off the products for now (Logan 2026-12-18:
+  // "remove the free starter from the products for now"). To bring it back, restore it from the history and set
+  // ancient.offered in content/starter.ts.
   // Commercial kitchen line (Phase 2 on): fresh herbs we grow, fresh pasta, then pickles. Listed once that kitchen is producing (kitchen.phase).
   P('rosemary-focaccia', 'Fresh rosemary focaccia', 'artisan', 'The focaccia with rosemary we grow, cut that morning.',
     ['bread flour', 'water', 'extra virgin olive oil', 'fresh rosemary', 'flaky sea salt'], ['wheat'], 'each', 2000, 80, true),
@@ -81,7 +79,7 @@ export const seedProducts: Product[] = [
 
 // Products whose recipe, allergens and price Logan has not confirmed. The preview shows them; the database seed adds them
 // switched off, so they cannot appear on the live store until he turns each one on in the Kitchen page. Remove a slug once confirmed.
-export const unconfirmedSlugs = ['lemon-pepper-tagliatelle', 'saffron-pappardelle', 'squash-ravioli', 'black-pepper-crackers', 'seeded-crackers', 'zaatar-crackers', 'seasonal-crackers', 'giardiniera', 'sunday-sauce', 'margherita-pizza', 'saturday-pinwheel', 'special-pinwheel', 'scallion-chili-sourdough']
+export const unconfirmedSlugs = ['lemon-pepper-tagliatelle', 'saffron-pappardelle', 'squash-ravioli', 'black-pepper-crackers', 'seeded-crackers', 'seasonal-crackers', 'giardiniera', 'sunday-sauce', 'margherita-pizza', 'saturday-pinwheel', 'special-pinwheel', 'scallion-chili-sourdough']
 
 // Which part of the generated flat-lay photo shows a product (0 = left edge, 1 = right edge). Empty since 2026-12-16:
 // Where a product sits across the flat-lay photo (0 = left edge, 1 = right edge). Empty: Logan 2026-12-16 turned down the 3D
@@ -150,18 +148,20 @@ export function previewReleases(now = new Date()): Release[] {
     { id: `${tag}-m1`, start: nyIso(addDays(fri, 3), 17), end: nyIso(addDays(fri, 3), 18, 30), capacity: 10, booked: 0 },
     { id: `${tag}-m2`, start: nyIso(addDays(fri, 3), 18, 30), end: nyIso(addDays(fri, 3), 20), capacity: 10, booked: 0 },
   ]
-  const item = (slug: string, stock: number, sold: number, lim = 2, sort = 0, pickupDays: number[] | null = null) => ({ id: `ri-${slug}-${sort}`, productId: 'p-' + slug, stock, sold, limitPerCustomer: lim, priceCents: seedProducts.find(p => p.slug === slug)!.priceCents, sort, pickupDays })
+  // Logan 2026-12-18: show the scallion chili sourdough, baguette, Saturday pinwheel, Monday Margherita and every cracker as
+  // unavailable. They stay listed with 0 made, so they read "Not on the rack yet" and cannot be ordered.
+  const item = (slug: string, stock: number, sold: number, sort = 0, pickupDays: number[] | null = null) => ({ id: `ri-${slug}-${sort}`, productId: 'p-' + slug, stock, sold, priceCents: seedProducts.find(p => p.slug === slug)!.priceCents, sort, pickupDays })
   const prevFri = addDays(pickupFri, -7)
   return [
-    { id: 'rel-preview-2', number: 2, title: 'First Bake', weekOf: monday, story: 'Bread and crackers, Monday baguettes, plus fresh pasta, sauce, pickles and a Margherita pizza from the commercial kitchen.',
+    { id: 'rel-preview-2', number: 2, title: 'First Bake', weekOf: monday, story: 'Country sourdough and olive oil focaccia, plus fresh pasta, sauce and pickles from the commercial kitchen.',
       status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
-      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('scallion-chili-sourdough', 10, 0, 2, 2), item('baguette', 16, 0, 3, 13), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('black-pepper-crackers', 16, 0, 3, 15), item('seeded-crackers', 16, 0, 3, 16), item('zaatar-crackers', 16, 0, 3, 18), item('seasonal-crackers', 12, 0, 2, 17), item('saturday-pinwheel', 12, 0, 2, 5),
-        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('lemon-pepper-tagliatelle', 6, 0, 1, 7), item('saffron-pappardelle', 6, 0, 1, 7), item('squash-ravioli', 8, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10), item('margherita-pizza', 8, 0, 2, 11),   // day specials: Saturday only, Sunday only, Monday only
-        item('special-pinwheel', 0, 0, 2, 14), item('ancient-starter', 40, 3, 1, 15)],   // listed, none made yet: shows as not on the rack
+      items: [item('country-sourdough', 12, 0, 1), item('scallion-chili-sourdough', 0, 0, 2), item('baguette', 0, 0, 13), item('sea-salt-focaccia', 10, 0, 3), item('olive-oil-crackers', 0, 0, 4), item('black-pepper-crackers', 0, 0, 15), item('seeded-crackers', 0, 0, 16), item('seasonal-crackers', 0, 0, 17), item('saturday-pinwheel', 0, 0, 5),
+        item('egg-tagliatelle', 12, 0, 6), item('sage-ravioli', 10, 0, 7), item('lemon-pepper-tagliatelle', 6, 0, 7), item('saffron-pappardelle', 6, 0, 7), item('squash-ravioli', 8, 0, 7), item('garlic-dill-pickles', 12, 0, 8), item('giardiniera', 12, 0, 9), item('sunday-sauce', 12, 0, 10), item('margherita-pizza', 0, 0, 11),   // day specials: Saturday only, Sunday only, Monday only
+        item('special-pinwheel', 0, 0, 14)],   // listed, none made yet: shows as not on the rack
       slots: slots(pickupFri, 'p2') },
     { id: 'rel-preview-1', number: 1, title: 'Test bake for neighbors', weekOf: addDays(monday, -7), story: 'A small test run to set oven times and portions.',
       status: 'closed', opensAt: nyIso(addDays(monday, -8), 19), closesAt: nyIso(addDays(monday, -6), 22),
-      perOrderLimit: 6, items: [item('country-sourdough', 8, 8, 2, 1), item('olive-oil-crackers', 12, 11, 3, 2)],
+      items: [item('country-sourdough', 8, 8, 1), item('olive-oil-crackers', 12, 11, 2)],
       slots: slots(prevFri, 'p1').slice(2, 4) },
   ]
 }

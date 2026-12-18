@@ -18,7 +18,7 @@ function useBagData() {
   const total = lines.reduce((s, l) => s + l.qty * l.it.priceCents, 0)
   return { r: d?.r, lines, total, loaded: !!d }
 }
-const maxFor = (it: ReleaseItem) => Math.min(it.limitPerCustomer, it.stock - it.sold)
+const maxFor = (it: ReleaseItem) => Math.min(it.priceCents === 0 ? 1 : Infinity, it.stock - it.sold)   // free items: one per order
 const DayNote = ({ it }: { it: ReleaseItem }) => it.pickupDays?.length ? <div className="small muted">{dayWords(it.pickupDays)} pickup only</div> : null
 
 export function BagDrawer({ onClose }: { onClose: () => void }) {
@@ -48,7 +48,6 @@ export function Bag() {
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   if (!loaded) return <div className="wrap page muted">Loading…</div>
   if (!r || !lines.length) return <div className="wrap page"><h1>Your bag is waiting</h1><p className="prose muted">Nothing in it yet. The rack is just through here.</p><a className="btn" href="#week">See this week’s bake</a></div>
-  const units = lines.reduce((s, l) => s + l.qty, 0)
   // a window is offered only if every item in the bag is made for its day
   const blockers = (start: string) => lines.filter(l => !allowsDay(l.it, dayOf(start))).map(l => l.p.name)
   const fits = r.slots.some(s => !blockers(s.start).length)
@@ -83,9 +82,8 @@ export function Bag() {
           <td className="r"><Qty value={qty} max={maxFor(it)} label={p.name} onChange={n => setQty(it.id, n)} /></td>
           <td className="r">{money(qty * it.priceCents)}</td></tr>)}</tbody></table>
         <div className="total"><span>Total</span><span>{money(total)}</span></div>
-        {units > r.perOrderLimit && <div className="err" role="alert">One order holds up to {r.perOrderLimit} items this week. Take {units - r.perOrderLimit} out to continue.</div>}
         {err && <div className="err" role="alert">{err}</div>}
-        <button className="btn" style={{ width: '100%' }} disabled={showcase || !me || !picked || busy || units > r.perOrderLimit} onClick={reserve}>{showcase ? 'Ordering opens soon' : busy ? 'Reserving…' : `Reserve for ${money(total)}`}</button>
+        <button className="btn" style={{ width: '100%' }} disabled={showcase || !me || !picked || busy} onClick={reserve}>{showcase ? 'Ordering opens soon' : busy ? 'Reserving…' : `Reserve for ${money(total)}`}</button>
         <p className="small muted" style={{ marginTop: 8 }}>{showcase ? SHOWCASE_CLOSED : !picked ? 'Choose a pickup time to continue.' : !me ? 'Sign in to continue.' : 'Every order is paid ahead.'}</p>
       </div>
     </div>

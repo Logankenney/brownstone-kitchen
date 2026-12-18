@@ -6,7 +6,7 @@ import { Garland } from './ui'
 import { BakeLine } from './BakeLine'
 import { KitchenStrip } from './Story'
 import { useApp } from '../App'
-import { menuSections, keeps, keepsBySlug, unitWords } from '../content/seed'
+import { menuSections } from '../content/seed'
 import { media } from '../content/media'
 import { clock, fmtDay, money, store } from '../lib/store'
 import type { Product, Release, ReleaseItem } from '../lib/types'
@@ -15,7 +15,7 @@ import { track } from '../lib/track'
 
 /** The front of the page: Logan's own photo when there is one (media.front), otherwise the rendered Upper West Side
  *  street with its live layer (media.street), otherwise the painted lake film. Text sits over it. */
-function Hero({ children }: { children: React.ReactNode }) {
+function Hero({ children, quiet }: { children: React.ReactNode, quiet?: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const mode = media.front.src ? 'photo' : media.street.src ? 'street' : 'lake'
   useEffect(() => {
@@ -23,7 +23,7 @@ function Hero({ children }: { children: React.ReactNode }) {
     if (mode === 'street') { const phone = matchMedia('(max-width: 860px)'), f = street(cv.current, () => phone.matches ? streetFocus.phone : streetFocus.desktop); return () => f.stop() }
     if (mode === 'lake') { const f: Film = lake(cv.current); return () => f.stop() }
   }, [mode])
-  return <section className="hero" aria-label="This week">
+  return <section className={'hero' + (quiet ? ' quiet' : '')} aria-label="This week">
     <div className={'film' + (mode === 'street' ? ' street' : '')}>
       {mode === 'photo' ? <img src={media.front.src} alt={media.front.alt} fetchPriority="high" />
         : mode === 'street' ? <div className="push">
@@ -61,18 +61,15 @@ function ProductRow({ p, it, buy, days }: { p: Product; it?: ReleaseItem; buy?: 
   // Only items made for particular days say so; everything else can be picked up any day, which the day picker already shows.
   const own = (it ?? p).pickupDays, on = own?.length ? (days?.length ? days.filter(d => allowsDay(it ?? p, d)) : own) : []
   const when = on.length ? `Baked for ${dayWords(on)} pickup` : null
-  const size = p.unit === 'each' ? '' : unitWords[p.unit][0].toUpperCase() + unitWords[p.unit].slice(1) + '. '
   return <article className={'row' + (soon ? ' coming' : '')} id={'p-' + p.slug}>
     <ProductPic p={p} />
     <div className="what">
       <h3>{p.name}</h3>
       {when && <p className="when">{when}</p>}
       <p className="note">{p.description}</p>
-      <div className="ingr"><div className="lbl">What goes in</div><ul>{p.ingredients.map(x => <li key={x}>{x}</li>)}</ul></div>
-      <p className="small muted">{size}{keepsBySlug[p.slug] ?? keeps[p.category]}{p.allergens.length ? ` Contains ${p.allergens.join(', ')}.` : ''}</p>
     </div>
     <div className="buy">
-      <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && !soon && <small>Reserve up to {it.limitPerCustomer}</small>}</div>
+      <div className="price">{money(it?.priceCents ?? p.priceCents)}</div>
       {buy}
     </div>
   </article>
@@ -120,11 +117,13 @@ export function Week() {
   const mine = r.items.filter(it => bag[it.id]), count = mine.reduce((n, it) => n + bag[it.id], 0), total = mine.reduce((n, it) => n + bag[it.id] * it.priceCents, 0)
   // the day's sourdough: any sourdough loaf that can be picked up that day
   const bread = (d: number) => r.items.some(it => it.stock > 0 && allowsDay(it, d) && ps.find(p => p.id === it.productId)?.category === 'sourdough')
-  const only = (d: number) => r.items.filter(it => it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
+  // a day's specials, under its button; a day-only item with none made is left off
+  const only = (d: number) => r.items.filter(it => it.stock > 0 && it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
   return <>
-    <Hero>
-      {/* Logan 2026-12-16: over the picture, the name only (no release line, title, ordering state, pickup line, story or buttons) */}
-      <h1>Brownstone Kitchen</h1>
+    <Hero quiet>
+      {/* Logan 2026-12-16: over the picture, the name only; 2026-12-18 the name moved up into the header, so nothing shows
+          over the picture and the page heading is kept for screen readers only */}
+      <h1 className="vh">Brownstone Kitchen</h1>
     </Hero>
     <div className="wrap">
       <Welcome r={r} open={open} />
@@ -141,7 +140,7 @@ export function Week() {
           return <ProductRow key={it.id} p={p} it={it} days={days} buy={<>
             <Ticks stock={it.stock} sold={it.sold} p={p} open={open} />
             {open && left > 0 && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              <Qty value={q} max={Math.min(it.limitPerCustomer, left)} label={p.name} onChange={n => setQty(it.id, n)} />
+              <Qty value={q} max={it.priceCents === 0 ? Math.min(1, left) : left} label={p.name} onChange={n => setQty(it.id, n)} />
               {q > 0 && <button className="btn ghost" onClick={openBag}>View bag</button>}
             </div>}
             {open && left === 0 && <a className="small" href="#join" onClick={() => track('week', { kind: 'sold_out_tap' })}>Hear first when the next bake opens</a>}
@@ -150,7 +149,7 @@ export function Week() {
       <section className="band" aria-labelledby="how">
         <h2 id="how">How pickup works</h2>
         <ol className="steps">
-          <li><b>Fill your bag</b>Choose your loaves and a pickup window before ordering closes. Each order holds {r.perOrderLimit} items.</li>
+          <li><b>Fill your bag</b>Choose your loaves and a pickup window before ordering closes.</li>
           <li><b>We bake for you</b>Dough is mixed for the orders in hand, so every loaf already has a home when it leaves the oven.</li>
           <li><b>Come say hello</b>Stop by during your window. {c.pickup} Everything is paid ahead, so you just collect your bag.</li>
         </ol>

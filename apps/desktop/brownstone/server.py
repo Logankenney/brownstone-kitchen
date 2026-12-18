@@ -95,8 +95,7 @@ class App:
             if path == "/api/release":
                 return k.save_release(body)
             if path == "/api/release/item":
-                return k.set_item(body["release_id"], body["product_id"], body.get("qty_total"),
-                                  body.get("per_customer_limit"), body.get("price"))
+                return k.set_item(body["release_id"], body["product_id"], body.get("qty_total"), body.get("price"))
             if path == "/api/slot":
                 return k.save_slot(body)
             if path == "/api/order/status":

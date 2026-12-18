@@ -94,23 +94,27 @@ do $$ begin
 end $$;
 set role authenticated;
 
--- 4. repeating an item in one bag does not get round the per-person limit
+-- 4. an order holds at most 20 lines
 do $$ begin
   perform public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001',
-        '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":2},{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":2}]');
-  raise exception 'FAIL duplicate lines beat the limit';
-exception when sqlstate 'P0001' then raise notice 'PASS duplicate lines refused: %', sqlerrm; end $$;
+        (select jsonb_agg(jsonb_build_object('release_item_id', '80000000-0000-0000-0000-000000000001', 'qty', 1)) from generate_series(1, 21)));
+  raise exception 'FAIL an order took 21 lines';
+exception when sqlstate 'P0001' then raise notice 'PASS 21 lines refused: %', sqlerrm; end $$;
 -- and one account cannot fire off orders without pause
 do $$ declare i int; begin
   for i in 1..5 loop
     perform public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001',
           '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":1}]');
-    perform public.bk_cancel_my_order((select id from public.bk_orders where profile_id = auth.uid() and status = 'confirmed' limit 1));
   end loop;
   perform public.bk_place_order('70000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001',
         '[{"release_item_id":"80000000-0000-0000-0000-000000000001","qty":1}]');
   raise exception 'FAIL sixth order in ten minutes accepted';
 exception when sqlstate 'P0001' then raise notice 'PASS order rate limit: %', sqlerrm; end $$;
+-- and a customer cannot cancel their own order (Logan 2026-12-18: "no cancellations")
+do $$ begin
+  perform public.bk_cancel_my_order((select id from public.bk_orders where profile_id = auth.uid() and status = 'confirmed' limit 1));
+  raise exception 'FAIL a customer cancelled an order';
+exception when sqlstate 'P0001' then raise notice 'PASS customer cancel refused: %', sqlerrm; end $$;
 
 -- 6. no sign-in, no access
 reset role;
