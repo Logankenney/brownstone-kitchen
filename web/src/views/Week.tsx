@@ -42,13 +42,12 @@ function Welcome({ r, open }: { r: Release; open: boolean }) {
   const when = (iso: string) => `${fmtDay(iso, { weekday: 'long' })} at ${clock(iso)}`
   const state = open ? `Ordering open until ${when(r.closesAt)}` : Date.now() < Date.parse(r.opensAt) ? `Ordering opens ${when(r.opensAt)}` : 'Ordering has closed for this bake'
   return <section className="welcome" aria-labelledby="this-week">
-    <p className="kicker">This week’s bake</p>
-    <h2 id="this-week">{r.title}</h2>
+    <h2 id="this-week">This week’s bake</h2>
     {r.story && <p className="lede">{r.story}</p>}
     <ul className="facts-row">
       <li className={'state' + (open ? '' : ' off')}>{state}</li>
       <li>Pickup in Harlem, Friday to Monday</li>
-      <li>Pay when you pick up</li>
+      <li>Paid ahead, so pickup is quick</li>
     </ul>
   </section>
 }
@@ -84,7 +83,7 @@ function Menu<T>({ rows, product, render, divider }: { rows: T[]; product: (x: T
   const groups = menuSections.map(s => ({ s, rows: rows.filter(x => product(x)?.category === s.category) })).filter(g => g.rows.length)
   return <>{groups.map((g, i) => <div className="menu" key={g.s.category}>
     {i > 0 && <Garland theme={divider} />}
-    <header><h2>{g.s.title}</h2><p>{g.s.line}</p></header>
+    <header><h2>{g.s.title}</h2>{g.s.line && <p>{g.s.line}</p>}</header>
     {g.rows.map(x => render(x, product(x)!))}
   </div>)}</>
 }
@@ -153,7 +152,7 @@ export function Week() {
         <ol className="steps">
           <li><b>Fill your bag</b>Choose your loaves and a pickup window before ordering closes. Each order holds {r.perOrderLimit} items.</li>
           <li><b>We bake for you</b>Dough is mixed for the orders in hand, so every loaf already has a home when it leaves the oven.</li>
-          <li><b>Come say hello</b>Stop by during your window. {c.pickup} Pay at pickup, by card or cash.</li>
+          <li><b>Come say hello</b>Stop by during your window. {c.pickup} Everything is paid ahead, so you just collect your bag.</li>
         </ol>
         <BakeLine />
         {r.slots.length > 0 && <ul className="sched" aria-label="Pickup windows">{days.map(d => <li key={d}><b>{dayName(d)}</b>
@@ -162,7 +161,7 @@ export function Week() {
       {c.story[0] && <section className="band hearth" aria-labelledby="slow">
         <h2 id="slow">Made the slow way</h2>
         <p className="prose">{c.story[0]}</p>
-        <KitchenStrip max={3} />
+        <KitchenStrip max={6} />   {/* Logan 2026-12-17: "make this at least 6 pictures" */}
         <a className="btn ghost" href="#story">Read about our kitchen</a>
       </section>}
     </div>

@@ -28,8 +28,14 @@ export function supabaseStore(url: string, key: string): DataStore {
     lines: (r.bk_order_items ?? []).map((l: any) => ({ releaseItemId: l.release_item_id, productId: l.product_id, name: l.name, qty: l.qty, unitCents: l.unit_price_cents })),
     subtotalCents: r.subtotal_cents, taxCents: r.tax_cents, totalCents: r.total_cents, paymentStatus: r.payment_status, status: r.status, note: r.note ?? '', source: r.source,
     createdAt: r.created_at, updatedAt: r.updated_at, pickedUpAt: r.picked_up_at,
-    transactions: (r.bk_transactions ?? []).map((t: any) => ({ id: t.id, kind: t.kind, method: t.method, amountCents: t.amount_cents, at: t.created_at, note: t.note })) })
+    transactions: (r.bk_transactions ?? []).map((t: any) => ({ id: t.id, kind: t.kind, method: t.method, amountCents: t.amount_cents, at: t.created_at, note: t.note, ref: t.provider_ref ?? null })) })
   const ORDER = '*, bk_order_items(*), bk_transactions(*)'
+  // the kitchen's card actions (supabase/functions/bk-kitchen-pay): reader at pickup and card refunds
+  const kitchenPay = async (body: Record<string, unknown>, fallback: string) => {
+    const { data, error } = await sb.functions.invoke('bk-kitchen-pay', { body })
+    if (error || data?.error) { let m = data?.error; try { m = m ?? (await (error as any)?.context?.json())?.error } catch { /* no body */ } throw new Error(m ?? fallback) }
+    return data
+  }
 
   const store: DataStore = {
     mode: 'supabase',
@@ -57,7 +63,7 @@ export function supabaseStore(url: string, key: string): DataStore {
       return { mode: get('site.mode')?.mode === 'waitlist' ? 'waitlist' : 'store', phase: get('kitchen.phase')?.phase === 'apartment' ? 'apartment' : 'shared',
         story: Array.isArray(story?.paragraphs) ? story.paragraphs : typeof story?.text === 'string' ? story.text.split(/\n\s*\n/) : seedContent.story,
         history: Array.isArray(history) ? history : Array.isArray(history?.entries) ? history.entries : seedContent.history,
-        pickup: get('site.pickup')?.text ?? seedContent.pickup, divider: get('site.divider')?.theme ?? seedContent.divider } satisfies SiteContent
+        pickup: get('site.pickup')?.text ?? seedContent.pickup, divider: get('site.divider')?.theme ?? seedContent.divider, pay: { ...seedContent.pay!, ...(get('site.pay') ?? {}) } } satisfies SiteContent
     },
     async me() {
       const { data: { user } } = await sb.auth.getUser(); if (!user) return null
@@ -107,6 +113,11 @@ export function supabaseStore(url: string, key: string): DataStore {
     },
     async deleteNewsletter(id) { ok(await sb.from('bk_newsletters').delete().eq('id', id).neq('status', 'sent')); ping() },
     async newsletterAudience() { return ok(await sb.rpc('bk_newsletter_audience')) as number },
+    async startCardPayment(id) {
+      const { data, error } = await sb.functions.invoke('bk-card-checkout', { body: { order_id: id } })
+      if (error || data?.error || !data?.url) { let m = data?.error; try { m = m ?? (await (error as any)?.context?.json())?.error } catch { /* no body */ } throw new Error(m ?? 'The card page could not be opened. Try again, or use Zelle or Cash App.') }
+      return data.url as string
+    },
     async sendNewsletter(id, test) {
       const { data, error } = await sb.functions.invoke('bk-newsletter', { body: { newsletter_id: id, test } })
       if (error || data?.error) { let m = data?.error; try { m = m ?? (await (error as any)?.context?.json())?.error } catch { /* no body */ } throw new Error(m ?? 'The newsletter could not be sent. Try again.') }
@@ -145,13 +156,28 @@ export function supabaseStore(url: string, key: string): DataStore {
       if (c.history) rows.push({ key: 'site.history', body: c.history })
       if (c.pickup !== undefined) rows.push({ key: 'site.pickup', body: { text: c.pickup } })
       if (c.divider) rows.push({ key: 'site.divider', body: { theme: c.divider } })
+      if (c.pay) rows.push({ key: 'site.pay', body: c.pay })
       ok(await sb.from('bk_content').upsert(rows)); ping()
     },
     async allOrders(releaseId) { return ok(await sb.from('bk_orders').select(ORDER + ', bk_profiles(full_name, email, allergy_note)').eq('release_id', releaseId).order('created_at')).map(order) },
     async setStatus(id, status) { ok(await sb.from('bk_orders').update({ status, picked_up_at: status === 'picked_up' ? new Date().toISOString() : null }).eq('id', id)); ping() },
-    async recordPayment(id, method, amountCents) {
+    async refundOrder(id, amountCents, method, note) {
+      const { data, error } = await sb.rpc('bk_refund_order', { p_order: id, p_amount_cents: amountCents, p_method: method, p_note: note ?? null })
+      if (error) throw new Error(/only \d+ cents/.test(error.message) ? `That is more than was paid on this order.` : error.message)
+      ping(); return data as string
+    },
+    async cardRefund(id, amountCents) {
+      const data = await kitchenPay({ action: 'card_refund', order_id: id, amount_cents: amountCents }, 'Stripe did not take the refund. Try again, or refund it in the Stripe dashboard.')
+      ping(); return data.message as string
+    },
+    async reader(action, orderId, paymentIntent) {
+      const data = await kitchenPay({ action: `reader_${action}`, order_id: orderId, payment_intent: paymentIntent }, 'The card reader did not answer. Try again.')
+      if (data.state === 'done') ping()
+      return { state: data.state, message: data.message, paymentIntent: data.payment_intent ?? paymentIntent }
+    },
+    async recordPayment(id, method, amountCents, note) {
       const { data: { user } } = await sb.auth.getUser()
-      ok(await sb.from('bk_transactions').insert({ order_id: id, kind: 'payment', method, amount_cents: amountCents, by_profile: user?.id }))
+      ok(await sb.from('bk_transactions').insert({ order_id: id, kind: 'payment', method, amount_cents: amountCents, by_profile: user?.id, note: note ?? null }))
       ok(await sb.from('bk_orders').update({ payment_status: 'paid' }).eq('id', id)); ping()
     },
     async activity(): Promise<ActivityEvent[]> {

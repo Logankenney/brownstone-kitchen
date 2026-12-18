@@ -90,7 +90,7 @@ export const unconfirmedSlugs = ['lemon-pepper-tagliatelle', 'saffron-pappardell
 export const photoCrop: Record<string, number> = {}
 // The bake list's sections, in menu order, each with its line.
 export const menuSections: { category: Product['category']; title: string; line: string }[] = [
-  { category: 'sourdough', title: 'Sourdough', line: 'Two days from starter to crust. Baked dark, in covered pots.' },
+  { category: 'sourdough', title: 'Sourdough', line: '' },   // Logan 2026-12-17 removed this section's line,
   { category: 'artisan', title: 'Breads and bakes', line: 'Slow doughs, good olive oil, shaped by hand.' },
   { category: 'crackers', title: 'Crackers', line: 'Rolled thin from the week’s starter and baked until they snap.' },
   { category: 'pantry', title: 'Pantry', line: 'Kits and blends for your own kitchen.' },
@@ -112,6 +112,7 @@ export const keepsBySlug: Record<string, string> = {
 }
 
 export const seedContent: SiteContent = {
+  pay: { zelle: '', zelleName: 'Brownstone Kitchen', cashapp: '', cards: false },   // Logan fills these in on the Kitchen page; cards stays off until Stripe is set up
   divider: 'pantry',   // the garland between items; themes live in content/dividers.tsx
   mode: 'store', phase: 'apartment',   // Phase 1: selling is on, the home line only; switch to 'shared' when the commercial kitchen starts producing
   story: [

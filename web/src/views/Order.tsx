@@ -1,10 +1,51 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp } from '../App'
 import { fmtTime, money, payWords, slotLabel, statusWords, store } from '../lib/store'
 import type { OrderStatus } from '../lib/types'
 import { useLive } from './ui'
+import type { Order, PayLinks } from '../lib/types'
 
 const path: OrderStatus[] = ['confirmed', 'ready', 'picked_up']
+
+/** Every order is paid ahead (Logan 2026-12-17). A card goes through Stripe's own page (when "Take cards" is on; the order
+ *  turns paid by itself when Stripe confirms). Zelle has no payment link, so it shows who to send to and a copy button;
+ *  Cash App opens with the amount filled in. The kitchen marks Zelle and Cash App payments paid when the money arrives. */
+function PayAhead({ o, pay }: { o: Order; pay: PayLinks }) {
+  const [copied, setCopied] = useState('')
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const copy = (k: string, v: string) => navigator.clipboard?.writeText(v).then(() => setCopied(k), () => {})
+  const dollars = (o.totalCents / 100).toFixed(2), tag = pay.cashapp.trim().replace(/^\$?/, '$')
+  // back from Stripe's page: the payment is confirmed by Stripe a moment later, and this page turns Paid by itself
+  const back = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(CARD_KEY) === o.code
+  useEffect(() => { if (!back) return; const t = setInterval(() => store.order(o.code).then(x => { if (x && x.paymentStatus !== 'pay_at_pickup') { sessionStorage.removeItem(CARD_KEY); location.reload() } }), 4000)
+    const stop = setTimeout(() => clearInterval(t), 90_000); return () => { clearInterval(t); clearTimeout(stop) } }, [back, o.code])
+  const card = async () => {
+    setBusy(true); setErr('')
+    try { const url = await store.startCardPayment(o.id); if (url) { sessionStorage.setItem(CARD_KEY, o.code); location.assign(url) } else setBusy(false) }
+    catch (e: any) { setErr(e.message); setBusy(false) }
+  }
+  if (!pay.cards && !pay.zelle.trim() && !pay.cashapp.trim()) return <p className="small muted">Payment details are on their way by email.</p>
+  return <div className="payahead">
+    <h3>Pay ahead: {money(o.totalCents)}</h3>
+    {back ? <p className="ok" role="status">Thanks. Your card payment is being confirmed, and this page will say Paid in a moment.</p>
+      : <p className="small muted">{payHow(pay)}{(pay.zelle.trim() || pay.cashapp.trim()) && <> Put <b>{o.code}</b> in the note so we can match it.</>}</p>}
+    <div className="payways">
+      {pay.cards && !back && <button className="btn" onClick={card} disabled={busy}>{busy ? 'Opening the card page…' : `Pay ${money(o.totalCents)} by card`}</button>}
+      {pay.cashapp.trim() && <a className={'btn' + (pay.cards ? ' quiet' : '')} href={`https://cash.app/${encodeURIComponent(tag)}/${dollars}`} target="_blank" rel="noopener noreferrer">Pay {money(o.totalCents)} with Cash App</a>}
+      {pay.zelle.trim() && <div className="zelle"><b>Zelle</b> to {pay.zelle}{pay.zelleName && <> ({pay.zelleName})</>}
+        <span className="copyrow"><button className="btn quiet" onClick={() => copy('to', pay.zelle)}>{copied === 'to' ? 'Copied' : 'Copy Zelle'}</button>
+        <button className="btn quiet" onClick={() => copy('code', o.code)}>{copied === 'code' ? 'Copied' : 'Copy order code'}</button></span></div>}
+    </div>
+    {err && <div className="err" role="alert" style={{ marginTop: 10 }}>{err}</div>}
+    {pay.cards && <p className="small muted" style={{ margin: '10px 0 0' }}>Cards are handled by Stripe. Your card number never reaches us.</p>}
+  </div>
+}
+const CARD_KEY = 'bk-card-pending'
+function payHow(p: PayLinks) {
+  const apps = [p.zelle.trim() && 'Zelle', p.cashapp.trim() && 'Cash App'].filter(Boolean).join(' or ')
+  if (p.cards) return apps ? `Pay by card on Stripe's secure page, or by ${apps}.` : "Pay by card on Stripe's secure page."
+  return `Pay by ${apps}. We mark your order paid as soon as it arrives.`
+}
 
 export function OrderView({ code }: { code: string }) {
   const { me } = useApp()
@@ -30,6 +71,7 @@ export function OrderView({ code }: { code: string }) {
         <table className="lines"><tbody>{o.lines.map(l => <tr key={l.releaseItemId}><td>{l.qty} × {l.name}</td><td className="r">{money(l.qty * l.unitCents)}</td></tr>)}</tbody></table>
         <div className="total"><span>Total</span><span>{money(o.totalCents)}</span></div>
         <p className="small muted" style={{ marginTop: 8 }}>{payWords[o.paymentStatus]}.{o.note && <> Your note: “{o.note}”</>}</p>
+        {o.paymentStatus === 'pay_at_pickup' && o.status !== 'cancelled' && c.pay && <PayAhead o={o} pay={c.pay} />}
         {canCancel && <button className="btn ghost" onClick={async () => {
           try { await store.cancelOrder(o.id); setMsg('Cancelled. Your items are back on the rack for someone else.') } catch (e: any) { setMsg(e.message) } }}>Cancel order</button>}
         {msg && <div className="ok" style={{ marginTop: 12 }} role="status">{msg}</div>}
@@ -38,7 +80,7 @@ export function OrderView({ code }: { code: string }) {
         <p style={{ fontSize: 20, fontWeight: 700, margin: '0 0 6px' }}>{slot ? slotLabel(slot) : 'Pickup time to be set'}</p>
         <p className="small muted">{c.pickup}</p>
         {o.transactions.length > 0 && <><h2 style={{ marginTop: 20 }}>Payments</h2>
-          <ul className="log">{o.transactions.map(t => <li key={t.id}><b>{money(t.amountCents)}</b> {t.kind} by {t.method} <span className="muted">{fmtTime(t.at)}</span></li>)}</ul></>}
+          <ul className="log">{o.transactions.map(t => <li key={t.id}><b>{t.kind === 'refund' ? '−' : ''}{money(Math.abs(t.amountCents))}</b> {t.kind === 'refund' ? 'refunded' : t.kind} {t.method === 'transfer' ? `by ${t.note?.split(':')[0] || 'transfer'}` : t.method === 'card' ? 'by card' : `in ${t.method}`} <span className="muted">{fmtTime(t.at)}</span></li>)}</ul></>}
         <p className="small muted" style={{ marginTop: 12 }}>Keep this page open on pickup day: it changes the moment your order is ready.</p>
       </div>
     </div>

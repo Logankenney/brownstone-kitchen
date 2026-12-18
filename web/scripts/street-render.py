@@ -334,7 +334,7 @@ def rowhouse(x0, w, kind, flip, floors=4, bakery=False, seed=0, dim=False):
     add_box(trimm, dx0 - .5, dx1 + .5, -.32, .05, 4.6, 4.95); add_box(trimm, dx0 - .6, dx1 + .6, -.42, .05, 4.95, 5.08)
     if bakery:
         # Logan 2026-12-16: "remove purple wreath on door. lets build a logo and post it there instead": the round
-        # Brownstone Kitchen plaque (src/assets/brownstone-kitchen-logo.svg; scripts/brownstone-kitchen-logo.png is it at 1024 px) hangs on the door
+        # Brownstone Kitchen plaque, the bakery's brownstone in a roundel (src/assets/brownstone-kitchen-logo.svg; scripts/brownstone-kitchen-logo.png is it at 1024 px) hangs on the door
         logo_plaque((door_bay, .245, 3.5), .29)   # just proud of the door's raised panels (their faces are at y .27)
         for sx in (dx0 - .55, dx1 + .55):   # lanterns either side of the door
             add_box(IRON, sx - .1, sx + .1, -.26, -.06, 3.0, 3.42); add_box(LAMPGLASS, sx - .07, sx + .07, -.23, -.09, 3.05, 3.36)

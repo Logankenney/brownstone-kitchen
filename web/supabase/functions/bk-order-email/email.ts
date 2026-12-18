@@ -25,7 +25,7 @@ export function windowLabel(s: { start: string; end: string }) {
   return `${day}, ${a.replace(/ (am|pm)$/, m => (b.endsWith(m) ? '' : m))} to ${b}`
 }
 const payLine = (p: string, total: number) =>
-  p === 'paid' ? `Paid: ${money(total)}.` : p === 'comped' ? 'This one is on us.' : `You pay ${money(total)} at pickup.`
+  p === 'paid' ? `Paid: ${money(total)}.` : p === 'comped' ? 'This one is on us.' : `Still to pay: ${money(total)}, before pickup.`
 
 export function renderOrderEmail(kind: EmailKind, o: EmailOrder, s: EmailSettings): RenderedEmail {
   const first = (o.customerName || '').trim().split(/\s+/)[0] || 'there'

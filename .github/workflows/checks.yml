@@ -52,6 +52,8 @@ jobs:
         run: node --test analytics/tests/functions.test.ts
       - name: Newsletter email tests
         run: node --test web/supabase/functions/_shared/newsletter.test.ts
+      - name: Card payment tests (Stripe)
+        run: node --test web/supabase/functions/_shared/stripe.test.ts
       - name: Analytics migration checks on a throwaway Postgres
         working-directory: analytics/supabase/tests
         run: bash run_local.sh ../../../supabase

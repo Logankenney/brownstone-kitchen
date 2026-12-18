@@ -46,7 +46,7 @@ database; and the public pages don't mention pasta or pickles.
 
 Three emails go out automatically to signed-in customers (walk-in orders entered on the Kitchen page get none):
 
-- **Reserved**: order code, items, pickup window, pickup address, total to pay at pickup, link to track it.
+- **Reserved**: order code, items, pickup window, pickup address, total and whether it is paid, link to track it.
 - **Ready**: sent when you press Mark ready.
 - **Cancelled**: sent when the customer or you cancel.
 

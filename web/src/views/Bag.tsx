@@ -71,7 +71,7 @@ export function Bag() {
         <div className="card"><h2>Note for the kitchen</h2>
           <label className="f">Optional<span className="h">Sliced or whole, running late, a birthday: tell us anything that helps.</span>
             <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={300} /></label>
-          <p className="small muted" style={{ margin: 0 }}>You pay when you pick up, by card or cash.</p>
+          <p className="small muted" style={{ margin: 0 }}>Every order is paid ahead. Once you reserve, your order page has Zelle and Cash App to pay.</p>
         </div>
         {!me && <div className="card"><h2>Sign in to reserve</h2><p className="small muted">Your account keeps your orders in one place and shows you when they’re ready on pickup day.</p><AuthForm /></div>}
       </div>
@@ -85,7 +85,7 @@ export function Bag() {
         {units > r.perOrderLimit && <div className="err" role="alert">One order holds up to {r.perOrderLimit} items this week. Take {units - r.perOrderLimit} out to continue.</div>}
         {err && <div className="err" role="alert">{err}</div>}
         <button className="btn" style={{ width: '100%' }} disabled={showcase || !me || !picked || busy || units > r.perOrderLimit} onClick={reserve}>{showcase ? 'Ordering opens soon' : busy ? 'Reserving…' : `Reserve for ${money(total)}`}</button>
-        <p className="small muted" style={{ marginTop: 8 }}>{showcase ? SHOWCASE_CLOSED : !picked ? 'Choose a pickup time to continue.' : !me ? 'Sign in to continue.' : 'Nothing is charged now. You pay at pickup.'}</p>
+        <p className="small muted" style={{ marginTop: 8 }}>{showcase ? SHOWCASE_CLOSED : !picked ? 'Choose a pickup time to continue.' : !me ? 'Sign in to continue.' : 'Every order is paid ahead.'}</p>
       </div>
     </div>
   </div>
