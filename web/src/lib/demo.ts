@@ -168,12 +168,8 @@ export const demoStore: DataStore = {
     o.transactions.push({ id: uid('t'), kind: 'payment', method: 'card', amountCents: o.totalCents, at: now(), note: 'Stripe (preview)', ref: uid('pi_preview_') }); o.paymentStatus = 'paid'
     log(d, 'transaction', o.id, 'insert', { code: o.code, method: 'card', amount_cents: o.totalCents }); save(); return null
   },
-  async cancelOrder(id) {
-    const d = load(); const u = me(d); const o = d.orders.find(x => x.id === id && x.profileId === u?.id); if (!o) throw new Error('No such order.')
-    const r = d.releases.find(x => x.id === o.releaseId)!
-    if (o.status !== 'confirmed' || Date.now() > Date.parse(r.closesAt)) throw new Error('This order can no longer be cancelled online. Message the kitchen.')
-    o.status = 'cancelled'; o.updatedAt = now(); log(d, 'order', o.id, 'cancelled_by_customer', { code: o.code }); save(); return clone(o)
-  },
+  // Logan 2026-12-18: "no cancellations" — every sale is final; staff cancel in the Kitchen
+  async cancelOrder(_id) { throw new Error('Orders can’t be cancelled; every sale is final. Message the kitchen if something is wrong.') },
   async newsletters() { const d = load(); return clone((d.newsletters ?? []).filter(n => n.status === 'sent' || staff(d))).sort((a, b) => (b.sentAt ?? b.createdAt).localeCompare(a.sentAt ?? a.createdAt)) },
   async unsubscribe(token) {
     // the preview has no signed links: a token is the member's id, and only the signed-in member can use their own
