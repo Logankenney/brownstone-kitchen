@@ -30,13 +30,18 @@ export const series = {
   pass: 8,
 }
 
-/** The free dried starter for members. It is a $0 pantry product in the store (slug below), one per member's order.
+/** The free dried starter for members: a $0 pantry product in the store (slug below), one per member's order.
+ *  Off for now (Logan 2026-12-18: "remove the free starter from the products for now"): offered = false hides the
+ *  "Adopt our ancient starter" card, the lesson buttons and the "Members get a packet free" line.
  *  The story line is a stand-in until Logan gives the starter's real history. */
 export const ancient = {
+  offered: false,
   slug: 'ancient-starter',
   name: 'Ancient starter, dried',
   line: 'Dried flakes of the long-lived starter we bake with, ready to wake in your kitchen. Free for members.',
 }
+
+const ancientOffer = ancient.offered ? ['Members get a packet free: add it to any pickup order.'] : []
 
 const lessonsList: Lesson[] = [
   {
@@ -54,7 +59,7 @@ const lessonsList: Lesson[] = [
     lead: 'You can raise a baby from nothing but flour and water, or adopt one that is already grown and has been dried to sleep. Either way the kit is the same and very small.',
     blocks: [
       { h: 'Start from new', p: ['Flour and water, a warm spot and about one to two weeks. You catch the wild yeast that is already on the flour. It is the slower way, and the most satisfying.'] },
-      { h: 'Wake the ancient powder', p: ['Our dried starter is a grown, settled culture that has been dried into flakes so it can sleep in a packet. It already knows how to raise bread, so it usually wakes and rises within three to seven days. Members get a packet free: add it to any pickup order.'] },
+      { h: 'Wake the ancient powder', p: ['Our dried starter is a grown, settled culture that has been dried into flakes so it can sleep in a packet. It already knows how to raise bread, so it usually wakes and rises within three to seven days.'].concat(ancientOffer) },
       { h: 'The kit', list: ['A clear glass jar of about 1 liter (a quart), so you can watch it rise. A wide mouth makes stirring easy.', 'A kitchen scale that reads in grams. Cups vary too much for something this small.', 'A spoon or small spatula, and a rubber band or tape to mark the level after each feed.', 'A loose lid or a cloth. Gas must escape, so never screw a lid on tight.', 'A second clean jar, for moving day.'] },
       { h: 'Flour and water', p: ['To start from new, use whole grain flour: whole rye or whole wheat. It carries more wild yeast and food, so it starts faster. Once lively, feed it unbleached bread or all-purpose flour, with a little whole grain if you like. Avoid bleached flour.', 'Use water you would drink, lukewarm, about 80°F (27°C). If your tap water tastes of chlorine, use filtered water.'] },
       { h: 'A warm spot', p: ['Starters like 75 to 80°F (24 to 27°C). On top of the fridge, or in the oven with only the light on (leave a note on the door), both work. In a cold apartment it still works, just more slowly.'] },

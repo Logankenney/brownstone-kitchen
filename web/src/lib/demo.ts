@@ -18,7 +18,7 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
     content: { ...clone(seedContent), mode: 'store', phase: 'shared' }, notices: welcome(),   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
-    previewLines: 10,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
+    previewLines: 11,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
@@ -59,6 +59,13 @@ function load(): Db {
       for (const i of cur.items) { const p = db.products.find(x => x.id === i.productId); if (p && (off.includes(p.slug) || p.category === 'crackers')) i.stock = 0 }
       if (src) cur.story = src.story
     }
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
+  // Logan, 2026-12-18: the free starter is off the products for now; a saved preview drops it once (its orders keep their lines)
+  if (db && (db.previewLines ?? 1) < 11) {
+    db.previewLines = 11
+    db.products = db.products.filter(x => x.id !== 'p-ancient-starter')
+    for (const r of db.releases) r.items = r.items.filter(i => i.productId !== 'p-ancient-starter')
     try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
   }
   // notes from the baker came after the first previews: start a saved preview with the welcome note

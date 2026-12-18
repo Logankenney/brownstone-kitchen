@@ -82,13 +82,13 @@ function Home({ p }: { p: Progress }) {
       <div className="sb-hero-jar"><Jar level={.25 + .6 * p.read.length / lessons.length} mood={p.read.length ? 'happy' : 'sleepy'} size={200} /></div>
     </section>
 
-    <div className="sb-cols">
+    <div className="sb-cols" style={ancient.offered ? undefined : { gridTemplateColumns: '1fr' }}>
       <div>
         <section className="card"><h2>About this series</h2><div className="prose small-prose">{series.about.map((t, i) => <p key={i}>{t}</p>)}</div>
           <p className="sb-note">{series.note}</p></section>
         <section className="card"><h2>What you will learn</h2><ul className="sb-ticks">{series.learn.map(t => <li key={t}>{t}</li>)}</ul></section>
       </div>
-      <FreeStarter />
+      {ancient.offered && <FreeStarter />}
     </div>
 
     <section className="sb-toc" aria-labelledby="toc">
@@ -161,7 +161,7 @@ function LessonPage({ l, p, setP }: { l: Lesson; p: Progress; setP: (p: Progress
       <div className="sb-main">{l.blocks.map(b => <BlockView key={b.h} b={b} />)}</div>
       <aside className="sb-facts"><h2>Worth knowing</h2><ul>{l.facts.map(f => <li key={f}>{f}</li>)}</ul>
         {l.id === 'checking-and-monitoring' && <a className="btn" href={href('journal')}>Open the baby journal</a>}
-        {(l.id === 'two-ways-to-begin' || l.id === 'first-grow') && <a className="btn ghost" href="#starter">Get the free ancient starter</a>}</aside>
+        {ancient.offered && (l.id === 'two-ways-to-begin' || l.id === 'first-grow') && <a className="btn ghost" href="#starter">Get the free ancient starter</a>}</aside>
     </div>
     <div ref={end} />
     <nav className="sb-pager" aria-label="Next and previous">
