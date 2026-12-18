@@ -9,7 +9,7 @@ parlor windows of bread under pendant lamps, a head-on stoop between brownstone 
 and a lamp post on the sidewalk. No snow, stars, wreaths or Christmas lights.
 
 The animation is CSS inside the SVG, so it plays as an <img> and inline: windows breathe, the sign's glow rises and
-falls, the pendants sway, the lanterns flicker, steam leaves the chimney and the door opens now and then. Reduced
+falls, the pendants sway, the lanterns flicker, steam leaves the chimney; the door stays shut. Reduced
 motion gets the still. Printers and rasterisers see the first frame, which is the finished picture.
 
 Writes src/assets/brownstone-kitchen-logo.svg (the full logo) and src/assets/brownstone-kitchen-mark.svg (the disc only,
@@ -91,33 +91,35 @@ def scene(sign=True):
     s = []
     s.append('<rect width="512" height="512" fill="url(#bkl-sky)"/>')
     # neighbours, a shade darker so the bakery stands out
-    s.append(f'<rect x="56" y="122" width="96" height="300" fill="#5c3226"/><rect x="52" y="114" width="100" height="9" fill="#cfc3a8" opacity=".75"/>')
-    s.append(f'<rect x="360" y="116" width="104" height="306" fill="#653628"/><rect x="360" y="108" width="108" height="9" fill="#cfc3a8" opacity=".75"/>')
-    for (x, y, lit) in [(78, 140, 1), (116, 140, 0), (78, 214, 0), (116, 214, 1), (382, 134, 0), (420, 134, 1), (382, 210, 1), (420, 210, 0)]:
+    s.append(f'<rect x="56" y="60" width="96" height="362" fill="#5c3226"/><rect x="52" y="52" width="100" height="9" fill="#cfc3a8" opacity=".75"/>')
+    s.append(f'<rect x="360" y="54" width="104" height="368" fill="#653628"/><rect x="360" y="46" width="108" height="9" fill="#cfc3a8" opacity=".75"/>')
+    for (x, y, lit) in [(78, 72, 0), (116, 72, 1), (382, 66, 1), (420, 66, 0), (78, 140, 1), (116, 140, 0), (78, 214, 0), (116, 214, 1), (382, 134, 0), (420, 134, 1), (382, 210, 1), (420, 210, 0)]:
         s.append(f'<rect x="{x-2}" y="{y-6}" width="24" height="4" fill="{CREAM_D}" opacity=".8"/>'
                  f'<rect x="{x}" y="{y}" width="20" height="40" fill="{"#d9a560" if lit else "#2b1f1a"}" opacity="{.85 if lit else 1}"/>'
                  f'<path d="M{x+10} {y}V{y+40}M{x} {y+20}H{x+20}" stroke="#8d6a52" stroke-width="1.2"/>')
     # chimney and steam from the ovens
-    s.append(f'<rect x="318" y="74" width="18" height="26" fill="{BRICK_D}"/><rect x="315" y="71" width="24" height="5" fill="#5e2e21"/>')
+    s.append(f'<rect x="318" y="12" width="18" height="26" fill="{BRICK_D}"/><rect x="315" y="9" width="24" height="5" fill="#5e2e21"/>')
     for i in range(3):
-        s.append(f'<path class="bkl-steam {d(i*2)}" d="M327 68c-5-6 5-10 0-16c-5-6 5-10 0-16" fill="none" stroke="#e9e4dc" stroke-width="5" stroke-linecap="round"/>')
+        s.append(f'<path class="bkl-steam {d(i*2)}" d="M327 6c-5-6 5-10 0-16c-5-6 5-10 0-16" fill="none" stroke="#e9e4dc" stroke-width="5" stroke-linecap="round"/>')
     # the bakery's front
-    s.append(f'<rect x="150" y="100" width="212" height="300" fill="url(#bkl-brick)"/>')
-    s.append(f'<rect x="150" y="100" width="212" height="300" fill="url(#bkl-coursing)" opacity=".5"/>')
-    s.append(f'<rect x="144" y="92" width="224" height="12" fill="{CREAM}"/><rect x="144" y="102" width="224" height="3" fill="{CREAM_D}"/>')
-    s.append(''.join(f'<rect x="{150+i*9.5:.1f}" y="105" width="4" height="4" fill="{CREAM}"/>' for i in range(23)))
+    s.append(f'<rect x="150" y="38" width="212" height="362" fill="url(#bkl-brick)"/>')
+    s.append(f'<rect x="150" y="38" width="212" height="362" fill="url(#bkl-coursing)" opacity=".5"/>')
+    s.append(f'<rect x="144" y="30" width="224" height="12" fill="{CREAM}"/><rect x="144" y="40" width="224" height="3" fill="{CREAM_D}"/>')
+    s.append(''.join(f'<rect x="{150+i*9.5:.1f}" y="43" width="4" height="4" fill="{CREAM}"/>' for i in range(23)))
     for bx in (146, 254, 362):
-        s.append(f'<path d="M{bx-4} 104h8v12q-4 4-8 0z" fill="{CREAM}"/>')
+        s.append(f'<path d="M{bx-4} 42h8v12q-4 4-8 0z" fill="{CREAM}"/>')
     for i, x in enumerate((168, 239, 310)):
+        # two upper floors (Logan 2026-12-18: "it should be one story taller")
+        s.append(window(x, 60, 34, 50, delay=i * 1.3 + .5))
         s.append(window(x, 122, 34, 50, delay=i * 1.7))
     # under the awning: the parlor floor
     s.append(f'<rect x="150" y="222" width="212" height="96" fill="url(#bkl-brick)"/>')
-    # door: cream surround, the red door that opens now and then onto the warm room, a fanlight, the round plaque
+    # door: cream surround, the red door, kept shut (Logan 2026-12-18: "door closed"), a fanlight, the round plaque
     s.append(f'<rect x="160" y="228" width="64" height="6" fill="{CREAM}"/><rect x="162" y="234" width="6" height="82" fill="{CREAM}"/><rect x="216" y="234" width="6" height="82" fill="{CREAM}"/>')
     s.append(f'<rect x="168" y="234" width="48" height="10" fill="url(#bkl-lit2)"/><path d="M192 234V244M180 234V244M204 234V244" stroke="{CREAM}" stroke-width="1.2"/>')
     s.append(f'<rect x="168" y="244" width="48" height="2" fill="{CREAM}"/>')
     s.append(f'<rect x="170" y="246" width="44" height="70" fill="url(#bkl-lit2)"/><rect x="170" y="290" width="44" height="26" fill="#c98c4c" opacity=".5"/>')
-    s.append('<g class="bkl-door">'
+    s.append('<g>'
              f'<rect x="170" y="246" width="44" height="70" fill="url(#bkl-door)"/>'
              f'<rect x="175" y="252" width="34" height="26" rx="1.5" fill="none" stroke="#c4403a" stroke-width="1.2"/>'
              f'<rect x="175" y="284" width="15" height="27" rx="1.5" fill="none" stroke="#c4403a" stroke-width="1.2"/><rect x="194" y="284" width="15" height="27" rx="1.5" fill="none" stroke="#c4403a" stroke-width="1.2"/>'
@@ -190,9 +192,7 @@ CSS = """.bkl-glow{animation:bkl-breathe 6s ease-in-out infinite alternate}
 @keyframes bkl-flick{0%{opacity:1}23%{opacity:.82}27%{opacity:1}61%{opacity:.9}64%{opacity:.72}68%{opacity:1}}
 .bkl-steam{opacity:0;transform-box:fill-box;transform-origin:50% 100%;animation:bkl-steam 6s ease-out infinite}
 @keyframes bkl-steam{0%{opacity:0;transform:translateY(6px) scale(.6)}25%{opacity:.5}100%{opacity:0;transform:translateY(-30px) scale(1.4)}}
-.bkl-door{transform-box:fill-box;transform-origin:0 50%;animation:bkl-door 14s ease-in-out infinite}
-@keyframes bkl-door{0%,62%,96%,100%{transform:scaleX(1)}70%,86%{transform:scaleX(.22)}}
-@media (prefers-reduced-motion:reduce){.bkl-glow,.bkl-sign,.bkl-sway,.bkl-flick,.bkl-steam,.bkl-door{animation:none}.bkl-steam{opacity:0}}
+@media (prefers-reduced-motion:reduce){.bkl-glow,.bkl-sign,.bkl-sway,.bkl-flick,.bkl-steam{animation:none}.bkl-steam{opacity:0}}
 """
 
 def css():
@@ -213,7 +213,7 @@ def svg(full=True):
     # the mark (favicon) zooms in on the bakery so it reads at 32 px
     # the full logo steps back a little so the roof, the chimney's steam and the water tower show; the mark (favicon)
     # zooms in on the bakery so it reads at 32 px
-    zoom = ' transform="translate(256 300) scale(.86) translate(-256 -300)"' if full else ' transform="translate(256 262) scale(1.42) translate(-256 -262)"'
+    zoom = ' transform="translate(56.3 70) scale(.78)"' if full else ' transform="translate(256 262) scale(1.42) translate(-256 -262)"'
     body = (ring() if full else '') + f'<g clip-path="url(#bkl-disc)"><g{zoom}>{scene(sign=full)}</g></g>' + \
         f'<circle cx="{C}" cy="{C}" r="{r+1}" fill="none" stroke="#d8b46a" stroke-width="{3 if full else 10}"/>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img"><title>Brownstone Kitchen</title>'
