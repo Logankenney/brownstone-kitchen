@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { media } from '../content/media'
 import type { Product } from '../lib/types'
 import { cropFor, mediaUrl, store } from '../lib/store'
-import { defaultDivider, dividerRenamed, dividerThemes, Mini, type MiniKind } from '../content/dividers'
+import { defaultDivider, dividerRenamed, dividerThemes, Mini } from '../content/dividers'
+import { RackCrumbs, RackDefs, RackItem, rackKindFor } from '../content/rack'
 
 const ASPECT = 1280 / 542   // the flat-lay photo
 const BOX = 4 / 5           // product frame
@@ -10,8 +11,6 @@ const BOX = 4 / 5           // product frame
 type ShapeKey = 'boule' | 'batard' | 'slab' | 'crackers' | 'pasta' | 'jar' | 'pizza' | 'pinwheel' | 'bag'
 const shapeFor = (p: Product): ShapeKey => p.unit === 'jar' ? 'jar' : /pizza/.test(p.slug) ? 'pizza' : /pinwheel/.test(p.slug) ? 'pinwheel' : p.category === 'pantry' ? 'bag' : p.category === 'crackers' ? 'crackers' : p.category === 'pasta' ? 'pasta' : p.category === 'pickles' ? 'jar'
   : p.category === 'artisan' ? 'slab' : /rye|seed|grain/.test(p.slug) ? 'batard' : 'boule'
-/** the little drawing that stands for one of this product on the rack */
-const miniFor = (p: Product): MiniKind => /sauce/.test(p.slug) ? 'sauce' : p.category === 'pantry' ? (p.unit === 'box' ? 'box' : 'bag') : shapeFor(p)
 const SWIRL = Array.from({ length: 71 }, (_, i) => { const a = i / 20 * 2 * Math.PI, q = 58 * i / 70; return `${i ? 'L' : 'M'}${(100 + q * Math.cos(a)).toFixed(1)} ${(125 + q * Math.sin(a)).toFixed(1)}` }).join('')
 
 /** The product's own photo if the kitchen uploaded one, else its rendered picture (scripts/product-render.py), else its crop
@@ -60,8 +59,9 @@ export function Ticks({ stock, sold, p, open = true }: { stock: number; sold: nu
     : left < stock ? [`${n(left)} left of ${stock}`, say(['Neighbors are calling theirs. One is still yours.', 'Going steadily. Plenty of warmth left on the shelf.', 'Finding homes all week. Save yours.'])]
     : [`All ${n(left)} on the rack`, say(['Baked to order. Early birds do best.', 'A full shelf, waiting for its people.', 'Fresh for pickup day. Save yours early.', 'Made in small numbers, so the first ones go first.'])]
   return <div className={'rackbox' + (low ? ' low' : '') + (left ? '' : ' gone')}>
-    <div className="rack" aria-hidden="true" style={{ '--cols': cols, '--w': Math.min(30, Math.floor((246 - 3 * (cols - 1)) / cols)) + 'px' } as CSSProperties}>{Array.from({ length: shown }, (_, i) => i < on ? <Mini key={i} kind={p ? miniFor(p) : 'boule'} />
-      : <svg key={i} className="crumbs" viewBox="0 0 24 22"><circle cx="7.5" cy="19.5" r="1.2" /><circle cx="12.5" cy="20.5" r=".9" /><circle cx="16.5" cy="19" r="1.1" /></svg>)}</div>
+    <RackDefs />
+    <div className="rack" aria-hidden="true" style={{ '--cols': cols, '--w': Math.min(40, Math.floor((244 - 4 * (cols - 1)) / cols)) + 'px' } as CSSProperties}>{Array.from({ length: shown }, (_, i) => i < on
+      ? <RackItem key={i} kind={p ? rackKindFor(p) : 'boule'} /> : <RackCrumbs key={i} seed={i} />)}</div>
     <div className="left">{head}</div>
     {(open || left === 0) && <div className="nudge">{nudge}</div>}
   </div>

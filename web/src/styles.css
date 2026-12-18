@@ -179,10 +179,12 @@ nav.main a:hover{color:var(--ink)}
 .price small{display:block;font-family:var(--sans);font-size:14px;font-weight:400;letter-spacing:0;color:var(--ink2)}
 .buy>.qty,.buy>.chip{justify-self:start}
 /* the rack: one little drawing for each one left, crumbs where one was taken, on a wooden shelf a row at a time */
-.rack{--h:calc(var(--w) * 22 / 24);display:grid;grid-template-columns:repeat(var(--cols),var(--w));grid-auto-rows:var(--h);gap:13px 3px;width:max-content;max-width:100%;padding:0 6px 5px;margin-bottom:10px;
-  background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--h) + .5px),var(--plank) calc(var(--h) + .5px) calc(var(--h) + 4.5px),transparent calc(var(--h) + 4.5px) calc(var(--h) + 13px))}
-.rack svg{width:var(--w);height:var(--h);display:block}
-.crumbs{fill:var(--ink2);opacity:.55}
+.rack{--h:calc(var(--w) * 44 / 48);position:relative;display:grid;grid-template-columns:repeat(var(--cols),var(--w));grid-auto-rows:var(--h);gap:16px 4px;width:max-content;max-width:100%;padding:0 8px 9px;margin-bottom:12px;
+  /* a waxed oak shelf under each row: lit top edge, the board's face, a dark lip and a soft shadow on the wall below */
+  background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--h) - 1.5px),#d6a877 calc(var(--h) - 1.5px) calc(var(--h) - .5px),#a8794f calc(var(--h) - .5px) calc(var(--h) + 1.5px),#8a5d3a calc(var(--h) + 1.5px) calc(var(--h) + 5px),#5a3a22 calc(var(--h) + 5px) calc(var(--h) + 6.5px),rgb(40 22 10/.22) calc(var(--h) + 6.5px),transparent calc(var(--h) + 11px) calc(var(--h) + 16px))}
+.rack svg{width:var(--w);height:var(--h);display:block;overflow:visible}
+.rack .mini{transform-origin:50% 95%;filter:drop-shadow(0 .5px .4px rgb(40 20 8/.25))}
+.crumbs{opacity:.9}
 .left{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:20px;font-weight:520;line-height:1.2}
 .nudge{font-size:14px;color:var(--ink2);margin-top:3px;max-width:26ch}
 .rackbox.low .left{color:var(--crust)}.rackbox.low .nudge{color:var(--ink);font-weight:600}
