@@ -39,6 +39,7 @@ export function RackDefs() {
     <linearGradient id="rk-kraft-dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a47b49" /><stop offset="1" stopColor="#7d5a31" /></linearGradient>
     <radialGradient id="rk-moz" cx=".4" cy=".35" r=".7"><stop offset="0" stopColor="#fffdf6" /><stop offset="1" stopColor="#efe2c2" /></radialGradient>
     <radialGradient id="rk-swirl" cx=".4" cy=".35" r=".75"><stop offset="0" stopColor="#f6cd82" /><stop offset=".7" stopColor="#d4914a" /><stop offset="1" stopColor="#a1601f" /></radialGradient>
+    <linearGradient id="rk-loafside" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3a1a06" stopOpacity=".18" /><stop offset=".35" stopColor="#3a1a06" stopOpacity="0" /><stop offset=".75" stopColor="#3a1a06" stopOpacity="0" /><stop offset="1" stopColor="#3a1a06" stopOpacity=".3" /></linearGradient>
     <linearGradient id="rk-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a8774c" /><stop offset=".55" stopColor="#8a5c37" /><stop offset="1" stopColor="#6a4226" /></linearGradient>
     <linearGradient id="rk-woodtop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e0b582" /><stop offset="1" stopColor="#c08c5a" /></linearGradient>
     <linearGradient id="rk-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2a160a" stopOpacity=".3" /><stop offset="1" stopColor="#2a160a" stopOpacity="0" /></linearGradient>
@@ -47,19 +48,33 @@ export function RackDefs() {
 }
 
 // ---- breads
+// Logan 2026-12-18: "make the sourdough better". A country boule as it comes out of the pot: a low wide dome, a dark
+// caramelised base, rice-flour dusting on top, and one long curved score that has burst open into a raised ear over a
+// pale bloom of crumb, with two short wheat cuts beside it.
+const loafBody = 'M3 40.6C2.6 28 11 16.5 24 16.5S45.4 28 45 40.6c-6.5 1.5-35.5 1.5-42 0z'
 const boule = (flecks?: [string, string]) => <>
-  {shadow(19)}
-  <path d="M4.5 40.5C4.5 23 13 11.5 24 11.5S43.5 23 43.5 40.5c-6 1.6-33 1.6-39 0z" fill="url(#rk-crust)" />
-  <path d="M5 37c7 2.2 31 2.2 38 0l.5 3.5c-6 1.6-33 1.6-39 0z" fill="#5e2d0e" opacity=".55" />
-  <ellipse cx="22.5" cy="21" rx="15" ry="8" fill="url(#rk-flour)" />
-  <path d="M12.5 21.5C19 16 30 17.5 36 29" stroke="#5a2a0c" strokeWidth="1.3" opacity=".7" {...round} transform="translate(.6 1.2)" />
-  <path d="M12.5 21.5C19 16 30 17.5 36 29c-5-5-14-7.5-23.5-7.5z" fill="url(#rk-ear)" />
-  <path d="M13 21.3C19 16.6 29.5 17.6 35.5 28" stroke="#fdf1d8" strokeWidth=".9" opacity=".8" {...round} />
-  <ellipse cx="15.5" cy="17.5" rx="4" ry="2" fill="#fff" opacity=".22" transform="rotate(-30 15.5 17.5)" />
-  {scatter(17, 12, 7, 27, 34, 11).map(([x, y, k], i) => <circle key={'c' + i} cx={x} cy={y} r={.3 + k * .35} fill={k > .7 ? '#6b330f' : '#f3cf92'} opacity=".3" />)}
-  <path d="M29 24.5c2.5 1.5 4 3.5 4.5 6M8.5 30c1.5-1.8 3.5-2.8 6-3" stroke="#5e2a0b" strokeWidth=".5" opacity=".45" {...round} />
-  <path d="M35.5 16.5c4.5 4 7 11 7.3 22" stroke="#ffd79a" strokeWidth=".9" opacity=".28" {...round} />
-  {flecks && scatter(7, 16, 9, 22, 30, 14).map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={k > .5 ? 1.5 : .9} ry=".6"
+  {shadow(21)}
+  <path d={loafBody} fill="url(#rk-crust)" />
+  <path d={loafBody} fill="url(#rk-loafside)" />
+  <path d="M3.4 36c7 2.6 34 2.6 41.2 0l.4 4.6c-6.5 1.5-35.5 1.5-42 0z" fill="#4e240a" opacity=".6" />
+  <ellipse cx="22" cy="24" rx="17" ry="7.6" fill="url(#rk-flour)" />
+  {scatter(41, 34, 7, 18.5, 32, 12).map(([x, y, k], i) => ((x - 22) / 17) ** 2 + ((y - 24) / 7.6) ** 2 < 1 &&
+    <circle key={'f' + i} cx={x} cy={y} r={.25 + k * .35} fill="#fffaf0" opacity={.45 + k * .4} />)}
+  {/* the bloom: crumb showing where the score opened */}
+  <path d="M10.5 26.5C16 19.6 28 18.6 37.5 27.5C31 25 19 24.5 10.5 26.5z" fill="url(#rk-ear)" />
+  <path d="M12 26.2C18 22.6 28 22.4 35.8 26.6" stroke="#fff3d6" strokeWidth=".6" opacity=".55" {...round} />
+  {/* the ear: the crust lip lifted along the top of the cut, dark at the edge where it caught the heat */}
+  <path d="M10.2 26.4C15.5 18.6 28.5 17.4 37.8 27.6C29.5 20.6 18 20.2 10.2 26.4z" fill="#7a3a13" />
+  <path d="M10.6 25.8C16 19.2 28.4 18.2 37 26.6" stroke="#3f1a06" strokeWidth=".9" {...round} />
+  <path d="M12.5 23.9C18 19.6 27 19.2 33.5 23" stroke="#e8a85c" strokeWidth=".6" opacity=".7" {...round} />
+  {/* two short wheat cuts below the ear */}
+  {[[16, 31, -18], [30, 31.4, 16]].map(([x, y, r]) => <g key={x} transform={`rotate(${r} ${x} ${y})`}>
+    <ellipse cx={x} cy={y} rx="3.2" ry=".9" fill="url(#rk-ear)" /><path d={`M${x - 3} ${y - .5}c2-.9 4-.9 6 0`} stroke="#4a2008" strokeWidth=".6" {...round} />
+  </g>)}
+  {/* blisters on the lower crust, and a warm rim of light on the right */}
+  {scatter(17, 14, 6, 32, 36, 6).map(([x, y, k], i) => <circle key={'c' + i} cx={x} cy={y} r={.25 + k * .3} fill={k > .6 ? '#5a280b' : '#f3cf92'} opacity=".35" />)}
+  <path d="M36 19.5c5 4 8 11 8.3 20" stroke="#ffd79a" strokeWidth="1" opacity=".3" {...round} />
+  {flecks && scatter(7, 16, 8, 28, 32, 10).map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={k > .5 ? 1.5 : .9} ry=".6"
     transform={`rotate(${k * 180} ${x} ${y})`} fill={i % 3 ? flecks[0] : flecks[1]} />)}
 </>
 const batard = <>
@@ -111,17 +126,27 @@ const pizza = <>
   </g>)}
   <ellipse cx="17" cy="29" rx="6" ry="1.2" fill="#fff" opacity=".22" />
 </>
+// Logan 2026-12-18: "make the pinwheels stand up". Each one stands on its edge facing you: the laminated dough's swirl
+// on the face, the filling running through it, the baked edge showing on the right, sugar (or the Special's icing) on top.
+const swirl = (cx: number, cy: number, r: number, turns: number, off = 0) => Array.from({ length: turns * 24 + 1 }, (_, i) => {
+  const a = i / 24 * 2 * Math.PI + off, q = 1.2 + (r - 1.2) * i / (turns * 24)
+  return `${i ? 'L' : 'M'}${(cx + q * Math.cos(a)).toFixed(2)} ${(cy + q * Math.sin(a)).toFixed(2)}`
+}).join('')
 const pinwheel = (special: boolean) => <>
-  {shadow(18)}
-  <ellipse cx="24" cy="35.5" rx="18" ry="6.5" fill="#8a4a1a" />
-  <ellipse cx="24" cy="33.5" rx="18" ry="7" fill="url(#rk-swirl)" />
-  <path d={Array.from({ length: 61 }, (_, i) => { const a = i / 20 * 2 * Math.PI, q = 16.5 * i / 60; return `${i ? 'L' : 'M'}${(24 + q * Math.cos(a)).toFixed(1)} ${(33.5 + q * .4 * Math.sin(a)).toFixed(1)}` }).join('')}
-    stroke={special ? '#9a2a3a' : '#7a3a14'} strokeWidth="1.7" {...round} />
-  <path d={Array.from({ length: 61 }, (_, i) => { const a = i / 20 * 2 * Math.PI, q = 16.5 * i / 60; return `${i ? 'L' : 'M'}${(24 + q * Math.cos(a)).toFixed(1)} ${(33 + q * .4 * Math.sin(a)).toFixed(1)}` }).join('')}
-    stroke="#ffe2a8" strokeWidth=".6" opacity=".7" {...round} />
+  {shadow(15)}
+  {/* the baked edge, seen past the face on the right */}
+  <circle cx="26.2" cy="26.4" r="14.6" fill="url(#rk-side)" />
+  {[0, 1, 2].map(k => <path key={k} d={`M${28 + k * 2.2} 12.6a14.6 14.6 0 0 1 0 27.6`} stroke="#5e2d0e" strokeWidth=".45" opacity=".45" fill="none" />)}
+  {/* the face */}
+  <circle cx="23" cy="26.6" r="14.4" fill="url(#rk-swirl)" />
+  <path d={swirl(23, 26.6, 13.6, 3, .4)} stroke={special ? '#9a2a3a' : '#7a3a14'} strokeWidth="1.9" {...round} />
+  <path d={swirl(23, 26.6, 13.6, 3, .4)} stroke={special ? '#d0485e' : '#b0622a'} strokeWidth=".7" opacity=".7" {...round} transform="translate(-.4 -.4)" />
+  <path d={swirl(23, 26.6, 13, 3, 2.2)} stroke="#ffe2a8" strokeWidth=".7" opacity=".6" {...round} />
+  <path d="M12 19c2.5-4 6.5-6 11-6" stroke="#fff" strokeWidth="1.2" opacity=".28" {...round} />
+  <circle cx="23" cy="26.6" r="14.4" fill="none" stroke="#8a4a1a" strokeWidth=".6" opacity=".6" />
   {special
-    ? <path d="M9 31l4 3.5 3.5-4.5 4 5 4-5.5 4 5.5 4-5 3.5 4.5 3-3" stroke="#fffaf0" strokeWidth="1.3" {...round} />
-    : scatter(9, 10, 10, 29, 28, 8).map(([x, y], i) => <rect key={i} x={x} y={y} width=".9" height=".9" fill="#fffaf0" opacity=".9" />)}
+    ? <path d="M11 22.5l4 2.5 3-4 3.5 4.5 3.5-5 3.5 5 3.5-4.5 3 3.5" stroke="#fffaf0" strokeWidth="1.5" {...round} />
+    : scatter(9, 16, 12, 14, 22, 12).filter(([x, y]) => (x - 23) ** 2 + (y - 26.6) ** 2 < 170).map(([x, y], i) => <rect key={i} x={x} y={y} width=".9" height=".9" fill="#fffaf0" opacity=".9" />)}
 </>
 
 // ---- crackers: a few thin rolled sheets leaning on each other, blistered, docked, and topped with their own spice
