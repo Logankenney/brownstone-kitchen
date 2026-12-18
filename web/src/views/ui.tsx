@@ -51,7 +51,7 @@ export function Ticks({ stock, sold, p, open = true }: { stock: number; sold: nu
   const words = p && NOUNS[p.unit], n = (k: number) => words ? `${k} ${words[k === 1 ? 0 : 1]}` : `${k}`
   const low = left > 0 && (left <= 3 || left * 4 <= stock)
   const cols = shown <= 7 ? Math.max(shown, 5) : Math.ceil(shown / Math.min(3, Math.ceil(shown / 7)))   // about seven a shelf, so each is big enough to see; never more than three shelves
-  const cells = Math.ceil(shown / cols) * cols, kind = p ? rackKindFor(p) : 'boule'
+  const cells = Math.ceil(shown / cols) * cols, kind = p ? rackKindFor(p) : 'sourdough'
   // the line under the rack changes from item to item, so a page of racks doesn't repeat itself
   const say = (lines: string[]) => lines[(p?.sort ?? 0) % lines.length]
   const [head, nudge] = left === 0 ? ['All spoken for this week', say(['The oven is on again in a few days.', 'Another bake is a few days away.'])]
