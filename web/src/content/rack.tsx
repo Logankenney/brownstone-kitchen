@@ -60,6 +60,9 @@ const boule = (flecks?: [string, string]) => <>
   <ellipse cx="22" cy="24" rx="17" ry="7.6" fill="url(#rk-flour)" />
   {scatter(41, 34, 7, 18.5, 32, 12).map(([x, y, k], i) => ((x - 22) / 17) ** 2 + ((y - 24) / 7.6) ** 2 < 1 &&
     <circle key={'f' + i} cx={x} cy={y} r={.25 + k * .35} fill="#fffaf0" opacity={.45 + k * .4} />)}
+  {/* Logan 2026-12-18: "make the scoring upside down so it looks like a smiley face". The long score is turned over into a
+     smile (drawn as before, mirrored), and the two wheat cuts sit above it as eyes. */}
+  <g transform="matrix(1 0 0 -1 0 52)">
   {/* the bloom: crumb showing where the score opened */}
   <path d="M10.5 26.5C16 19.6 28 18.6 37.5 27.5C31 25 19 24.5 10.5 26.5z" fill="url(#rk-ear)" />
   <path d="M12 26.2C18 22.6 28 22.4 35.8 26.6" stroke="#fff3d6" strokeWidth=".6" opacity=".55" {...round} />
@@ -67,9 +70,9 @@ const boule = (flecks?: [string, string]) => <>
   <path d="M10.2 26.4C15.5 18.6 28.5 17.4 37.8 27.6C29.5 20.6 18 20.2 10.2 26.4z" fill="#7a3a13" />
   <path d="M10.6 25.8C16 19.2 28.4 18.2 37 26.6" stroke="#3f1a06" strokeWidth=".9" {...round} />
   <path d="M12.5 23.9C18 19.6 27 19.2 33.5 23" stroke="#e8a85c" strokeWidth=".6" opacity=".7" {...round} />
-  {/* two short wheat cuts below the ear */}
-  {[[16, 31, -18], [30, 31.4, 16]].map(([x, y, r]) => <g key={x} transform={`rotate(${r} ${x} ${y})`}>
-    <ellipse cx={x} cy={y} rx="3.2" ry=".9" fill="url(#rk-ear)" /><path d={`M${x - 3} ${y - .5}c2-.9 4-.9 6 0`} stroke="#4a2008" strokeWidth=".6" {...round} />
+  </g>
+  {[[16.5, 22.5, -12], [29.5, 22.5, 12]].map(([x, y, r]) => <g key={x} transform={`rotate(${r} ${x} ${y})`}>
+    <ellipse cx={x} cy={y} rx="2.2" ry="1" fill="url(#rk-ear)" /><path d={`M${x - 2} ${y - .5}c1.3-.9 2.7-.9 4 0`} stroke="#4a2008" strokeWidth=".6" {...round} />
   </g>)}
   {/* blisters on the lower crust, and a warm rim of light on the right */}
   {scatter(17, 14, 6, 32, 36, 6).map(([x, y, k], i) => <circle key={'c' + i} cx={x} cy={y} r={.25 + k * .3} fill={k > .6 ? '#5a280b' : '#f3cf92'} opacity=".35" />)}
