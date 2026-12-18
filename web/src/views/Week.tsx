@@ -140,7 +140,7 @@ export function Week() {
           if (!it.stock) return <ProductRow key={it.id} p={p} it={it} days={days} buy={<div className="soon"><b>Not on the rack yet</b>
             <span>{me?.emailOptIn ? 'You’re on the list, so you’ll hear the day it comes out of the oven.' : <><a href="#join">Join the list</a> to hear the day it comes out of the oven.</>}</span></div>} />
           return <ProductRow key={it.id} p={p} it={it} days={days} buy={<>
-            <Ticks stock={it.stock} sold={it.sold} p={p} open={open} />
+            <Ticks stock={it.stock} sold={it.sold} p={p} open={open} look={c.rack} />
             {open && left > 0 && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <Qty value={q} max={Math.min(it.limitPerCustomer, left)} label={p.name} onChange={n => setQty(it.id, n)} />
               {q > 0 && <button className="btn ghost" onClick={openBag}>View bag</button>}
