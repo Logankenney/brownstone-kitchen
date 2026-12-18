@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { media } from '../content/media'
 import type { Product } from '../lib/types'
 import { cropFor, mediaUrl, store } from '../lib/store'
-import { defaultDivider, dividerRenamed, dividerThemes, Mini, type MiniKind } from '../content/dividers'
+import { defaultDivider, dividerRenamed, dividerThemes, Mini } from '../content/dividers'
+import { RackBoard, RackCrumbs, RackDefs, RackItem, rackKindFor } from '../content/rack'
 
 const ASPECT = 1280 / 542   // the flat-lay photo
 const BOX = 4 / 5           // product frame
@@ -10,8 +11,6 @@ const BOX = 4 / 5           // product frame
 type ShapeKey = 'boule' | 'batard' | 'slab' | 'crackers' | 'pasta' | 'jar' | 'pizza' | 'pinwheel' | 'bag'
 const shapeFor = (p: Product): ShapeKey => p.unit === 'jar' ? 'jar' : /pizza/.test(p.slug) ? 'pizza' : /pinwheel/.test(p.slug) ? 'pinwheel' : p.category === 'pantry' ? 'bag' : p.category === 'crackers' ? 'crackers' : p.category === 'pasta' ? 'pasta' : p.category === 'pickles' ? 'jar'
   : p.category === 'artisan' ? 'slab' : /rye|seed|grain/.test(p.slug) ? 'batard' : 'boule'
-/** the little drawing that stands for one of this product on the rack */
-const miniFor = (p: Product): MiniKind => /sauce/.test(p.slug) ? 'sauce' : p.category === 'pantry' ? (p.unit === 'box' ? 'box' : 'bag') : shapeFor(p)
 const SWIRL = Array.from({ length: 71 }, (_, i) => { const a = i / 20 * 2 * Math.PI, q = 58 * i / 70; return `${i ? 'L' : 'M'}${(100 + q * Math.cos(a)).toFixed(1)} ${(125 + q * Math.sin(a)).toFixed(1)}` }).join('')
 
 /** The product's own photo if the kitchen uploaded one, else its rendered picture (scripts/product-render.py), else its crop
@@ -51,7 +50,8 @@ export function Ticks({ stock, sold, p, open = true }: { stock: number; sold: nu
   const left = Math.max(0, stock - sold), shown = Math.min(stock, 36), on = Math.ceil(left / Math.max(1, stock) * shown)
   const words = p && NOUNS[p.unit], n = (k: number) => words ? `${k} ${words[k === 1 ? 0 : 1]}` : `${k}`
   const low = left > 0 && (left <= 3 || left * 4 <= stock)
-  const cols = Math.min(12, shown <= 8 ? Math.max(shown, 5) : Math.ceil(shown / (shown <= 16 ? 2 : 3)))   // one, two or three shelves
+  const cols = shown <= 7 ? Math.max(shown, 5) : Math.ceil(shown / Math.min(3, Math.ceil(shown / 7)))   // about seven a shelf, so each is big enough to see; never more than three shelves
+  const cells = Math.ceil(shown / cols) * cols, kind = p ? rackKindFor(p) : 'boule'
   // the line under the rack changes from item to item, so a page of racks doesn't repeat itself
   const say = (lines: string[]) => lines[(p?.sort ?? 0) % lines.length]
   const [head, nudge] = left === 0 ? ['All spoken for this week', say(['The oven is on again in a few days.', 'Another bake is a few days away.'])]
@@ -60,8 +60,11 @@ export function Ticks({ stock, sold, p, open = true }: { stock: number; sold: nu
     : left < stock ? [`${n(left)} left of ${stock}`, say(['Neighbors are calling theirs. One is still yours.', 'Going steadily. Plenty of warmth left on the shelf.', 'Finding homes all week. Save yours.'])]
     : [`All ${n(left)} on the rack`, say(['Baked to order. Early birds do best.', 'A full shelf, waiting for its people.', 'Fresh for pickup day. Save yours early.', 'Made in small numbers, so the first ones go first.'])]
   return <div className={'rackbox' + (low ? ' low' : '') + (left ? '' : ' gone')}>
-    <div className="rack" aria-hidden="true" style={{ '--cols': cols, '--w': Math.min(30, Math.floor((246 - 3 * (cols - 1)) / cols)) + 'px' } as CSSProperties}>{Array.from({ length: shown }, (_, i) => i < on ? <Mini key={i} kind={p ? miniFor(p) : 'boule'} />
-      : <svg key={i} className="crumbs" viewBox="0 0 24 22"><circle cx="7.5" cy="19.5" r="1.2" /><circle cx="12.5" cy="20.5" r=".9" /><circle cx="16.5" cy="19" r="1.1" /></svg>)}</div>
+    <RackDefs />
+    <div className="rack" aria-hidden="true" style={{ '--cols': cols, '--w': Math.min(44, Math.floor(286 / cols)) + 'px' } as CSSProperties}>{Array.from({ length: cells }, (_, i) => {
+      const c = { key: i, seed: i + 1, l: i % cols === 0, r: i % cols === cols - 1 }
+      return i >= shown ? <RackBoard {...c} /> : i < on ? <RackItem {...c} kind={kind} /> : <RackCrumbs {...c} />
+    })}</div>
     <div className="left">{head}</div>
     {(open || left === 0) && <div className="nudge">{nudge}</div>}
   </div>

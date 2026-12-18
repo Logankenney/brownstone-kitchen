@@ -192,14 +192,15 @@ nav.main a:hover{color:var(--ink)}
 .price small{display:block;font-family:var(--sans);font-size:14px;font-weight:400;letter-spacing:0;color:var(--ink2)}
 .buy>.qty,.buy>.chip{justify-self:start}
 /* the rack: one little drawing for each one left, crumbs where one was taken, on a wooden shelf a row at a time */
-.rack{--h:calc(var(--w) * 22 / 24);display:grid;grid-template-columns:repeat(var(--cols),var(--w));grid-auto-rows:var(--h);gap:13px 3px;width:max-content;max-width:100%;padding:0 6px 5px;margin-bottom:10px;
-  background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--h) + .5px),var(--plank) calc(var(--h) + .5px) calc(var(--h) + 4.5px),transparent calc(var(--h) + 4.5px) calc(var(--h) + 13px))}
-.rack svg{width:var(--w);height:var(--h);display:block}
-.crumbs{fill:var(--ink2);opacity:.55}
+.rack{--h:calc(var(--w) * 52 / 48);display:grid;grid-template-columns:repeat(var(--cols),var(--w));grid-auto-rows:var(--h);gap:8px 0;width:max-content;max-width:100%;margin-bottom:12px}
+/* each cell carries its own board of the shelf (content/rack.tsx), so the boards join edge to edge */
+.rack svg{width:var(--w);height:var(--h);display:block;overflow:visible}
+.rack .mini{transform-box:fill-box;transform-origin:50% 100%;filter:drop-shadow(0 .5px .4px rgb(40 20 8/.25))}
+.crumbs{opacity:.9}
 .left{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:20px;font-weight:520;line-height:1.2}
 .nudge{font-size:14px;color:var(--ink2);margin-top:3px;max-width:26ch}
 .rackbox.low .left{color:var(--crust)}.rackbox.low .nudge{color:var(--ink);font-weight:600}
-.rackbox.low .mini{animation:hop 1.1s ease-in-out infinite alternate}.rackbox.low .mini:nth-child(2n){animation-delay:-.55s}
+.rackbox.low .mini{animation:hop 1.1s ease-in-out infinite alternate}.rackbox.low svg:nth-child(2n) .mini{animation-delay:-.55s}
 .rackbox.gone .left{color:var(--ink2)}
 @keyframes hop{from{transform:none}to{transform:translateY(-2.5px) rotate(-4deg)}}
 .soon{display:grid;gap:4px;padding:14px 16px;border:1.5px dashed var(--line);border-radius:var(--blob);font-size:14px;color:var(--ink2);max-width:260px}
