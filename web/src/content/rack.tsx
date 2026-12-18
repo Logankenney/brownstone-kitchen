@@ -274,12 +274,12 @@ const starter = pouch(<>
 </>, .82)
 
 /** the picture for one product on the rack */
-export type RackKind = 'boule' | 'scallion' | 'batard' | 'baguette' | 'focaccia' | 'rosemary-focaccia' | 'pizza' | 'pinwheel' | 'special-pinwheel'
+export type RackKind = 'scallion' | 'sourdough' | 'baguette' | 'focaccia' | 'rosemary-focaccia' | 'pizza' | 'pinwheel' | 'special-pinwheel'
   | 'crackers-salt' | 'crackers-pepper' | 'crackers-seed' | 'crackers-zaatar' | 'crackers-seasonal' | 'crackers-rosemary'
   | 'tagliatelle' | 'lemon-tagliatelle' | 'pappardelle' | 'ravioli' | 'squash-ravioli' | 'pickles' | 'giardiniera' | 'sauce'
   | 'kit' | 'brining' | 'starter'
 const art: Record<RackKind, ReactNode> = {
-  boule: boule(), scallion: boule(['#4f8a35', '#c0392b']), batard, baguette,
+  scallion: boule(['#4f8a35', '#c0392b']), sourdough: batard, baguette,
   focaccia: focaccia(false), 'rosemary-focaccia': focaccia(true), pizza, pinwheel: pinwheel(false), 'special-pinwheel': pinwheel(true),
   'crackers-salt': crackers(toppings.salt), 'crackers-pepper': crackers(toppings.pepper), 'crackers-seed': crackers(toppings.seed),
   'crackers-zaatar': crackers(toppings.zaatar), 'crackers-seasonal': crackers(toppings.seasonal), 'crackers-rosemary': crackers(toppings.rosemary),
@@ -304,9 +304,11 @@ export function rackKindFor(p: Product): RackKind {
   if (p.category === 'pasta') return s.includes('ravioli') ? (s.includes('squash') ? 'squash-ravioli' : 'ravioli')
     : s.includes('pappardelle') || s.includes('saffron') ? 'pappardelle' : s.includes('lemon') ? 'lemon-tagliatelle' : 'tagliatelle'
   if (p.category === 'pantry') return s.includes('starter') ? 'starter' : p.unit === 'box' || s.includes('kit') ? 'kit' : 'brining'
-  if (p.category === 'artisan') return s.includes('focaccia') ? (s.includes('rosemary') ? 'rosemary-focaccia' : 'focaccia') : 'batard'
+  if (p.category === 'artisan') return s.includes('focaccia') ? (s.includes('rosemary') ? 'rosemary-focaccia' : 'focaccia') : 'sourdough'
   if (s.includes('scallion') || s.includes('chili')) return 'scallion'
-  return /rye|seed|grain|batard/.test(s) ? 'batard' : 'boule'
+  // Logan 2026-12-18: the long loaf (once called batard) is the sourdough's picture ("use this as the sourdough"); the round smiling boule was
+  // taken off ("delete this one"). The scallion chili loaf still uses the round loaf with its flecks.
+  return 'sourdough'
 }
 
 /** one board of the oak shelf under each cell: lit top edge, grained face, a darker lip, and the shadow it throws on the wall.
