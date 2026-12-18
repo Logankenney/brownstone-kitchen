@@ -149,18 +149,18 @@ export function previewReleases(now = new Date()): Release[] {
     { id: `${tag}-m1`, start: nyIso(addDays(fri, 3), 17), end: nyIso(addDays(fri, 3), 18, 30), capacity: 10, booked: 0 },
     { id: `${tag}-m2`, start: nyIso(addDays(fri, 3), 18, 30), end: nyIso(addDays(fri, 3), 20), capacity: 10, booked: 0 },
   ]
-  const item = (slug: string, stock: number, sold: number, lim = 2, sort = 0, pickupDays: number[] | null = null) => ({ id: `ri-${slug}-${sort}`, productId: 'p-' + slug, stock, sold, limitPerCustomer: lim, priceCents: seedProducts.find(p => p.slug === slug)!.priceCents, sort, pickupDays })
+  const item = (slug: string, stock: number, sold: number, sort = 0, pickupDays: number[] | null = null) => ({ id: `ri-${slug}-${sort}`, productId: 'p-' + slug, stock, sold, priceCents: seedProducts.find(p => p.slug === slug)!.priceCents, sort, pickupDays })
   const prevFri = addDays(pickupFri, -7)
   return [
     { id: 'rel-preview-2', number: 2, title: 'First Bake', weekOf: monday, story: 'Bread and crackers, Monday baguettes, plus fresh pasta, sauce, pickles and a Margherita pizza from the commercial kitchen.',
       status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
-      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 2, 1), item('scallion-chili-sourdough', 10, 0, 2, 2), item('baguette', 16, 0, 3, 13), item('sea-salt-focaccia', 10, 0, 2, 3), item('olive-oil-crackers', 24, 0, 3, 4), item('black-pepper-crackers', 16, 0, 3, 15), item('seeded-crackers', 16, 0, 3, 16), item('zaatar-crackers', 16, 0, 3, 18), item('seasonal-crackers', 12, 0, 2, 17), item('saturday-pinwheel', 12, 0, 2, 5),
-        item('egg-tagliatelle', 12, 0, 2, 6), item('sage-ravioli', 10, 0, 2, 7), item('lemon-pepper-tagliatelle', 6, 0, 1, 7), item('saffron-pappardelle', 6, 0, 1, 7), item('squash-ravioli', 8, 0, 2, 7), item('garlic-dill-pickles', 12, 0, 2, 8), item('giardiniera', 12, 0, 2, 9), item('sunday-sauce', 12, 0, 2, 10), item('margherita-pizza', 8, 0, 2, 11),   // day specials: Saturday only, Sunday only, Monday only
-        item('special-pinwheel', 0, 0, 2, 14), item('ancient-starter', 40, 3, 1, 15)],   // listed, none made yet: shows as not on the rack
+      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 1), item('scallion-chili-sourdough', 10, 0, 2), item('baguette', 16, 0, 13), item('sea-salt-focaccia', 10, 0, 3), item('olive-oil-crackers', 24, 0, 4), item('black-pepper-crackers', 16, 0, 15), item('seeded-crackers', 16, 0, 16), item('zaatar-crackers', 16, 0, 18), item('seasonal-crackers', 12, 0, 17), item('saturday-pinwheel', 12, 0, 5),
+        item('egg-tagliatelle', 12, 0, 6), item('sage-ravioli', 10, 0, 7), item('lemon-pepper-tagliatelle', 6, 0, 7), item('saffron-pappardelle', 6, 0, 7), item('squash-ravioli', 8, 0, 7), item('garlic-dill-pickles', 12, 0, 8), item('giardiniera', 12, 0, 9), item('sunday-sauce', 12, 0, 10), item('margherita-pizza', 8, 0, 11),   // day specials: Saturday only, Sunday only, Monday only
+        item('special-pinwheel', 0, 0, 14), item('ancient-starter', 40, 3, 15)],   // listed, none made yet: shows as not on the rack
       slots: slots(pickupFri, 'p2') },
     { id: 'rel-preview-1', number: 1, title: 'Test bake for neighbors', weekOf: addDays(monday, -7), story: 'A small test run to set oven times and portions.',
       status: 'closed', opensAt: nyIso(addDays(monday, -8), 19), closesAt: nyIso(addDays(monday, -6), 22),
-      perOrderLimit: 6, items: [item('country-sourdough', 8, 8, 2, 1), item('olive-oil-crackers', 12, 11, 3, 2)],
+      perOrderLimit: 6, items: [item('country-sourdough', 8, 8, 1), item('olive-oil-crackers', 12, 11, 2)],
       slots: slots(prevFri, 'p1').slice(2, 4) },
   ]
 }

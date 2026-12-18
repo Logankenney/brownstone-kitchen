@@ -194,7 +194,7 @@ class Kitchen:
             row["status"] = st
         return self.s.save("releases", row, self.actor, f"release.{d.get('status', 'update')}")
 
-    def set_item(self, release_id: str, product_id: str, qty_total, per_customer_limit=None, price=None) -> dict:
+    def set_item(self, release_id: str, product_id: str, qty_total, price=None) -> dict:
         rel = self.s.get("releases", release_id)
         prod = self.s.get("products", product_id)
         if not rel or not prod:
@@ -210,10 +210,8 @@ class Kitchen:
             if qty < stock.get("reserved", 0):
                 raise StoreError(f"{stock['reserved']} of {prod['name']} are already ordered; the quantity can't go below that")
         row = {"id": cur[0]["id"]} if cur else {"release_id": release_id, "product_id": product_id, "sort": prod["sort"],
-                                                "per_customer_limit": 2}
+                                                "per_customer_limit": None}
         row["qty_total"] = qty
-        if per_customer_limit is not None:
-            row["per_customer_limit"] = _int(per_customer_limit, "limit per person", 1, 50)
         if price not in (None, ""):
             row["price_cents"] = _int(cents(price), "price", 0, 100000)
         return self.s.save("release_items", row, self.actor, "release.stock")

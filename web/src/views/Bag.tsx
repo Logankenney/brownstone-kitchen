@@ -17,7 +17,7 @@ function useBagData() {
   const total = lines.reduce((s, l) => s + l.qty * l.it.priceCents, 0)
   return { r: d?.r, lines, total, loaded: !!d }
 }
-const maxFor = (it: ReleaseItem) => Math.min(it.limitPerCustomer, it.stock - it.sold)
+const maxFor = (it: ReleaseItem) => Math.min(it.priceCents === 0 ? 1 : Infinity, it.stock - it.sold)   // free items: one per order
 const DayNote = ({ it }: { it: ReleaseItem }) => it.pickupDays?.length ? <div className="small muted">{dayWords(it.pickupDays)} pickup only</div> : null
 
 export function BagDrawer({ onClose }: { onClose: () => void }) {

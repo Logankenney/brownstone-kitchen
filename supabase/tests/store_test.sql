@@ -41,12 +41,40 @@ do $$ declare n int; begin
     raise exception 'FAIL licensed-kitchen item sold';
   exception when sqlstate 'P0001' then raise notice 'PASS licensed-kitchen items wait: %', sqlerrm; end;
 end $$;
--- the per-person limit holds across orders
-do $$ begin
-  perform public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
+-- no per-person limit: Ana can take the last loaf too, and stock still holds (rolled back so the checks below see one order)
+do $$ declare o public.bk_orders; begin
+  o := public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
         '[{"release_item_id":"30000000-0000-0000-0000-000000000001","qty":1}]');
-  raise exception 'FAIL limit not enforced';
-exception when sqlstate 'P0001' then raise notice 'PASS per-person limit: %', sqlerrm; end $$;
+  begin
+    perform public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
+          '[{"release_item_id":"30000000-0000-0000-0000-000000000001","qty":1}]');
+    raise exception 'FAIL sold past the stock' using errcode = 'P0098';
+  exception when sqlstate 'P0001' then null; end;
+  raise exception 'undo' using errcode = 'P0099';
+exception when sqlstate 'P0099' then raise notice 'PASS no per-person limit: third loaf ordered, stock still holds';
+end $$;
+-- a free item (the dried starter) stays one per order, even split over two lines
+reset role;
+insert into public.bk_products (id, slug, name, category, price_cents) values
+  ('10000000-0000-0000-0000-000000000009', 'free-starter', 'Free starter', 'pantry', 0);
+insert into public.bk_release_items (id, release_id, product_id, qty_total) values
+  ('30000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000009', 10);
+set role authenticated;
+do $$ declare msg text; begin
+  begin
+    perform public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
+          '[{"release_item_id":"30000000-0000-0000-0000-000000000009","qty":1},{"release_item_id":"30000000-0000-0000-0000-000000000009","qty":1}]');
+    raise exception 'FAIL two free starters in one order' using errcode = 'P0098';
+  exception when sqlstate 'P0001' then msg := sqlerrm; end;
+  perform public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
+        '[{"release_item_id":"30000000-0000-0000-0000-000000000009","qty":1}]');
+  raise exception 'undo' using errcode = 'P0099';
+exception when sqlstate 'P0099' then raise notice 'PASS free item one per order: %', msg;
+end $$;
+reset role;
+delete from public.bk_release_items where id = '30000000-0000-0000-0000-000000000009';
+delete from public.bk_products where id = '10000000-0000-0000-0000-000000000009';
+set role authenticated;
 -- Ana sees her order, not costs
 do $$ declare n int; begin
   select count(*) into n from public.bk_orders; if n <> 1 then raise exception 'FAIL Ana sees % orders', n; end if;

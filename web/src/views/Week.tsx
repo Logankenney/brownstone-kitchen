@@ -73,7 +73,7 @@ function ProductRow({ p, it, buy, days }: { p: Product; it?: ReleaseItem; buy?: 
       <p className="small muted">{size}{keepsBySlug[p.slug] ?? keeps[p.category]}{p.allergens.length ? ` Contains ${p.allergens.join(', ')}.` : ''}</p>
     </div>
     <div className="buy">
-      <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && !soon && <small>Reserve up to {it.limitPerCustomer}</small>}</div>
+      <div className="price">{money(it?.priceCents ?? p.priceCents)}</div>
       {buy}
     </div>
   </article>
@@ -142,7 +142,7 @@ export function Week() {
           return <ProductRow key={it.id} p={p} it={it} days={days} buy={<>
             <Ticks stock={it.stock} sold={it.sold} p={p} open={open} />
             {open && left > 0 && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              <Qty value={q} max={Math.min(it.limitPerCustomer, left)} label={p.name} onChange={n => setQty(it.id, n)} />
+              <Qty value={q} max={it.priceCents === 0 ? Math.min(1, left) : left} label={p.name} onChange={n => setQty(it.id, n)} />
               {q > 0 && <button className="btn ghost" onClick={openBag}>View bag</button>}
             </div>}
             {open && left === 0 && <a className="small" href="#join" onClick={() => track('week', { kind: 'sold_out_tap' })}>Hear first when the next bake opens</a>}

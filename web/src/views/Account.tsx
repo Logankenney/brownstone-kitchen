@@ -55,7 +55,7 @@ export function Account() {
   const coming = d.orders.filter(o => (o.status === 'confirmed' || o.status === 'ready') && Date.parse(slotOf(o)?.end ?? o.createdAt) > Date.now() - 864e5)
   const past = d.orders.filter(o => !coming.includes(o))
   const reorder = (lines: { productId: string; qty: number }[]) => {
-    lines.forEach(l => { const it = cur?.items.find(i => i.productId === l.productId); if (it) setQty(it.id, Math.min(l.qty, it.limitPerCustomer, it.stock - it.sold)) })
+    lines.forEach(l => { const it = cur?.items.find(i => i.productId === l.productId); if (it) setQty(it.id, Math.min(l.qty, it.priceCents === 0 ? 1 : l.qty, it.stock - it.sold)) })
     openBag()
   }
   const first = me.fullName.trim().split(' ')[0]
