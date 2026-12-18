@@ -1,6 +1,7 @@
 # Publishes the look-around build of the website (web/, `npm run build:pages`: no orders, no accounts) to the
-# gh-pages branch, which GitHub Pages serves at https://logankenney.github.io/brownstone-kitchen/.
-# Logan chose GitHub Pages on 2026-12-16. Runs when main changes under web/, or by hand.
+# gh-pages branch, which GitHub Pages serves at https://brownstonekitchen.com/ (was logankenney.github.io/brownstone-kitchen/).
+# Logan chose GitHub Pages on 2026-12-16 and added his domain on 2026-12-18 (DNS at Spaceship). The CNAME file below
+# keeps the custom domain set: each publish force-pushes gh-pages, which would otherwise drop it. Runs when main changes under web/, or by hand.
 name: pages
 on:
   push:
@@ -30,6 +31,7 @@ jobs:
         working-directory: web/dist-pages
         run: |
           touch .nojekyll
+          echo brownstonekitchen.com > CNAME
           git init -q -b gh-pages
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Publish site from ${GITHUB_SHA}"
