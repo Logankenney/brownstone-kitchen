@@ -241,3 +241,71 @@ do $$ begin
   exception when sqlstate 'P0001' then null; end;
   raise notice 'PASS newsletter: drafts staff only, list size staff only, only the sender marks sent, sent issues readable and fixed';
 end $$;
+-- card payments: only the Stripe webhook (service role) records one, once per Stripe payment, and the order turns paid
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$ begin
+  begin
+    perform public.bk_record_card_payment(gen_random_uuid(), 100, 'pi_fake');
+    raise exception 'FAIL a customer recorded a card payment';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+create temp table card_case as select id, total_cents from public.bk_orders where status <> 'cancelled' and payment_status = 'pay_at_pickup' order by created_at limit 1;
+grant select on card_case to service_role;
+set role service_role;
+do $$ declare c record; r text; n int; ps text; begin
+  select * into c from card_case;
+  if c.id is null then raise exception 'FAIL no unpaid order to test card payments on'; end if;
+  r := public.bk_record_card_payment(c.id, c.total_cents, 'pi_test_1');
+  if r <> 'paid' then raise exception 'FAIL first card payment gave %', r; end if;
+  r := public.bk_record_card_payment(c.id, c.total_cents, 'pi_test_1');
+  if r <> 'already recorded' then raise exception 'FAIL repeated Stripe event gave %', r; end if;
+  r := public.bk_record_card_payment(gen_random_uuid(), 500, 'pi_test_2');
+  if r <> 'no such order' then raise exception 'FAIL unknown order gave %', r; end if;
+  raise notice 'PASS card payments: webhook only, recorded once per Stripe payment, order marked paid';
+end $$;
+reset role;
+do $$ declare n int; ps text; begin
+  select count(*) into n from public.bk_transactions where provider_ref = 'pi_test_1';
+  select payment_status into ps from public.bk_orders where id = (select id from card_case);
+  if n <> 1 or ps <> 'paid' then raise exception 'FAIL card rows % status %', n, ps; end if;
+end $$;
+-- refunds and disputes from Stripe: only the webhook records them, once per Stripe id, and the order's status follows
+reset role;
+set role authenticated;
+do $$ begin
+  begin perform public.bk_record_stripe_refund('pi_test_1', 're_x', 100); raise exception 'FAIL a customer recorded a refund';
+  exception when insufficient_privilege then null; end;
+  begin perform public.bk_note_payment_issue('dispute', 'du_x', 'pi_test_1', 100, 'fraudulent'); raise exception 'FAIL a customer noted a dispute';
+  exception when insufficient_privilege then null; end;
+  begin perform public.bk_refund_order((select id from card_case), 100, 'cash'); raise exception 'FAIL a customer refunded an order';
+  exception when insufficient_privilege or sqlstate '42501' then null; end;
+end $$;
+reset role;
+set role service_role;
+do $$ declare c record; r text; begin
+  select * into c from card_case;
+  r := public.bk_record_stripe_refund('pi_test_1', 're_test_1', 100);
+  if r <> 'part_refunded' then raise exception 'FAIL part refund gave %', r; end if;
+  r := public.bk_record_stripe_refund('pi_test_1', 're_test_1', 100);
+  if r <> 'already recorded' then raise exception 'FAIL repeated refund gave %', r; end if;
+  r := public.bk_record_stripe_refund('pi_nobody', 're_test_9', 100);
+  if r <> 'no such payment' then raise exception 'FAIL refund on unknown payment gave %', r; end if;
+  r := public.bk_note_payment_issue('dispute', 'du_test_1', 'pi_test_1', c.total_cents - 100, 'fraudulent');
+  if r <> 'noted' then raise exception 'FAIL dispute note gave %', r; end if;
+  r := public.bk_note_payment_issue('dispute', 'du_test_1', 'pi_test_1', c.total_cents - 100, 'fraudulent');
+  if r <> 'already noted' then raise exception 'FAIL repeated dispute gave %', r; end if;
+  r := public.bk_record_stripe_refund('pi_test_1', 'du_test_1', c.total_cents - 100, 'Card dispute lost');
+  if r <> 'refunded' then raise exception 'FAIL lost dispute gave %', r; end if;
+  raise notice 'PASS card refunds and disputes: webhook only, once per Stripe id, order turns partly refunded then refunded';
+end $$;
+reset role;
+do $$ declare n int; paid int; ev int; begin
+  select count(*), sum(case kind when 'payment' then amount_cents else -abs(amount_cents) end) into n, paid
+    from public.bk_transactions where order_id = (select id from card_case);
+  select count(*) into ev from public.bk_events where entity = 'payment' and action = 'dispute';
+  if n <> 3 or paid <> 0 or ev <> 1 then raise exception 'FAIL refund rows % net % dispute notes %', n, paid, ev; end if;
+  if exists (select 1 from public.bk_events where entity = 'payment' and data::text ~* '(@|phone|email)') then raise exception 'FAIL a payment note holds contact details'; end if;
+end $$;

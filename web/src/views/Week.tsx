@@ -6,7 +6,7 @@ import { Garland } from './ui'
 import { BakeLine } from './BakeLine'
 import { KitchenStrip } from './Story'
 import { useApp } from '../App'
-import { menuSections, keeps, keepsBySlug, unitWords } from '../content/seed'
+import { menuSections } from '../content/seed'
 import { media } from '../content/media'
 import { clock, fmtDay, money, store } from '../lib/store'
 import type { Product, Release, ReleaseItem } from '../lib/types'
@@ -42,13 +42,12 @@ function Welcome({ r, open }: { r: Release; open: boolean }) {
   const when = (iso: string) => `${fmtDay(iso, { weekday: 'long' })} at ${clock(iso)}`
   const state = open ? `Ordering open until ${when(r.closesAt)}` : Date.now() < Date.parse(r.opensAt) ? `Ordering opens ${when(r.opensAt)}` : 'Ordering has closed for this bake'
   return <section className="welcome" aria-labelledby="this-week">
-    <p className="kicker">This week’s bake</p>
-    <h2 id="this-week">{r.title}</h2>
+    <h2 id="this-week">This week’s bake</h2>
     {r.story && <p className="lede">{r.story}</p>}
     <ul className="facts-row">
       <li className={'state' + (open ? '' : ' off')}>{state}</li>
       <li>Pickup in Harlem, Friday to Monday</li>
-      <li>Pay when you pick up</li>
+      <li>Paid ahead, so pickup is quick</li>
     </ul>
   </section>
 }
@@ -62,15 +61,12 @@ function ProductRow({ p, it, buy, days }: { p: Product; it?: ReleaseItem; buy?: 
   // Only items made for particular days say so; everything else can be picked up any day, which the day picker already shows.
   const own = (it ?? p).pickupDays, on = own?.length ? (days?.length ? days.filter(d => allowsDay(it ?? p, d)) : own) : []
   const when = on.length ? `Baked for ${dayWords(on)} pickup` : null
-  const size = p.unit === 'each' ? '' : unitWords[p.unit][0].toUpperCase() + unitWords[p.unit].slice(1) + '. '
   return <article className={'row' + (soon ? ' coming' : '')} id={'p-' + p.slug}>
     <ProductPic p={p} />
     <div className="what">
       <h3>{p.name}</h3>
       {when && <p className="when">{when}</p>}
       <p className="note">{p.description}</p>
-      <div className="ingr"><div className="lbl">What goes in</div><ul>{p.ingredients.map(x => <li key={x}>{x}</li>)}</ul></div>
-      <p className="small muted">{size}{keepsBySlug[p.slug] ?? keeps[p.category]}{p.allergens.length ? ` Contains ${p.allergens.join(', ')}.` : ''}</p>
     </div>
     <div className="buy">
       <div className="price">{money(it?.priceCents ?? p.priceCents)}</div>
@@ -84,7 +80,7 @@ function Menu<T>({ rows, product, render, divider }: { rows: T[]; product: (x: T
   const groups = menuSections.map(s => ({ s, rows: rows.filter(x => product(x)?.category === s.category) })).filter(g => g.rows.length)
   return <>{groups.map((g, i) => <div className="menu" key={g.s.category}>
     {i > 0 && <Garland theme={divider} />}
-    <header><h2>{g.s.title}</h2><p>{g.s.line}</p></header>
+    <header><h2>{g.s.title}</h2>{g.s.line && <p>{g.s.line}</p>}</header>
     {g.rows.map(x => render(x, product(x)!))}
   </div>)}</>
 }
@@ -121,7 +117,8 @@ export function Week() {
   const mine = r.items.filter(it => bag[it.id]), count = mine.reduce((n, it) => n + bag[it.id], 0), total = mine.reduce((n, it) => n + bag[it.id] * it.priceCents, 0)
   // the day's sourdough: any sourdough loaf that can be picked up that day
   const bread = (d: number) => r.items.some(it => it.stock > 0 && allowsDay(it, d) && ps.find(p => p.id === it.productId)?.category === 'sourdough')
-  const only = (d: number) => r.items.filter(it => it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
+  // a day's specials, under its button; a day-only item with none made is left off
+  const only = (d: number) => r.items.filter(it => it.stock > 0 && it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
   return <>
     <Hero>
       {/* Logan 2026-12-16: over the picture, the name only (no release line, title, ordering state, pickup line, story or buttons) */}
@@ -153,7 +150,7 @@ export function Week() {
         <ol className="steps">
           <li><b>Fill your bag</b>Choose your loaves and a pickup window before ordering closes.</li>
           <li><b>We bake for you</b>Dough is mixed for the orders in hand, so every loaf already has a home when it leaves the oven.</li>
-          <li><b>Come say hello</b>Stop by during your window. {c.pickup} Pay at pickup, by card or cash.</li>
+          <li><b>Come say hello</b>Stop by during your window. {c.pickup} Everything is paid ahead, so you just collect your bag.</li>
         </ol>
         <BakeLine />
         {r.slots.length > 0 && <ul className="sched" aria-label="Pickup windows">{days.map(d => <li key={d}><b>{dayName(d)}</b>
@@ -162,7 +159,7 @@ export function Week() {
       {c.story[0] && <section className="band hearth" aria-labelledby="slow">
         <h2 id="slow">Made the slow way</h2>
         <p className="prose">{c.story[0]}</p>
-        <KitchenStrip max={3} />
+        <KitchenStrip max={6} />   {/* Logan 2026-12-17: "make this at least 6 pictures" */}
         <a className="btn ghost" href="#story">Read about our kitchen</a>
       </section>}
     </div>

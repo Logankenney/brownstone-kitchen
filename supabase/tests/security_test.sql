@@ -153,3 +153,30 @@ do $$ declare n int; begin
   raise notice 'PASS switch changes logged';
 end $$;
 select set_config('request.jwt.claim.aal', '', false);
+
+-- refunds by Zelle, Cash App or cash: kitchen accounts with the authenticator code only, never more than was paid
+create temp table refund_case as select id, total_cents from public.bk_orders where status <> 'cancelled' and payment_status = 'pay_at_pickup' order by created_at desc limit 1;
+grant select on refund_case to authenticated;
+insert into public.bk_transactions (order_id, kind, method, amount_cents, note) select id, 'payment', 'transfer', total_cents, 'Zelle' from refund_case;
+update public.bk_orders set payment_status = 'paid' where id = (select id from refund_case);
+set role authenticated;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000b', false);
+select set_config('request.jwt.claim.aal', 'aal1', false);
+do $$ begin
+  begin perform public.bk_refund_order((select id from refund_case), 100, 'transfer', 'Zelle'); raise exception 'FAIL refund without the authenticator code';
+  exception when sqlstate '42501' then null; end;
+end $$;
+select set_config('request.jwt.claim.aal', 'aal2', false);
+do $$ declare c record; r text; begin
+  select * into c from refund_case;
+  if c.id is null then raise exception 'FAIL no order to refund'; end if;
+  begin perform public.bk_refund_order(c.id, c.total_cents + 1, 'cash'); raise exception 'FAIL refunded more than was paid';
+  exception when sqlstate '22023' then null; end;
+  r := public.bk_refund_order(c.id, 100, 'transfer', 'Zelle');
+  if r <> 'part_refunded' then raise exception 'FAIL part refund gave %', r; end if;
+  r := public.bk_refund_order(c.id, c.total_cents - 100, 'cash');
+  if r <> 'refunded' then raise exception 'FAIL full refund gave %', r; end if;
+  raise notice 'PASS kitchen refunds: code required, capped at what was paid, status follows';
+end $$;
+reset role;
+select set_config('request.jwt.claim.aal', '', false);

@@ -84,7 +84,7 @@ site URL and redirect URLs; set an SMTP sender before real customers sign up (th
 Supabase team); make Logan's owner account (`update bk_profiles set role = 'owner' where email = ...`); host the
 static site (blueprint `web/render.yaml`) with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only; point the
 domain. Still to build: the order confirmation email
-with the pickup address is built but not deployed: `web/supabase/functions/bk-order-email/` (sends reserved, ready and cancelled emails through Resend) and `web/supabase/order-email-trigger.sql` (runs after the shared migration; does nothing until its two Vault secrets exist; the pickup address lives only in the function's secrets). `web/scripts/go-live.sh` walks the go-live steps and `web/scripts/check-live.mjs` checks a live site; see `web/docs/GO-LIVE.md`. Still to build: online card prepay, product photos.
+with the pickup address is built but not deployed: `web/supabase/functions/bk-order-email/` (sends reserved, ready and cancelled emails through Resend) and `web/supabase/order-email-trigger.sql` (runs after the shared migration; does nothing until its two Vault secrets exist; the pickup address lives only in the function's secrets). `web/scripts/go-live.sh` walks the go-live steps and `web/scripts/check-live.mjs` checks a live site; see `web/docs/GO-LIVE.md`. Card prepay through Stripe, the card reader at pickup and refunds are built and off (`web/docs/STRIPE.md`). Still to build: product photos.
 
 ## Media
 
@@ -156,8 +156,22 @@ make it animated but close to life like"; also "replace the lake animation with 
   its name glowing in Fraunces on the valance. Through the parlor windows you see the bakery inside: shelves of bread on an
   old brick wall, a marble counter with loaves on stands, pendant lights (no wreaths in those windows).
   The front door carries the bakery's logo in place of a wreath (Logan 2026-12-16: "remove purple wreath on door. lets
-  build a logo and post it there instead"): a round plaque in the awning's green with a brass ring, a sourdough boule on a
-  three-step stoop, the name lettered round it in Fraunces (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
+  build a logo and post it there instead"): a round plaque in the awning's green with a brass ring and the name lettered
+  round it in Fraunces. Inside, the bakery from the top of the home page, front on and animated (Logan 2026-12-18: "make
+  the logo an animated representation of the brownstone kitchen shown on the top of the page. remove the holiday effect for
+  the logo"; then "it should be one story taller", "door closed", "make brick seperation between the upper floors"): brick
+  front with two upper floors of windows, a band of brick between them and bracketed cream hoods over each, under a
+  cream cornice, the green scalloped awning lettered "Brownstone Kitchen",
+  the red door with its round plaque between two lanterns, two parlor windows of bread under pendant lamps, a head-on stoop
+  between brownstone cheek walls, the basement shop window, a lamp post. No snow, stars, wreaths or Christmas lights. The
+  windows breathe, the sign glows, the pendants sway, lanterns flicker and steam leaves the chimney; the door stays shut.
+  Reduced motion gets the still. `web/scripts/logo.py` draws it (`brownstone-kitchen-logo.svg`, the lettering-free
+  `brownstone-kitchen-mark.svg`, and `brownstone-kitchen-logo.css`, the animation for the inline copy, since the CSP blocks
+  a `<style>` inside inline SVG); `web/scripts/logo-icons.py` rasterises the icons. `views/Logo.tsx` puts the mark beside
+  the name in the header and the full logo in the footer. The plaque in `street.webp` is still the earlier logo until the
+  street is rendered again. The same logo is the site's icon (Logan 2026-12-16: "use this logo as the favicon"): `web/public`
+  holds favicon.ico and favicon-32.png (the brownstone without the lettering, which can't be read that small),
+  apple-touch-icon.png and the manifest icons (the full logo). Print-ready sticker sheets are kept outside the repo (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
   at 1024 px, `web/scripts/brownstone-kitchen-logo.png`).
   Every street tree is wrapped in warm white Christmas lights, round the trunk and up each main limb, with more scattered
   through the branches (Logan: "wrapped in white Christmas lights", "Fix all the trees and do the same"). The basement shop
@@ -169,7 +183,7 @@ make it animated but close to life like"; also "replace the lake animation with 
   of the bakery stands left of its stoop, where a lamp post was (Logan 2026-12-16: "switch the blue box tree with the blue box
   light post", "add a lightpost and space the tress, keep the tress exaclty as they are", "make the left aligned trees space
   properly"). Each tree keeps its shape and lights.
-- `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly", then "increase snowfall": 620 flakes), lamp and sconce glow,
+- `street.ts` draws the live layer over it on a canvas: falling snow (Logan: "increase slightly", then "increase snowfall", then "increase the snowfall to 800 flakes": 800 flakes), lamp and sconce glow,
   twinkling string lights, the glowing name and pendant lamps, flickering candles, twinkling coloured lights, the shop window's glow, and chimney steam. No traffic: the passing headlights and the yellow cab that rode behind them were removed (Logan 2026-12-16: "remove the taxi and headlights"; the cab's model and cut-outs are in the history at commit 0295a5d). The
   points come from the same scene (`web/src/content/street-points.json`, written by the script's `points` mode); re-run it
   whenever the camera or the bakery changes. CSS pushes in slowly toward the bakery. Reduced motion gets the still only.
@@ -209,17 +223,48 @@ make it animated but close to life like"; also "replace the lake animation with 
   photo uploaded in the Kitchen page's Products tab (`ProductPic` returns nothing otherwise; `photoCrop` is empty). Don't bring
   back renders, crops or drawings as product pictures. `web/scripts/product-render.py` stays for reference only.
 - Crackers come in a range (Logan 2026-12-16: "a multitude of cracker spice ranges of the same sourdough rolled style"):
-  sea salt, cracked black pepper, four seed, za'atar, a seasonal one (winter: orange, fennel and pepper) on the home line
-  with store-bought dried spices and seeds, plus rosemary and thyme on the commercial line. The four new ones have stand-in
+  sea salt, cracked black pepper, four seed, a seasonal one (winter: orange, fennel and pepper) on the home line
+  with store-bought dried spices and seeds, plus rosemary and thyme on the commercial line (za'atar was taken off the products
+  for now on 2026-12-18). The three new ones have stand-in
   recipes and prices and sit in `unconfirmedSlugs`; the plan wants each new home product added to the registration first.
 - Pasta specials (Logan 2026-12-16: "offer pasta on limited release and specialty items"): lemon and black pepper tagliatelle,
   saffron pappardelle and winter squash and sage ravioli join the egg tagliatelle and sage ravioli on the commercial line, as
   small limited batches (low stock, one or two each). Fresh pasta needs the commercial kitchen (New York's home processor list
   has no pasta, and nothing kept cold is allowed), so they are hidden in Phase 1. Stand-in recipes and prices, in `unconfirmedSlugs`.
-- "How pickup works" has an animated bake strip (`web/src/views/BakeLine.tsx`): three brick ovens, steam, and covered pots
-  whose lids lift one after another to show the loaf (Logan 2026-12-16: "more ovens and steam and lid reveals").
+- "How pickup works" has an animated bake strip (`web/src/views/BakeLine.tsx`): three wood-fired brick ovens (laid brick,
+  keystone arch, log fire, embers, firewood in the plinth) with a cast iron pot in each whose lid lifts in steam, one after
+  another, while the scored loaf bakes from pale to dark (Logan 2026-12-16: "more ovens and steam and lid reveals";
+  2026-12-17: "make this way better").
 - Headings and serif text use Fraunces (OFL, bundled from `@fontsource-variable/fraunces`); body text stays Archivo.
 - The Kitchen pages are a separate chunk that only staff download. The footer credits Mentis Veritas (mentisveritas.com).
+
+## Paying ahead (Logan 2026-12-17: "its all pay ahead")
+
+- Every order is paid ahead; the copy no longer says pay at pickup. The order status `pay_at_pickup` stays in the schema and
+  now reads "Not paid yet". The order page shows the total with a Cash App button (amount filled in) and the Zelle details
+  with copy buttons, asking for the order code in the note. Staff mark it paid in the Kitchen orders list (Paid by Zelle,
+  Paid by Cash App, card, cash; Zelle and Cash App are `transfer` with the app in the note).
+- The Zelle email or phone, the name Zelle shows and the Cash App $cashtag live in `bk_content` key `site.pay`, set on the
+  Kitchen page's Site text tab, never in code. The browser preview shows example ones until they are set.
+- Card payments (Logan 2026-12-17 chose Stripe on a decision card): Stripe Checkout, built and switched off until Logan makes
+  his own Stripe account and follows `web/docs/STRIPE.md`. `bk-card-checkout` (customer's own sign-in, sends Stripe only the
+  order id and code) and `bk-stripe-webhook` (checks Stripe's signature, then `bk_record_card_payment`, service role only,
+  one row per Stripe payment id). The Kitchen page's Site text tab has "Take cards with Stripe" (`site.pay.cards`). Never
+  create the account or handle its keys; they go in function secrets only.
+- Swipe at pickup and every money process (Logan 2026-12-17: "draft swipe and all transaction processes"), built and off
+  like Stripe online: a Stripe Terminal smart reader (S700/S710 or WisePOS E, server-driven) charges an unpaid order from
+  the Kitchen Orders tab ("Card reader at pickup", `site.pay.reader`; secret `STRIPE_READER_ID`) through `bk-kitchen-pay`
+  (staff with aal2 only; also card refunds and clearing the reader). Refunds: to the card through Stripe, or Zelle, Cash App,
+  cash recorded with `bk_refund_order`; refunds are stored negative and every sum reads them as -abs(). The webhook also
+  records `payment_intent.succeeded`, refunds, and notes disputes, failed refunds and declines in `bk_events` (entity
+  `payment`); a lost dispute counts as a refund. Migration `20261217110000_brownstone_transactions.sql`. The Kitchen page's
+  Money tab shows taken, given back, kept and still owed by way of paying, estimated card fees, and what needs a look.
+- Logan 2026-12-17: the bake heading under the picture reads "This week's bake" (not the release title), with no squiggle
+  under it, and the Sourdough section has no line.
+- Logan 2026-12-17 picked the pasta-making photos one by one (BKM-0001, 0008, 0010, 0012, 0013, 0014, 0019, in step
+  order; `web/src/content/kitchen.ts`). Our kitchen leads with the plated dish and shows the other steps below; the home
+  page's "Made the slow way" shows the first six, in two rows of three (Logan: "make this at least 6 pictures"). He then took BKM-0020 out as a duplicate. The photos are cropped toward the
+  pasta with the room behind softened (Logan: "clean them up, reduce background").
 
 ## Security (docs/SECURITY.md)
 

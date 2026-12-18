@@ -18,7 +18,7 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 function fresh(): Db {
   return { products: clone(seedProducts), releases: previewReleases(), orders: [], session: null, events: [], seq: 0,
     content: { ...clone(seedContent), mode: 'store', phase: 'shared' }, notices: welcome(),   // the preview shows the store working with both kitchen lines; the live store starts on 'apartment' (seedContent)
-    previewLines: 9,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
+    previewLines: 10,   // raise this when the preview's starting data changes, so load() upgrades a saved preview once
     users: [{ id: 'u-owner', email: 'kitchen@brownstone.test', fullName: 'Kitchen', phone: '', role: 'owner', emailOptIn: false, smsOptIn: false, allergyNote: '', hash: '' }] }
 }
 function load(): Db {
@@ -47,6 +47,20 @@ function load(): Db {
     const cur = db.releases.find(r => r.id === 'rel-preview-2'); if (cur?.title === 'First bake') cur.title = 'First Bake'
     try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
   }
+  // Logan, 2026-12-18: these show as unavailable (0 made, "Not on the rack yet"), and the za'atar crackers are off the
+  // products for now; a saved preview takes the same once (its orders keep their lines)
+  if (db && (db.previewLines ?? 1) < 10) {
+    db.previewLines = 10
+    db.products = db.products.filter(x => x.id !== 'p-zaatar-crackers')
+    for (const r of db.releases) r.items = r.items.filter(i => i.productId !== 'p-zaatar-crackers')
+    const off = ['scallion-chili-sourdough', 'baguette', 'saturday-pinwheel', 'margherita-pizza']
+    const cur = db.releases.find(r => r.id === 'rel-preview-2'), src = fresh().releases.find(r => r.id === 'rel-preview-2')
+    if (cur) {
+      for (const i of cur.items) { const p = db.products.find(x => x.id === i.productId); if (p && (off.includes(p.slug) || p.category === 'crackers')) i.stock = 0 }
+      if (src) cur.story = src.story
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
   // notes from the baker came after the first previews: start a saved preview with the welcome note
   if (db && !db.notices) { db.notices = welcome(); try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* memory only */ } }
   return db!
@@ -66,6 +80,8 @@ const now = () => new Date().toISOString()
 const me = (d: Db) => d.users.find(u => u.id === d.session) ?? null
 const strip = ({ hash: _h, ...p }: User): Profile => p
 const staff = (d: Db) => isStaff(me(d))
+const paidOn = (o: Order) => o.transactions.reduce((s, t) => s + (t.kind === 'payment' ? t.amountCents : t.kind === 'refund' ? -Math.abs(t.amountCents) : 0), 0)
+let onReader: { orderId: string; pi: string; at: number } | null = null
 const needStaff = (d: Db) => { if (!staff(d)) throw new Error('Sign in with the kitchen account to do this.') }
 const log = (d: Db, entity: string, entityId: string, action: string, data: unknown) => {
   d.events.unshift({ seq: ++d.seq, at: now(), entity, entityId, action, data }); d.events = d.events.slice(0, 300)
@@ -85,7 +101,8 @@ export const demoStore: DataStore = {
     const rs = await this.releases()
     return rs.filter(r => r.status === 'open').sort((a, b) => b.weekOf.localeCompare(a.weekOf))[0] ?? rs.filter(r => r.status === 'scheduled').sort((a, b) => a.weekOf.localeCompare(b.weekOf))[0] ?? null
   },
-  async content() { return clone(load().content) },
+  // the browser preview shows example payment details until Logan's real ones are set on the Kitchen page
+  async content() { const c = clone(load().content); c.pay = { zelle: 'zelle@example.com', zelleName: 'Brownstone Kitchen', cashapp: '$ExampleCashtag', cards: true, reader: true, ...Object.fromEntries(Object.entries(c.pay ?? {}).filter(([, v]) => v !== '' && v !== false)) } as any; return c },
   async me() { const u = me(load()); return u ? strip(u) : null },
   async signUp(email, password, fullName, emailOptIn) {
     if (showcase) throw new Error(SHOWCASE_CLOSED)
@@ -137,6 +154,13 @@ export const demoStore: DataStore = {
   },
   async myOrders() { const d = load(); const u = me(d); return u ? clone(d.orders.filter(o => o.profileId === u.id).reverse()) : [] },
   async order(c) { const d = load(); const u = me(d); const o = d.orders.find(x => x.code === c.toUpperCase()); return o && u && (o.profileId === u.id || staff(d)) ? clone(o) : null },
+  // the preview has no Stripe: the card payment is recorded at once, as the webhook would after Stripe's page
+  async startCardPayment(id) {
+    const d = load(); const u = me(d); const o = d.orders.find(x => x.id === id && x.profileId === u?.id); if (!o) throw new Error('No such order.')
+    if (o.status === 'cancelled' || o.paymentStatus !== 'pay_at_pickup') throw new Error('This order is already paid.')
+    o.transactions.push({ id: uid('t'), kind: 'payment', method: 'card', amountCents: o.totalCents, at: now(), note: 'Stripe (preview)', ref: uid('pi_preview_') }); o.paymentStatus = 'paid'
+    log(d, 'transaction', o.id, 'insert', { code: o.code, method: 'card', amount_cents: o.totalCents }); save(); return null
+  },
   async cancelOrder(id) {
     const d = load(); const u = me(d); const o = d.orders.find(x => x.id === id && x.profileId === u?.id); if (!o) throw new Error('No such order.')
     const r = d.releases.find(x => x.id === o.releaseId)!
@@ -209,10 +233,46 @@ export const demoStore: DataStore = {
     o.status = status; o.updatedAt = now(); o.pickedUpAt = status === 'picked_up' ? now() : o.pickedUpAt
     log(d, 'order', o.id, 'update', { code: o.code, status }); save()
   },
-  async recordPayment(id, method, amountCents) {
+  async recordPayment(id, method, amountCents, note) {
     const d = load(); needStaff(d); const o = d.orders.find(x => x.id === id); if (!o) throw new Error('No such order.')
-    o.transactions.push({ id: uid('t'), kind: 'payment', method, amountCents, at: now(), note: null }); o.paymentStatus = 'paid'
+    o.transactions.push({ id: uid('t'), kind: 'payment', method, amountCents, at: now(), note: note ?? null }); o.paymentStatus = 'paid'
     log(d, 'transaction', o.id, 'insert', { code: o.code, method, amount_cents: amountCents }); save()
+  },
+  // refunds: stored negative, like the database; the order's status follows (bk_refund_order, bk_record_stripe_refund)
+  async refundOrder(id, amountCents, method, note) {
+    const d = load(); needStaff(d); const o = d.orders.find(x => x.id === id); if (!o) throw new Error('No such order.')
+    if (!(amountCents > 0)) throw new Error('How much should go back?')
+    if (amountCents > paidOn(o)) throw new Error('That is more than was paid on this order.')
+    o.transactions.push({ id: uid('t'), kind: 'refund', method, amountCents: -amountCents, at: now(), note: note || null })
+    o.paymentStatus = paidOn(o) <= 0 ? 'refunded' : 'part_refunded'
+    log(d, 'transaction', o.id, 'insert', { code: o.code, kind: 'refund', method, amount_cents: -amountCents }); save(); return o.paymentStatus
+  },
+  async cardRefund(id, amountCents) {
+    const d = load(); needStaff(d); const o = d.orders.find(x => x.id === id); if (!o) throw new Error('No such order.')
+    const card = [...o.transactions].reverse().find(t => t.kind === 'payment' && t.ref?.startsWith('pi_') && t.amountCents >= amountCents)
+    if (!card) throw new Error('This order has no card payment through Stripe that size. Record a Zelle, Cash App or cash refund instead.')
+    if (amountCents > paidOn(o)) throw new Error('That is more than was paid on this order.')
+    o.transactions.push({ id: uid('t'), kind: 'refund', method: 'card', amountCents: -amountCents, at: now(), note: 'Stripe refund (preview)', ref: uid('re_preview_') })
+    o.paymentStatus = paidOn(o) <= 0 ? 'refunded' : 'part_refunded'
+    log(d, 'transaction', o.id, 'insert', { code: o.code, kind: 'refund', method: 'card', amount_cents: -amountCents }); save(); return 'Refunded to the card.'
+  },
+  // the preview has no reader: the customer "taps" three seconds after the charge starts
+  async reader(action, orderId, pi) {
+    const d = load(); needStaff(d)
+    if (action === 'cancel') { onReader = null; return { state: 'idle', message: 'The reader is clear.' } }
+    const o = d.orders.find(x => x.id === orderId); if (!o) throw new Error('No such order.')
+    if (action === 'charge') {
+      if (o.status === 'cancelled') throw new Error('This order is cancelled.')
+      if (o.paymentStatus !== 'pay_at_pickup') throw new Error('This order is already paid.')
+      onReader = { orderId: o.id, pi: uid('pi_preview_'), at: Date.now() }
+      return { state: 'waiting', message: 'Waiting for the card on the reader.', paymentIntent: onReader.pi }
+    }
+    if (!onReader || onReader.pi !== pi) return { state: 'idle', message: 'The reader is not working on this order.' }
+    if (Date.now() - onReader.at < 3000) return { state: 'waiting', message: 'Waiting for the card on the reader.', paymentIntent: pi }
+    const due = o.totalCents - paidOn(o); onReader = null
+    o.transactions.push({ id: uid('t'), kind: 'payment', method: 'card', amountCents: due, at: now(), note: 'Card reader (preview)', ref: pi }); o.paymentStatus = 'paid'
+    log(d, 'transaction', o.id, 'insert', { code: o.code, method: 'card', amount_cents: due }); save()
+    return { state: 'done', message: 'Paid on the reader.', paymentIntent: pi }
   },
   async activity() { const d = load(); needStaff(d); return clone(d.events) },
   subscribe(fn) { listeners.add(fn); const f = (e: StorageEvent) => { if (e.key === KEY) { db = null; fn() } }; addEventListener('storage', f); return () => { listeners.delete(fn); removeEventListener('storage', f) } },

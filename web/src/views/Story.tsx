@@ -12,7 +12,7 @@ export function KitchenStrip({ from = 0, max }: { from?: number, max?: number })
 
 export function Story() {
   // Logan's own photo leads when there is one; the generated crumb photo is the fallback
-  const lead = kitchenPhotos[0]
+  const lead = kitchenPhotos[kitchenPhotos.length - 1]   // the finished plate leads; the steps run below it
   const [src, setSrc] = useState(lead?.src ?? media.crumb.src)
   const [c] = useLive(() => store.content())
   return <div className="wrap page">
@@ -26,7 +26,7 @@ export function Story() {
     </div>
     {kitchenPhotos.length > 2 && <section className="band" aria-labelledby="counter">
       <h2 id="counter">From our counter</h2>
-      <KitchenStrip from={1} />
+      <KitchenStrip max={kitchenPhotos.length - 1} />
     </section>}
   </div>
 }

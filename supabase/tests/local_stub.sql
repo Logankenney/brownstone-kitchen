@@ -10,6 +10,7 @@ alter table storage.objects enable row level security;
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if;
 end $$;
 -- auth.jwt(): the claims a request carries. aal defaults to aal2 here so older checks run as a fully signed-in kitchen;
 -- security_test.sql sets request.jwt.claim.aal = 'aal1' to check what a password-only session can do.
