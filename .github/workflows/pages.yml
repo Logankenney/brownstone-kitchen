@@ -1,7 +1,9 @@
-# Publishes the look-around build of the website (web/, `npm run build:pages`: no orders, no accounts) to the
-# gh-pages branch, which GitHub Pages serves at https://brownstonekitchen.com/ (was logankenney.github.io/brownstone-kitchen/).
+# Publishes the website to the gh-pages branch, which GitHub Pages serves at https://brownstonekitchen.com/ (was logankenney.github.io/brownstone-kitchen/).
 # Logan chose GitHub Pages on 2026-12-16 and added his domain on 2026-12-18 (DNS at Spaceship). The CNAME file below
 # keeps the custom domain set: each publish force-pushes gh-pages, which would otherwise drop it. Runs when main changes under web/, or by hand.
+# Which build: once the repository variables VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are set (Settings > Secrets and
+# variables > Actions > Variables), the real store with sign-in and ordering (Logan's yes, 2026-12-18). Without them, the
+# look-around build (`npm run build:pages`: no orders, no accounts). The anon key is the public one; never put a service key here.
 name: pages
 on:
   push:
@@ -25,8 +27,17 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
         working-directory: web
-      - run: npm run build:pages
+      - name: Build the store (live database) or the look-around site
         working-directory: web
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_ANON_KEY" ]; then
+            npm run build -- --outDir dist-pages
+          else
+            npm run build:pages
+          fi
       - name: Push the build to gh-pages
         working-directory: web/dist-pages
         run: |
