@@ -12,7 +12,7 @@ site, the store and the kitchen app, and lists the switches only Logan can flip.
 | Kitchen app | Sign-in takes email, password and the 6-digit code. Only the verified session is saved on the computer. | `apps/desktop/brownstone/sync.py` |
 | Roles | Only the owner (with the code) gives or removes staff. Nobody changes their own role. The owner role is set only in SQL. Staff cannot edit the owner's profile. Every role change is written to `bk_security_log` (owner-only, insert-only). | security migration |
 | Order emails | A customer cannot change the email on their profile; a confirmed change of sign-in email is copied in by a trigger. Order emails (with the pickup address) cannot be pointed at someone else. | security migration |
-| Orders | No per-person limit on items (removed 2026-12-18); a free item stays one per order; at most 20 lines an order; at most 5 orders per account in 10 minutes. | security migration |
+| Orders | No per-person or items-per-order limit (removed 2026-12-18); a free item stays one per order; at most 20 lines an order; at most 5 orders per account in 10 minutes. | security migration |
 | Least privilege | Every table has row level security. API roles cannot TRUNCATE; signed-out visitors have no grant on profiles, orders, money, events, lots or the log. The emergency switch table is invisible to the API. | security migration |
 | Product media | 50 MB a file; JPEG, PNG, WebP, AVIF, MP4 and WebM only (no SVG or HTML in the public bucket). | security migration |
 | Visit counting | `bk_track` is open to anyone, so a site-wide cap (1,500 a minute) stops a flood from filling the database. | `analytics/supabase/migrations/20261216120500_bk_analytics_hardening.sql` |

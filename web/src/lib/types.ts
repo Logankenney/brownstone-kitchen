@@ -33,7 +33,6 @@ export interface Release {
   status: ReleaseStatus
   opensAt: string
   closesAt: string
-  perOrderLimit: number
   items: ReleaseItem[]
   slots: PickupSlot[]
 }

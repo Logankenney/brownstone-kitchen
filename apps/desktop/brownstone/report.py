@@ -14,7 +14,7 @@ def week(k: Kitchen, release_id: str) -> tuple[str, list[dict], str]:
     title = f"Brownstone Kitchen release report: {rel['title']} (week of {rel['week_of']})"
     lines = [f"# {title}", "",
              f"Status {rel['status']}. Opened {rel['opens_at'][:16].replace('T', ' ')} UTC, closed "
-             f"{rel['closes_at'][:16].replace('T', ' ')} UTC. Limit {rel['per_order_limit']} items per order.", "",
+             f"{rel['closes_at'][:16].replace('T', ' ')} UTC.", "",
              "## Sales", "",
              f"- Orders: {m['orders']} (picked up {m['picked_up']}, no-shows {m['no_shows']}, cancelled {m['cancelled']})",
              f"- Booked: {money(m['booked_cents'])}; collected: {money(m['collected_cents'])}; "

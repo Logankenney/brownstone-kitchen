@@ -151,8 +151,8 @@ class Kitchen:
             raise StoreError(f"the week of {wk:%b} {wk.day} already has a release")
         at = lambda d, h, m=0: dt.datetime.combine(wk + dt.timedelta(days=d), dt.time(h, m), NY).astimezone(dt.timezone.utc).isoformat()
         rel = self.s.save("releases", {"week_of": str(wk), "title": title or f"Week of {wk:%B} {wk.day}",
-                                       "story": "", "status": "draft", "opens_at": at(-1, 19), "closes_at": at(1, 22),
-                                       "per_order_limit": 6}, self.actor, "release.create")
+                                       "story": "", "status": "draft", "opens_at": at(-1, 19), "closes_at": at(1, 22)},
+                                       self.actor, "release.create")
         for d, (h1, m1), (h2, m2) in ((4, (16, 0), (17, 30)), (4, (17, 30), (19, 0)), (5, (10, 0), (11, 30)), (5, (11, 30), (13, 0))):
             self.s.save("pickup_slots", {"release_id": rel["id"], "starts_at": at(d, h1, m1), "ends_at": at(d, h2, m2),
                                          "capacity": 10, "place": "Address sent with your confirmation"}, self.actor)
@@ -171,8 +171,6 @@ class Kitchen:
         for k in ("title", "story"):
             if k in d:
                 row[k] = str(d[k]).strip()[:80 if k == "title" else 2000]
-        if "per_order_limit" in d:
-            row["per_order_limit"] = _int(d["per_order_limit"], "items per order", 1, 50)
         for k in ("opens_at", "closes_at"):
             if k in d:
                 if not parse_ts(d[k]):
@@ -309,7 +307,7 @@ class Kitchen:
 
     def walk_in(self, release_id: str, name: str, items: list[dict], slot_id: str | None = None, note: str = "",
                 source: str = "desktop") -> dict:
-        """An order taken at the counter or by phone: the same stock, per-order and slot limits as the site."""
+        """An order taken at the counter or by phone: the same stock and slot limits as the site."""
         rel = self.s.get("releases", release_id)
         if not rel or rel["status"] not in ("open", "scheduled", "closed"):
             raise StoreError("orders go on a release that is scheduled, open or closed, not a draft")
@@ -328,7 +326,7 @@ class Kitchen:
             ri = self.s.get("release_items", it.get("release_item_id"))
             if not ri or ri["release_id"] != release_id:
                 raise StoreError("an item is not in this release")
-            q = _int(it.get("qty"), "quantity", 1, 50)
+            q = _int(it.get("qty"), "quantity", 1, 10000)
             p = self.s.get("products", ri["product_id"])
             self._licensed_ok(p)
             if q > st[ri["id"]]["left"]:
@@ -339,8 +337,6 @@ class Kitchen:
             sub += q * price
         if not lines:
             raise StoreError("the order is empty")
-        if units > rel["per_order_limit"]:
-            raise StoreError(f"one order holds up to {rel['per_order_limit']} items this week")
         o = self.s.save("orders", {"code": f"LOCAL-{uuid.uuid4().hex[:6].upper()}", "profile_id": None,
                                    "walk_in_name": name[:80], "release_id": release_id, "slot_id": slot_id,
                                    "status": "confirmed", "subtotal_cents": sub, "tax_cents": 0, "total_cents": sub,

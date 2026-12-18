@@ -41,17 +41,18 @@ do $$ declare n int; begin
     raise exception 'FAIL licensed-kitchen item sold';
   exception when sqlstate 'P0001' then raise notice 'PASS licensed-kitchen items wait: %', sqlerrm; end;
 end $$;
--- no per-person limit: Ana can take the last loaf too, and stock still holds (rolled back so the checks below see one order)
+-- no per-person or items-per-order limit: Ana takes the last loaf and four more boxes of crackers in one order (5 items,
+-- past the release's old cap of 4), and stock still holds (rolled back so the checks below see one order)
 do $$ declare o public.bk_orders; begin
   o := public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
-        '[{"release_item_id":"30000000-0000-0000-0000-000000000001","qty":1}]');
+        '[{"release_item_id":"30000000-0000-0000-0000-000000000001","qty":1},{"release_item_id":"30000000-0000-0000-0000-000000000002","qty":4}]');
   begin
     perform public.bk_place_order('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
           '[{"release_item_id":"30000000-0000-0000-0000-000000000001","qty":1}]');
     raise exception 'FAIL sold past the stock' using errcode = 'P0098';
   exception when sqlstate 'P0001' then null; end;
   raise exception 'undo' using errcode = 'P0099';
-exception when sqlstate 'P0099' then raise notice 'PASS no per-person limit: third loaf ordered, stock still holds';
+exception when sqlstate 'P0099' then raise notice 'PASS no per-person or per-order limit: 5-item order with a third loaf placed, stock still holds';
 end $$;
 -- a free item (the dried starter) stays one per order, even split over two lines
 reset role;

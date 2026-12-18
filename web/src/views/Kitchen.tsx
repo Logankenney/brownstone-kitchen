@@ -126,7 +126,6 @@ function Releases() {
         {['draft', 'scheduled', 'open', 'closed'].map(s => <option key={s}>{s}</option>)}</select></label>
       <label className="f">Ordering opens (New York time)<input type="datetime-local" value={local(r.opensAt)} onChange={e => setR({ ...r, opensAt: fromLocal(e.target.value) })} /></label>
       <label className="f">Ordering closes<input type="datetime-local" value={local(r.closesAt)} onChange={e => setR({ ...r, closesAt: fromLocal(e.target.value) })} /></label>
-      <label className="f">Most items in one order<input type="number" min={1} value={r.perOrderLimit} onChange={e => setR({ ...r, perOrderLimit: +e.target.value })} /></label>
       <h3>What’s in it</h3>
       <p className="small muted">Set Made to 0 to list an item before it is on sale. It shows as “Not on the rack yet” and cannot be ordered.</p>
       <table className="k"><thead><tr><th>Item</th><th>Made</th><th>Price $</th><th>Pickup days</th></tr></thead><tbody>{r.items.map((i, n) => { const p = d.ps.find(x => x.id === i.productId)

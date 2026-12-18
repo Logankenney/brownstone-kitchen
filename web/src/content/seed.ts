@@ -154,13 +154,13 @@ export function previewReleases(now = new Date()): Release[] {
   return [
     { id: 'rel-preview-2', number: 2, title: 'First Bake', weekOf: monday, story: 'Bread and crackers, Monday baguettes, plus fresh pasta, sauce, pickles and a Margherita pizza from the commercial kitchen.',
       status: 'open', opensAt: new Date(now.getTime() - 864e5).toISOString(), closesAt: new Date(Math.min(now.getTime() + 2.5 * 864e5, Date.parse(nyIso(addDays(pickupFri, -1), 12)))).toISOString(),
-      perOrderLimit: 6, items: [item('country-sourdough', 12, 0, 1), item('scallion-chili-sourdough', 10, 0, 2), item('baguette', 16, 0, 13), item('sea-salt-focaccia', 10, 0, 3), item('olive-oil-crackers', 24, 0, 4), item('black-pepper-crackers', 16, 0, 15), item('seeded-crackers', 16, 0, 16), item('zaatar-crackers', 16, 0, 18), item('seasonal-crackers', 12, 0, 17), item('saturday-pinwheel', 12, 0, 5),
+      items: [item('country-sourdough', 12, 0, 1), item('scallion-chili-sourdough', 10, 0, 2), item('baguette', 16, 0, 13), item('sea-salt-focaccia', 10, 0, 3), item('olive-oil-crackers', 24, 0, 4), item('black-pepper-crackers', 16, 0, 15), item('seeded-crackers', 16, 0, 16), item('zaatar-crackers', 16, 0, 18), item('seasonal-crackers', 12, 0, 17), item('saturday-pinwheel', 12, 0, 5),
         item('egg-tagliatelle', 12, 0, 6), item('sage-ravioli', 10, 0, 7), item('lemon-pepper-tagliatelle', 6, 0, 7), item('saffron-pappardelle', 6, 0, 7), item('squash-ravioli', 8, 0, 7), item('garlic-dill-pickles', 12, 0, 8), item('giardiniera', 12, 0, 9), item('sunday-sauce', 12, 0, 10), item('margherita-pizza', 8, 0, 11),   // day specials: Saturday only, Sunday only, Monday only
         item('special-pinwheel', 0, 0, 14), item('ancient-starter', 40, 3, 15)],   // listed, none made yet: shows as not on the rack
       slots: slots(pickupFri, 'p2') },
     { id: 'rel-preview-1', number: 1, title: 'Test bake for neighbors', weekOf: addDays(monday, -7), story: 'A small test run to set oven times and portions.',
       status: 'closed', opensAt: nyIso(addDays(monday, -8), 19), closesAt: nyIso(addDays(monday, -6), 22),
-      perOrderLimit: 6, items: [item('country-sourdough', 8, 8, 1), item('olive-oil-crackers', 12, 11, 2)],
+      items: [item('country-sourdough', 8, 8, 1), item('olive-oil-crackers', 12, 11, 2)],
       slots: slots(prevFri, 'p1').slice(2, 4) },
   ]
 }

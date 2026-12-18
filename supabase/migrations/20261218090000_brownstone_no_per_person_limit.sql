@@ -1,16 +1,21 @@
--- Brownstone Kitchen: no per-person limit on items (Logan 2026-12-18: "remove the reservation maximum on products").
--- Runs after the security migration. Safe to run again.
--- A customer can reserve as many of an item as are left. Stock, the pickup window's room, the most items one order
--- holds (bk_releases.per_order_limit), the 20-line cap and the order rate limit all still apply. A free item (price 0,
--- the dried ancient starter) stays one per order, as Logan chose on 2026-12-16.
--- per_customer_limit stays as an unused, empty column so older copies of the kitchen app keep syncing.
+-- Brownstone Kitchen: no per-person limit on items and no items-per-order limit (Logan 2026-12-18: "remove the
+-- reservation maximum on products", then "remove the limit per order as well"). Runs after the security migration.
+-- Safe to run again.
+-- A customer can reserve as many of an item as are left, in one order or several. Stock, the pickup window's room, the
+-- 20-line cap and the order rate limit still apply. A free item (price 0, the dried ancient starter) stays one per
+-- order, as Logan chose on 2026-12-16.
+-- per_customer_limit and per_order_limit stay as unused, empty columns so older copies of the kitchen app keep syncing.
 alter table public.bk_release_items alter column per_customer_limit drop not null;
 alter table public.bk_release_items alter column per_customer_limit drop default;
 update public.bk_release_items set per_customer_limit = null where per_customer_limit is not null;
 comment on column public.bk_release_items.per_customer_limit is 'Not used since 2026-12-18: there is no per-person limit.';
+alter table public.bk_releases alter column per_order_limit drop not null;
+alter table public.bk_releases alter column per_order_limit drop default;
+update public.bk_releases set per_order_limit = null where per_order_limit is not null;
+comment on column public.bk_releases.per_order_limit is 'Not used since 2026-12-18: there is no items-per-order limit.';
 
 -- ── Placing an order: the one way in from the site ───────────────────────────
--- items: [{"release_item_id": "...", "qty": 2}, ...]. Locks the release, checks the window, stock, the order size and the slot.
+-- items: [{"release_item_id": "...", "qty": 2}, ...]. Locks the release, checks the window, stock and the slot.
 create or replace function public.bk_place_order(p_release uuid, p_slot uuid, p_items jsonb, p_note text default null)
 returns public.bk_orders
 language plpgsql security definer set search_path = public as $$
@@ -53,9 +58,6 @@ begin
     values (o.id, ri.release_item_id, ri.product_id, ri.name, want, ri.price_cents);
     units := units + want; sub := sub + want * ri.price_cents;
   end loop;
-  if units > r.per_order_limit then
-    raise exception 'one order holds up to % items this week', r.per_order_limit using errcode = 'P0001';
-  end if;
 
   update public.bk_orders set subtotal_cents = sub, total_cents = sub where id = o.id returning * into o;
   insert into public.bk_events (actor, entity, entity_id, action, data)

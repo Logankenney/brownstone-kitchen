@@ -151,7 +151,7 @@ export function Week() {
       <section className="band" aria-labelledby="how">
         <h2 id="how">How pickup works</h2>
         <ol className="steps">
-          <li><b>Fill your bag</b>Choose your loaves and a pickup window before ordering closes. Each order holds {r.perOrderLimit} items.</li>
+          <li><b>Fill your bag</b>Choose your loaves and a pickup window before ordering closes.</li>
           <li><b>We bake for you</b>Dough is mixed for the orders in hand, so every loaf already has a home when it leaves the oven.</li>
           <li><b>Come say hello</b>Stop by during your window. {c.pickup} Pay at pickup, by card or cash.</li>
         </ol>

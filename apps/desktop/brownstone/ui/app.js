@@ -89,7 +89,7 @@ async function viewBoard() {
   </div>
   <div class="stamp">
     <div class="wk"><small>Week of</small>${wk.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</div>
-    <div class="title">${esc(rel.title || "")}<div class="muted" style="font-family:var(--ui);font-size:13px">Orders ${esc(day(rel.opens_at))} ${esc(time(rel.opens_at))} to ${esc(day(rel.closes_at))} ${esc(time(rel.closes_at))}, up to ${rel.per_order_limit} items an order</div></div>
+    <div class="title">${esc(rel.title || "")}<div class="muted" style="font-family:var(--ui);font-size:13px">Orders ${esc(day(rel.opens_at))} ${esc(time(rel.opens_at))} to ${esc(day(rel.closes_at))} ${esc(time(rel.closes_at))}</div></div>
     <div><span class="state ${rel.status}">${esc(rel.status)}</span></div>
   </div>
   <div class="row" style="margin-bottom:16px">${statusButtons(rel)}<button class="btn" id="editrel">Edit release</button></div>
@@ -160,7 +160,6 @@ function bindBoard() {
         { name: "title", label: "Title", value: r.title },
         { name: "opens_at", label: "Orders open (New York time)", type: "datetime-local", value: local(r.opens_at) },
         { name: "closes_at", label: "Orders close", type: "datetime-local", value: local(r.closes_at) },
-        { name: "per_order_limit", label: "Most items in one order", type: "number", value: r.per_order_limit },
         { name: "story", label: "Note shown on the site this week", type: "textarea", value: r.story }]);
       if (v) act(() => api("/api/release", { id: r.id, ...v, opens_at: fromLocal(v.opens_at), closes_at: fromLocal(v.closes_at) }), "Saved");
       return;
