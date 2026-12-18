@@ -57,10 +57,10 @@ class KitchenRules(unittest.TestCase):
         with self.assertRaises(StoreError):
             self.k.walk_in(self.rel, "A", [{"release_item_id": it["id"], "qty": it["left"] + 1}])
 
-    def test_per_order_limit(self):
+    def test_no_per_order_limit(self):
         it = self.item("Country sourdough")
-        with self.assertRaisesRegex(StoreError, "up to 6"):
-            self.k.walk_in(self.rel, "A", [{"release_item_id": it["id"], "qty": 7}])
+        o = self.k.walk_in(self.rel, "A", [{"release_item_id": it["id"], "qty": 7}])
+        self.assertEqual(o["status"], "confirmed")
 
     def test_full_slot(self):
         slot = self.b["slots"][3]

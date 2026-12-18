@@ -38,13 +38,13 @@ In the package zip the same tree sits under `repo/`, next to `docs/` (business p
 ## Data model (supabase/migrations/20261215110000_brownstone_core.sql)
 
 - `bk_profiles` (role customer, staff or owner; customers can't change their own role), `bk_products`
-  (`needs_licensed_kitchen` for pasta and pickles), `bk_releases` (one live release a week; `week_of` is a Monday),
-  `bk_release_items` (quantity, per-person limit, price), `bk_pickup_slots` (capacity), `bk_orders` (codes like
+  (`needs_licensed_kitchen` for pasta and pickles), `bk_releases` (one live release a week; `week_of` is a Monday; no items-per-order limit since 2026-12-18),
+  `bk_release_items` (quantity, price; no per-person limit since 2026-12-18), `bk_pickup_slots` (capacity), `bk_orders` (codes like
   `BK-2612-0001`), `bk_order_items`, `bk_transactions` (insert only), `bk_events` (activity log the app syncs from),
   `bk_content` (site text and settings), `bk_product_costs` (staff only), `bk_notices` + `bk_notice_reads` (notes from the
   baker on the member profile page; staff write, members read their own), `bk_newsletters` (the newsletter; see
   `web/docs/NEWSLETTER.md`, including the Claude Duet handoff brief), storage bucket `bk-media`.
-- Orders go only through `bk_place_order` (checks stock, limits, slot capacity, open window, the kitchen switch) and
+- Orders go only through `bk_place_order` (checks stock, slot capacity, open window, the kitchen switch) and
   `bk_cancel_my_order`.
 - Settings in `bk_content`: `kitchen.phase` = `{"phase":"apartment"}` or `{"phase":"shared"}`; `site.mode` =
   `{"mode":"store"}` or `{"mode":"waitlist"}` (store unless Logan switches it).

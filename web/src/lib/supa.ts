@@ -48,9 +48,9 @@ export function supabaseStore(url: string, key: string): DataStore {
       const days = new Map(ok(prods).map((p: any) => [p.id, p.pickup_days]))   // a product's own pickup days stand when the release sets none
       const all = ok(rs) as any[]; const byWeek = [...all].filter(r => r.status !== 'draft').sort((a, b) => a.week_of.localeCompare(b.week_of)).map(r => r.id)
       return all.map((r): Release => ({ id: r.id, number: byWeek.indexOf(r.id) + 1 || byWeek.length + 1, title: r.title, weekOf: r.week_of, story: r.story, status: r.status,
-        opensAt: r.opens_at, closesAt: r.closes_at, perOrderLimit: r.per_order_limit,
+        opensAt: r.opens_at, closesAt: r.closes_at,
         items: ok(items).filter((i: any) => i.release_id === r.id).sort((a: any, b: any) => a.sort - b.sort).map((i: any) => { const s: any = st.get(i.id)
-          return { id: i.id, productId: i.product_id, stock: i.qty_total, sold: s?.qty_reserved ?? 0, limitPerCustomer: i.per_customer_limit, priceCents: s?.price_cents ?? i.price_cents ?? 0, sort: i.sort, pickupDays: [i.pickup_days, days.get(i.product_id)].find(x => x?.length) ?? null } }),
+          return { id: i.id, productId: i.product_id, stock: i.qty_total, sold: s?.qty_reserved ?? 0, priceCents: s?.price_cents ?? i.price_cents ?? 0, sort: i.sort, pickupDays: [i.pickup_days, days.get(i.product_id)].find(x => x?.length) ?? null } }),
         slots: ok(slots).filter((s: any) => s.release_id === r.id).map((s: any) => ({ id: s.id, start: s.starts_at, end: s.ends_at, capacity: s.capacity, booked: ld.get(s.id) ?? 0 })) }))
     },
     async currentRelease() {
@@ -139,8 +139,8 @@ export function supabaseStore(url: string, key: string): DataStore {
     },
     async deleteNotice(id) { ok(await sb.from('bk_notices').delete().eq('id', id)); ping() },
     async saveRelease(r) {
-      ok(await sb.from('bk_releases').upsert({ id: r.id, week_of: r.weekOf, title: r.title, story: r.story, status: r.status, opens_at: r.opensAt, closes_at: r.closesAt, per_order_limit: r.perOrderLimit }))
-      if (r.items.length) ok(await sb.from('bk_release_items').upsert(r.items.map(i => ({ id: i.id, release_id: r.id, product_id: i.productId, qty_total: i.stock, per_customer_limit: i.limitPerCustomer, price_cents: i.priceCents, sort: i.sort, pickup_days: i.pickupDays?.length ? i.pickupDays : null }))))
+      ok(await sb.from('bk_releases').upsert({ id: r.id, week_of: r.weekOf, title: r.title, story: r.story, status: r.status, opens_at: r.opensAt, closes_at: r.closesAt }))
+      if (r.items.length) ok(await sb.from('bk_release_items').upsert(r.items.map(i => ({ id: i.id, release_id: r.id, product_id: i.productId, qty_total: i.stock, price_cents: i.priceCents, sort: i.sort, pickup_days: i.pickupDays?.length ? i.pickupDays : null }))))
       if (r.slots.length) ok(await sb.from('bk_pickup_slots').upsert(r.slots.map(s => ({ id: s.id, release_id: r.id, starts_at: s.start, ends_at: s.end, capacity: s.capacity }))))
       ping()
     },

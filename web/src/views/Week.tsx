@@ -69,7 +69,7 @@ function ProductRow({ p, it, buy, days }: { p: Product; it?: ReleaseItem; buy?: 
       <p className="note">{p.description}</p>
     </div>
     <div className="buy">
-      <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && !soon && <small>Reserve up to {it.limitPerCustomer}</small>}</div>
+      <div className="price">{money(it?.priceCents ?? p.priceCents)}</div>
       {buy}
     </div>
   </article>
@@ -139,7 +139,7 @@ export function Week() {
           return <ProductRow key={it.id} p={p} it={it} days={days} buy={<>
             <Ticks stock={it.stock} sold={it.sold} p={p} open={open} />
             {open && left > 0 && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              <Qty value={q} max={Math.min(it.limitPerCustomer, left)} label={p.name} onChange={n => setQty(it.id, n)} />
+              <Qty value={q} max={it.priceCents === 0 ? Math.min(1, left) : left} label={p.name} onChange={n => setQty(it.id, n)} />
               {q > 0 && <button className="btn ghost" onClick={openBag}>View bag</button>}
             </div>}
             {open && left === 0 && <a className="small" href="#join" onClick={() => track('week', { kind: 'sold_out_tap' })}>Hear first when the next bake opens</a>}
@@ -148,7 +148,7 @@ export function Week() {
       <section className="band" aria-labelledby="how">
         <h2 id="how">How pickup works</h2>
         <ol className="steps">
-          <li><b>Fill your bag</b>Choose your loaves and a pickup window before ordering closes. Each order holds {r.perOrderLimit} items.</li>
+          <li><b>Fill your bag</b>Choose your loaves and a pickup window before ordering closes.</li>
           <li><b>We bake for you</b>Dough is mixed for the orders in hand, so every loaf already has a home when it leaves the oven.</li>
           <li><b>Come say hello</b>Stop by during your window. {c.pickup} Everything is paid ahead, so you just collect your bag.</li>
         </ol>

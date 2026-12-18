@@ -149,12 +149,10 @@ export const demoStore: DataStore = {
       const days = [it.pickupDays, p.pickupDays].find(x => x?.length)
       if (days && !days.includes(dayOf(s.start))) throw new Error(wrongDay(p.name, days))
       if (!(l.qty >= 1)) throw new Error('Quantities start at 1.')
-      const mine = d.orders.filter(o => o.profileId === u.id && o.status !== 'cancelled').flatMap(o => o.lines).filter(x => x.releaseItemId === it.id).reduce((a, x) => a + x.qty, 0)
-      if (mine + l.qty > it.limitPerCustomer) throw new Error(`${p.name} is limited to ${it.limitPerCustomer} per person this week.`)
+      if (it.priceCents === 0 && l.qty + out.filter(x => x.releaseItemId === it.id).reduce((a, x) => a + x.qty, 0) > 1) throw new Error(`${p.name} is one per order.`)
       const left = it.stock - reserved(d, it.id); if (l.qty > left) throw new Error(`Only ${left} left of ${p.name}.`)
       out.push({ releaseItemId: it.id, productId: p.id, name: p.name, qty: l.qty, unitCents: it.priceCents }); units += l.qty
     }
-    if (units > r.perOrderLimit) throw new Error(`One order holds up to ${r.perOrderLimit} items this week.`)
     const sub = out.reduce((a, l) => a + l.qty * l.unitCents, 0)
     const o: Order = { id: uid('o'), code: code(d), profileId: u.id, customerName: u.fullName, customerEmail: u.email, allergyNote: u.allergyNote || null,
       releaseId, slotId, lines: out, subtotalCents: sub, taxCents: 0, totalCents: sub, paymentStatus: 'pay_at_pickup', status: 'confirmed',
