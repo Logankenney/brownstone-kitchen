@@ -37,8 +37,10 @@ def f(n): return f'{n:.1f}'.rstrip('0').rstrip('.')
 
 def window(x, y, w, h, delay, panes=(2, 3)):
     """A tall cream-framed sash window lit from inside, with a lintel above and a sill below."""
-    s = [f'<rect x="{f(x-5)}" y="{f(y-8)}" width="{f(w+10)}" height="6" fill="{CREAM}"/>',
-         f'<rect x="{f(x-5)}" y="{f(y-3)}" width="{f(w+10)}" height="1.4" fill="{CREAM_D}"/>',
+    s = [f'<rect x="{f(x-9)}" y="{f(y-15)}" width="{f(w+18)}" height="3" fill="{CREAM}"/>',
+         f'<rect x="{f(x-7)}" y="{f(y-12)}" width="{f(w+14)}" height="8" fill="{CREAM}"/>',
+         f'<rect x="{f(x-7)}" y="{f(y-5)}" width="{f(w+14)}" height="1.4" fill="{CREAM_D}"/>',
+         f'<path d="M{f(x-7)} {f(y-4)}h4v7q-2 2-4 0z M{f(x+w+3)} {f(y-4)}h4v7q-2 2-4 0z" fill="{CREAM}"/>',
          f'<rect x="{f(x-2)}" y="{f(y-1)}" width="{f(w+4)}" height="{f(h+2)}" fill="{CREAM}"/>',
          f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" fill="url(#bkl-room)"/>',
          f'<rect class="bkl-glow {d(delay)}" x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" fill="url(#bkl-lit)"/>']
@@ -91,27 +93,28 @@ def scene(sign=True):
     s = []
     s.append('<rect width="512" height="512" fill="url(#bkl-sky)"/>')
     # neighbours, a shade darker so the bakery stands out
-    s.append(f'<rect x="56" y="60" width="96" height="362" fill="#5c3226"/><rect x="52" y="52" width="100" height="9" fill="#cfc3a8" opacity=".75"/>')
-    s.append(f'<rect x="360" y="54" width="104" height="368" fill="#653628"/><rect x="360" y="46" width="108" height="9" fill="#cfc3a8" opacity=".75"/>')
-    for (x, y, lit) in [(78, 72, 0), (116, 72, 1), (382, 66, 1), (420, 66, 0), (78, 140, 1), (116, 140, 0), (78, 214, 0), (116, 214, 1), (382, 134, 0), (420, 134, 1), (382, 210, 1), (420, 210, 0)]:
+    s.append(f'<rect x="56" y="20" width="96" height="402" fill="#5c3226"/><rect x="52" y="12" width="100" height="9" fill="#cfc3a8" opacity=".75"/>')
+    s.append(f'<rect x="360" y="14" width="104" height="408" fill="#653628"/><rect x="360" y="6" width="108" height="9" fill="#cfc3a8" opacity=".75"/>')
+    for (x, y, lit) in [(78, 32, 0), (116, 32, 1), (382, 28, 1), (420, 28, 0), (78, 86, 1), (116, 86, 0), (382, 80, 0), (420, 80, 1), (78, 140, 1), (116, 140, 0), (78, 214, 0), (116, 214, 1), (382, 134, 0), (420, 134, 1), (382, 210, 1), (420, 210, 0)]:
         s.append(f'<rect x="{x-2}" y="{y-6}" width="24" height="4" fill="{CREAM_D}" opacity=".8"/>'
                  f'<rect x="{x}" y="{y}" width="20" height="40" fill="{"#d9a560" if lit else "#2b1f1a"}" opacity="{.85 if lit else 1}"/>'
                  f'<path d="M{x+10} {y}V{y+40}M{x} {y+20}H{x+20}" stroke="#8d6a52" stroke-width="1.2"/>')
     # chimney and steam from the ovens
-    s.append(f'<rect x="318" y="12" width="18" height="26" fill="{BRICK_D}"/><rect x="315" y="9" width="24" height="5" fill="#5e2e21"/>')
+    s.append(f'<rect x="318" y="-28" width="18" height="26" fill="{BRICK_D}"/><rect x="315" y="-31" width="24" height="5" fill="#5e2e21"/>')
     for i in range(3):
-        s.append(f'<path class="bkl-steam {d(i*2)}" d="M327 6c-5-6 5-10 0-16c-5-6 5-10 0-16" fill="none" stroke="#e9e4dc" stroke-width="5" stroke-linecap="round"/>')
+        s.append(f'<path class="bkl-steam {d(i*2)}" d="M327 -34c-5-6 5-10 0-16c-5-6 5-10 0-16" fill="none" stroke="#e9e4dc" stroke-width="5" stroke-linecap="round"/>')
     # the bakery's front
-    s.append(f'<rect x="150" y="38" width="212" height="362" fill="url(#bkl-brick)"/>')
-    s.append(f'<rect x="150" y="38" width="212" height="362" fill="url(#bkl-coursing)" opacity=".5"/>')
-    s.append(f'<rect x="144" y="30" width="224" height="12" fill="{CREAM}"/><rect x="144" y="40" width="224" height="3" fill="{CREAM_D}"/>')
-    s.append(''.join(f'<rect x="{150+i*9.5:.1f}" y="43" width="4" height="4" fill="{CREAM}"/>' for i in range(23)))
+    s.append(f'<rect x="150" y="-2" width="212" height="402" fill="url(#bkl-brick)"/>')
+    s.append(f'<rect x="150" y="-2" width="212" height="402" fill="url(#bkl-coursing)" opacity=".5"/>')
+    s.append(f'<rect x="144" y="-10" width="224" height="12" fill="{CREAM}"/><rect x="144" y="0" width="224" height="3" fill="{CREAM_D}"/>')
+    s.append(''.join(f'<rect x="{150+i*9.5:.1f}" y="3" width="4" height="4" fill="{CREAM}"/>' for i in range(23)))
     for bx in (146, 254, 362):
-        s.append(f'<path d="M{bx-4} 42h8v12q-4 4-8 0z" fill="{CREAM}"/>')
+        s.append(f'<path d="M{bx-4} 2h8v12q-4 4-8 0z" fill="{CREAM}"/>')
     for i, x in enumerate((168, 239, 310)):
         # two upper floors (Logan 2026-12-18: "it should be one story taller")
-        s.append(window(x, 60, 34, 50, delay=i * 1.3 + .5))
-        s.append(window(x, 122, 34, 50, delay=i * 1.7))
+        # with a band of brick between them, like the hero (Logan 2026-12-18: "make brick seperation between the upper floors")
+        s.append(window(x, 24, 34, 46, delay=i * 1.3 + .5))
+        s.append(window(x, 116, 34, 46, delay=i * 1.7))
     # under the awning: the parlor floor
     s.append(f'<rect x="150" y="222" width="212" height="96" fill="url(#bkl-brick)"/>')
     # door: cream surround, the red door, kept shut (Logan 2026-12-18: "door closed"), a fanlight, the round plaque
@@ -213,7 +216,7 @@ def svg(full=True):
     # the mark (favicon) zooms in on the bakery so it reads at 32 px
     # the full logo steps back a little so the roof, the chimney's steam and the water tower show; the mark (favicon)
     # zooms in on the bakery so it reads at 32 px
-    zoom = ' transform="translate(56.3 70) scale(.78)"' if full else ' transform="translate(256 262) scale(1.42) translate(-256 -262)"'
+    zoom = ' transform="translate(71.7 99.2) scale(.72)"' if full else ' transform="translate(256 262) scale(1.42) translate(-256 -262)"'
     body = (ring() if full else '') + f'<g clip-path="url(#bkl-disc)"><g{zoom}>{scene(sign=full)}</g></g>' + \
         f'<circle cx="{C}" cy="{C}" r="{r+1}" fill="none" stroke="#d8b46a" stroke-width="{3 if full else 10}"/>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img"><title>Brownstone Kitchen</title>'

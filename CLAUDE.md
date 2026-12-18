@@ -159,7 +159,8 @@ make it animated but close to life like"; also "replace the lake animation with 
   build a logo and post it there instead"): a round plaque in the awning's green with a brass ring and the name lettered
   round it in Fraunces. Inside, the bakery from the top of the home page, front on and animated (Logan 2026-12-18: "make
   the logo an animated representation of the brownstone kitchen shown on the top of the page. remove the holiday effect for
-  the logo"; then "it should be one story taller" and "door closed"): brick front with two upper floors of windows under a
+  the logo"; then "it should be one story taller", "door closed", "make brick seperation between the upper floors"): brick
+  front with two upper floors of windows, a band of brick between them and bracketed cream hoods over each, under a
   cream cornice, the green scalloped awning lettered "Brownstone Kitchen",
   the red door with its round plaque between two lanterns, two parlor windows of bread under pendant lamps, a head-on stoop
   between brownstone cheek walls, the basement shop window, a lamp post. No snow, stars, wreaths or Christmas lights. The
