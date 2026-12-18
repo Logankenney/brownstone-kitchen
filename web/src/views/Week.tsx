@@ -68,7 +68,6 @@ function ProductRow({ p, it, buy, days }: { p: Product; it?: ReleaseItem; buy?: 
       <h3>{p.name}</h3>
       {when && <p className="when">{when}</p>}
       <p className="note">{p.description}</p>
-      {p.allergens.length > 0 && <p className="small muted">Contains {p.allergens.join(', ')}.</p>}
     </div>
     <div className="buy">
       <div className="price">{money(it?.priceCents ?? p.priceCents)}{it && !soon && <small>Reserve up to {it.limitPerCustomer}</small>}</div>
