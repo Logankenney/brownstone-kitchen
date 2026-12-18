@@ -157,10 +157,17 @@ make it animated but close to life like"; also "replace the lake animation with 
   old brick wall, a marble counter with loaves on stands, pendant lights (no wreaths in those windows).
   The front door carries the bakery's logo in place of a wreath (Logan 2026-12-16: "remove purple wreath on door. lets
   build a logo and post it there instead"): a round plaque in the awning's green with a brass ring and the name lettered
-  round it in Fraunces. Inside, the bakery's own brownstone at dusk: green awning over two windows of loaves, an arched red
-  door with a fanlight under a stone hood, a head-on stoop with flared iron railings, a shop window of bread below, a lamp
-  post and water towers on the roofs behind (Logan 2026-12-16 picked this from five options, "fix the stairs and door, make
-  this better"). The same logo is the site's icon (Logan 2026-12-16: "use this logo as the favicon"): `web/public`
+  round it in Fraunces. Inside, the bakery from the top of the home page, front on and animated (Logan 2026-12-18: "make
+  the logo an animated representation of the brownstone kitchen shown on the top of the page. remove the holiday effect for
+  the logo"): brick front with cream cornice, lintels and sills, the green scalloped awning lettered "Brownstone Kitchen",
+  the red door with its round plaque between two lanterns, two parlor windows of bread under pendant lamps, a head-on stoop
+  between brownstone cheek walls, the basement shop window, a lamp post. No snow, stars, wreaths or Christmas lights. The
+  windows breathe, the sign glows, the pendants sway, lanterns flicker, steam leaves the chimney and the door opens now and
+  then; reduced motion gets the still. `web/scripts/logo.py` draws it (`brownstone-kitchen-logo.svg`, the lettering-free
+  `brownstone-kitchen-mark.svg`, and `brownstone-kitchen-logo.css`, the animation for the inline copy, since the CSP blocks
+  a `<style>` inside inline SVG); `web/scripts/logo-icons.py` rasterises the icons. `views/Logo.tsx` puts the mark beside
+  the name in the header and the full logo in the footer. The plaque in `street.webp` is still the earlier logo until the
+  street is rendered again. The same logo is the site's icon (Logan 2026-12-16: "use this logo as the favicon"): `web/public`
   holds favicon.ico and favicon-32.png (the brownstone without the lettering, which can't be read that small),
   apple-touch-icon.png and the manifest icons (the full logo). Print-ready sticker sheets are kept outside the repo (`web/src/assets/brownstone-kitchen-logo.svg`; the render uses it
   at 1024 px, `web/scripts/brownstone-kitchen-logo.png`).
