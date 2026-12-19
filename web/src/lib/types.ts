@@ -105,8 +105,12 @@ export interface DataStore {
   signUp(email: string, password: string, fullName: string, emailOptIn: boolean, zip?: string): Promise<Profile | null>
   /** staff: the members who asked to hear when a bake opens, newest first */
   waitlist(): Promise<{ name: string; email: string; at: string }[]>
-  /** everyone: each place on the waitlist with the day joined and initials only; me marks the signed-in person's place */
+  /** staff: everyone on the waitlist in the order they joined, with full name and what each has ordered */
   waitlistBoard(): Promise<WaitPlace[]>
+  /** the signed-in member's pre-order for the first bake: product id to how many (waitlist mode) */
+  myPreorder(): Promise<Record<string, number>>
+  /** set how many of a product to pre-order (0 takes it off); also puts the member on the waitlist */
+  setPreorder(productId: string, qty: number): Promise<void>
   signIn(email: string, password: string): Promise<Profile>
   signOut(): Promise<void>
   saveProfile(p: Profile): Promise<void>
@@ -144,5 +148,5 @@ export interface DataStore {
   subscribe(fn: () => void): () => void
 }
 
-/** One place on the public waitlist board (bk_waitlist_board): no name, email or id. */
-export interface WaitPlace { place: number; joined: string; initials: string; me: boolean; sample?: boolean }
+/** One place on the kitchen's waiting list (bk_waitlist_board, staff only). */
+export interface WaitPlace { place: number; joined: string; fullName: string; email: string; preordered: string; preorderCents: number; orders: number; ordered: string; spentCents: number; sample?: boolean }

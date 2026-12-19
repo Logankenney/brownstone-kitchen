@@ -13,13 +13,15 @@ import { Starter } from './views/Starter'
 import { Allergies, Privacy, Terms } from './views/Fine'
 import { useLive } from './views/ui'
 import { WaitlistPop } from './views/WaitlistPop'
-import { Waitinglist } from './views/Waitinglist'
 import { Logo } from './views/Logo'
 import { track } from './lib/track'
 import { applyMeta, metaFor } from './lib/seo'
 
 // Staff pages load only when staff open them, so customers never download them.
 // Behind the two-step sign-in gate: the code from an authenticator app is asked for before the Kitchen loads.
+// The kitchen's waiting list (names, emails, orders) loads the same way, behind the same gate.
+const Waitinglist = lazy(() => Promise.all([import('./views/Waitinglist'), import('./views/StaffGate')])
+  .then(([w, g]) => ({ default: () => <g.StaffGate><w.Waitinglist /></g.StaffGate> })))
 const Kitchen = lazy(() => Promise.all([import('./views/Kitchen'), import('./views/StaffGate')])
   .then(([k, g]) => ({ default: () => <g.StaffGate><k.Kitchen /></g.StaffGate> })))
 
@@ -67,14 +69,15 @@ export function App() {
       {/* Logan 2026-12-18: the glowing name from over the picture moved up here, a little bigger, and the round mark beside it removed */}
       <a className="mark" href="#week">Brownstone Kitchen</a>
       <nav className="main" aria-label="Main">{nav.map(([h, t]) => <a key={h} href={'#' + h} aria-current={route === h ? 'page' : undefined}>{t}</a>)}
-        {isStaff(me) && <a href="#kitchen" aria-current={route === 'kitchen' ? 'page' : undefined}>Kitchen</a>}</nav>
-      {waitlist ? <a className="bagbtn" href={me?.emailOptIn ? '#waitinglist' : '#join'}
+        {isStaff(me) && <a href="#kitchen" aria-current={route === 'kitchen' ? 'page' : undefined}>Kitchen</a>}
+        {isStaff(me) && <a href="#waitinglist" aria-current={route === 'waitinglist' ? 'page' : undefined}>Waiting list</a>}</nav>
+      {waitlist ? <a className="bagbtn" href={me?.emailOptIn ? '#account' : '#join'}
         onClick={e => { if (!me?.emailOptIn) { e.preventDefault(); setPop(true) } }}>{me?.emailOptIn ? 'On the waitlist' : 'Join the waitlist'}</a>
         : <button className="bagbtn" onClick={() => setDrawer(true)} aria-label={`Bag, ${count} items`}>Bag <b>{count}</b></button>}
     </div></header>
     <main>
       {route === 'week' && <Week />}
-      {route === 'waitinglist' && <Waitinglist />}
+      {route === 'waitinglist' && <Suspense fallback={<div className="wrap page muted">Loading the list…</div>}><Waitinglist /></Suspense>}
       {route === 'bag' && <Bag />}
       {route === 'account' && <Account />}
       {route === 'join' && <Join />}
@@ -94,7 +97,7 @@ export function App() {
         <p className="small" style={{ opacity: .7 }}>The pickup address arrives with your confirmation.</p>
         <p className="small" style={{ opacity: .7 }}>A <a href="https://mentisveritas.com/" rel="noopener" style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}>Mentis Veritas</a> product.</p></div>
       <div><a href="#week">What we have baking</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a><a href="#starter">Baker’s Education</a></div>
-      <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">{waitlist ? 'Join the waitlist' : 'Join the list'}</a>}{waitlist && <a href="#waitinglist">The waiting list</a>}</div>
+      <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">{waitlist ? 'Join the waitlist' : 'Join the list'}</a>}{isStaff(me) && <a href="#waitinglist">Waiting list</a>}</div>
     </div>
       {/* the fine print, kept small and out of the way (Logan 2026-12-18) */}
       <p className="wrap fineprint"><a href="#allergies">Allergies</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></p>

@@ -3,7 +3,6 @@
      Recipe cards are real files, so each is listed. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://brownstonekitchen.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://brownstonekitchen.com/waitinglist.html</loc><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://brownstonekitchen.com/cards/checking-and-monitoring.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
   <url><loc>https://brownstonekitchen.com/cards/cooling-and-day-one.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
   <url><loc>https://brownstonekitchen.com/cards/counter-not-fridge.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>

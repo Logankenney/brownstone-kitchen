@@ -112,6 +112,11 @@ export function Week() {
   const [, tick] = useState(0)
   useEffect(() => { const i = setInterval(() => tick(n => n + 1), 30_000); return () => clearInterval(i) }, [])
   const [data, err] = useLive(async () => ({ r: await store.currentRelease(), ps: await store.products(), c: await store.content() }))
+  // Logan 2026-12-18: "add a pre-order function to the waitlist": a signed-in member's + and − set aside items for the
+  // first bake (bk_preorders). Nothing is paid or taken off the rack; they confirm it as an order when the bake opens.
+  const [pre] = useLive(() => store.myPreorder(), [me?.id])
+  const [preErr, setPreErr] = useState('')
+  const setPre = async (productId: string, n: number) => { setPreErr(''); try { await store.setPreorder(productId, n) } catch (x: any) { setPreErr(x.message) } }
   if (!data) return <div className="wrap page muted" role={err ? 'alert' : undefined}>{err ? `This week’s release didn’t load: ${err}. Refresh the page to try again.` : 'Loading this week’s release…'}</div>
   const { ps, c } = data
   // waitlist mode: the same page as an open bake, but tapping + (or Join the list) opens the waitlist pop-up instead of
@@ -147,6 +152,8 @@ export function Week() {
   const bread = (d: number) => r.items.some(it => it.stock > 0 && allowsDay(it, d) && ps.find(p => p.id === it.productId)?.category === 'sourdough')
   // a day's specials, under its button; a day-only item with none made is left off
   const only = (d: number) => r.items.filter(it => it.stock > 0 && it.pickupDays?.includes(d)).map(it => ps.find(p => p.id === it.productId)).filter((p): p is Product => !!p).sort((a, b) => a.sort - b.sort).map(p => p.name)
+  const preLines = waitlist ? r.items.filter(it => pre?.[it.productId]) : []
+  const preCount = preLines.reduce((n, it) => n + (pre?.[it.productId] ?? 0), 0), preTotal = preLines.reduce((t, it) => t + (pre?.[it.productId] ?? 0) * it.priceCents, 0)
   const joinLink = (text: string) => <a href="#join" onClick={e => { e.preventDefault(); openWaitlist() }}>{text}</a>
   return <>
     <Hero quiet>
@@ -162,15 +169,16 @@ export function Week() {
       </div>}
       <section className="items" id={days.length > 1 ? undefined : 'bake'} aria-label="In this release">
         <Menu rows={shown} product={it => ps.find(x => x.id === it.productId)} divider={c.divider} render={(it, p) => {
-          const left = it.stock - it.sold, q = waitlist ? 0 : bag[it.id] ?? 0
+          const left = it.stock - it.sold, q = waitlist ? pre?.[it.productId] ?? 0 : bag[it.id] ?? 0
           // nothing made for it yet: listed so people know it is coming, with no rack and nothing to add to the bag
           if (!it.stock) return <ProductRow key={it.id} p={p} it={it} days={days} buy={<div className="soon"><b>Not on the rack yet</b>
             <span>{me?.emailOptIn ? 'You’re on the list, so you’ll hear the day it comes out of the oven.' : <>{joinLink('Join the list')} to hear the day it comes out of the oven.</>}</span></div>} />
           return <ProductRow key={it.id} p={p} it={it} days={days} buy={<>
             <Ticks stock={it.stock} sold={it.sold} p={p} open={open} />
             {open && left > 0 && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              <Qty value={q} max={it.priceCents === 0 ? Math.min(1, left) : left} label={p.name} onChange={n => waitlist ? openWaitlist() : setQty(it.id, n)} />
-              {q > 0 && <button className="btn ghost" onClick={openBag}>View bag</button>}
+              <Qty value={q} max={it.priceCents === 0 ? Math.min(1, left) : left} label={p.name} onChange={n => !waitlist ? setQty(it.id, n) : me ? setPre(it.productId, n) : openWaitlist()} />
+              {waitlist && q > 0 && <span className="small preon">Pre-ordered</span>}
+              {q > 0 && !waitlist && <button className="btn ghost" onClick={openBag}>View bag</button>}
             </div>}
             {open && left === 0 && <a className="small" href="#join" onClick={() => track('week', { kind: 'sold_out_tap' })}>Hear first when the next bake opens</a>}
           </>} /> }} />
@@ -193,6 +201,9 @@ export function Week() {
         <a className="btn ghost" href="#story">Read about our kitchen</a>
       </section>}
     </div>
+    {waitlist && me && (preCount > 0 || preErr) && <div className="bagbar pre" role="status">
+      {preErr ? <span className="err">{preErr}</span> : <span><b>Your pre-order: {plural(preCount, 'item')}</b>, {money(preTotal)}. Saved for the first bake. When it opens you confirm it and pay, and it’s yours.</span>}
+    </div>}
     {count > 0 && <div className="bagbar" role="status">
       <span><b>{plural(count, 'item')}</b> in your bag, {money(total)}</span>
       <button className="btn warm" onClick={openBag}>Choose a pickup time</button>

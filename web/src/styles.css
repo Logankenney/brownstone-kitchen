@@ -595,20 +595,14 @@ a.bagbtn{text-decoration:none;color:inherit;white-space:nowrap}
 .pop .listcard{margin:0}
 @keyframes popin{from{opacity:0;transform:translate(-50%,-46%)}to{opacity:1;transform:translate(-50%,-50%)}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
-/* the waiting list page, brownstonekitchen.com/waitinglist.html (Logan 2026-12-18) */
-.waitboard{padding-top:clamp(24px,4vw,48px)}
-.wb-head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:clamp(24px,5vw,64px);align-items:end;margin-bottom:clamp(28px,4vw,48px)}
-.wb-head h1{font-size:clamp(40px,5.6vw,72px);font-weight:460;line-height:1;margin:0 0 14px}
-.wb-you{display:grid;gap:6px;justify-items:start}
-.wb-k{font-size:14px;color:var(--ink2)}
-.wb-n{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:clamp(56px,7vw,88px);font-weight:480;line-height:.95;color:var(--crust)}
-.wb-you p{margin:4px 0 8px}
-.wb-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-.wb-list li{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:baseline;padding:14px 16px;border:1px solid var(--line);border-radius:var(--blob2);background:var(--paper)}
-.wb-place{grid-row:span 2;font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:28px;font-weight:480;color:var(--crust)}
-.wb-who{font-weight:600}
-.wb-day{font-size:14px;color:var(--ink2)}
-.wb-list li.me{background:var(--ink);color:var(--stone);border-color:var(--ink)}
-.wb-list li.me .wb-place,.wb-list li.me .wb-day{color:inherit}
-.wb-note{margin-top:24px}
-@media(max-width:860px){.wb-head{grid-template-columns:1fr}}
+/* the kitchen's waiting list page, brownstonekitchen.com/waitinglist.html (Logan 2026-12-18) */
+.wb-stats{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+.wb-stats div{display:grid;padding:14px 20px;border:1px solid var(--line);border-radius:var(--blob2);background:var(--paper);min-width:150px}
+.wb-stats b{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:34px;font-weight:480;line-height:1.05;color:var(--crust)}
+.wb-stats span{font-size:14px;color:var(--ink2)}
+.wb-find input{width:min(420px,100%);margin-bottom:14px}
+.wb-table th,.wb-table td{text-align:left;vertical-align:top}
+.wb-table .wb-place{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:22px;color:var(--crust)}
+.wb-table .nowrap{white-space:nowrap}
+.preon{color:var(--crust);font-weight:600}
+.bagbar.pre{justify-content:center;text-align:center}

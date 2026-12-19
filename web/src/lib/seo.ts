@@ -18,7 +18,7 @@ const pages: Record<string, Meta> = {
   allergies: { title: `Allergies and ingredients | ${SITE}`, description: 'The allergens in every Brownstone Kitchen product, and how our small kitchen handles them.' },
   privacy: { title: `Privacy | ${SITE}`, description: 'What Brownstone Kitchen keeps about you, why, and how to have your account deleted.' },
   terms: { title: `Terms | ${SITE}`, description: 'The terms for reserving and picking up a Brownstone Kitchen order.' },
-  waitinglist: { title: `The waiting list | ${SITE}`, description: 'Everyone waiting for the first Brownstone Kitchen bake, in the order they joined, and your own place in line.' },
+  waitinglist: { title: `Waiting list | ${SITE}`, description: HOME_DESC, noindex: true },
   join: { title: `Join the list | ${SITE}`, description: 'Make an account to hear when each weekly bake opens and to reserve a pickup.' },
   account: { title: `Your account | ${SITE}`, description: HOME_DESC, noindex: true },
   bag: { title: `Your bag | ${SITE}`, description: HOME_DESC, noindex: true },
