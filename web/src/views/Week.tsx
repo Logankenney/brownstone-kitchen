@@ -8,6 +8,7 @@ import { BakeLine } from './BakeLine'
 import { KitchenStrip } from './Story'
 import { useApp } from '../App'
 import { menuSections, previewReleases, seedProducts } from '../content/seed'
+import jarvis from '../content/jarvis-products.json'
 import { media } from '../content/media'
 import { clock, fmtDay, money, store } from '../lib/store'
 import { isStaff } from '../lib/types'
@@ -90,13 +91,17 @@ function Menu<T>({ rows, product, render, divider }: { rows: T[]; product: (x: T
 }
 
 /** The bake shown while the site is in waitlist mode and no release exists yet: the sample first bake the look-around
- *  site showed, matched to the store's own products by slug so names, prices and pictures are the real ones. */
+ *  site showed, matched to the store's own products by slug. Logan 2026-12-18: "make sure the product prices and counts
+ *  come from the Jarvis Database": each price and each rack count is the Jarvis business plan's price and planned units
+ *  per weekly release (content/jarvis-products.json, written by scripts/jarvis-products.mjs). Items the sample lists as
+ *  not on the rack yet stay at none made. */
 function sampleBake(ps: Product[]): Release | null {
   const r = previewReleases().find(x => x.status === 'open')
   if (!r) return null
   const items = r.items.flatMap(it => {
     const slug = seedProducts.find(x => x.id === it.productId)?.slug, p = ps.find(x => x.slug === slug && x.active !== false)
-    return p ? [{ ...it, productId: p.id, priceCents: p.priceCents }] : []
+    const j = slug ? (jarvis.products as Record<string, { priceCents: number; plannedUnits: number }>)[slug] : undefined
+    return p ? [{ ...it, productId: p.id, priceCents: j?.priceCents ?? p.priceCents, stock: it.stock > 0 ? j?.plannedUnits ?? it.stock : 0, sold: 0 }] : []
   })
   return items.length ? { ...r, items } : null
 }

@@ -1,0 +1,120 @@
+{
+  "source": "Logankenney/ai-multi-agent-vm docs/brownstone-kitchen/master-business-plan-2026-12-18.md#products-and-pricing",
+  "products": {
+    "country-sourdough": {
+      "priceCents": 1800,
+      "plannedUnits": 24,
+      "status": "Confirmed"
+    },
+    "sea-salt-focaccia": {
+      "priceCents": 2400,
+      "plannedUnits": 10,
+      "status": "Confirmed"
+    },
+    "baguette": {
+      "priceCents": 900,
+      "plannedUnits": 12,
+      "status": "Confirmed price"
+    },
+    "olive-oil-crackers": {
+      "priceCents": 1100,
+      "plannedUnits": 25,
+      "status": "Confirmed"
+    },
+    "black-pepper-crackers": {
+      "priceCents": 1200,
+      "plannedUnits": 10,
+      "status": "Stand-in"
+    },
+    "seeded-crackers": {
+      "priceCents": 1200,
+      "plannedUnits": 10,
+      "status": "Stand-in"
+    },
+    "seasonal-crackers": {
+      "priceCents": 1300,
+      "plannedUnits": 8,
+      "status": "Stand-in"
+    },
+    "pasta-night-kit": {
+      "priceCents": 2000,
+      "plannedUnits": 10,
+      "status": "Plan"
+    },
+    "dill-brining-blend": {
+      "priceCents": 1200,
+      "plannedUnits": 6,
+      "status": "Plan"
+    },
+    "scallion-chili-sourdough": {
+      "priceCents": 2200,
+      "plannedUnits": 10,
+      "status": "Confirmed price"
+    },
+    "rosemary-focaccia": {
+      "priceCents": 2000,
+      "plannedUnits": 10,
+      "status": "Plan"
+    },
+    "rosemary-thyme-crackers": {
+      "priceCents": 1000,
+      "plannedUnits": 20,
+      "status": "Plan"
+    },
+    "egg-tagliatelle": {
+      "priceCents": 1600,
+      "plannedUnits": 20,
+      "status": "Confirmed price"
+    },
+    "sage-ravioli": {
+      "priceCents": 1600,
+      "plannedUnits": 12,
+      "status": "Plan"
+    },
+    "lemon-pepper-tagliatelle": {
+      "priceCents": 1800,
+      "plannedUnits": 6,
+      "status": "Stand-in"
+    },
+    "saffron-pappardelle": {
+      "priceCents": 2000,
+      "plannedUnits": 6,
+      "status": "Stand-in"
+    },
+    "squash-ravioli": {
+      "priceCents": 1800,
+      "plannedUnits": 8,
+      "status": "Stand-in"
+    },
+    "sunday-sauce": {
+      "priceCents": 1400,
+      "plannedUnits": 12,
+      "status": "Stand-in"
+    },
+    "margherita-pizza": {
+      "priceCents": 2800,
+      "plannedUnits": 8,
+      "status": "Confirmed price"
+    },
+    "saturday-pinwheel": {
+      "priceCents": 700,
+      "plannedUnits": 12,
+      "status": "Stand-in"
+    },
+    "special-pinwheel": {
+      "priceCents": 900,
+      "plannedUnits": 12,
+      "status": "Stand-in"
+    },
+    "garlic-dill-pickles": {
+      "priceCents": 1200,
+      "plannedUnits": 30,
+      "status": "Plan"
+    },
+    "giardiniera": {
+      "priceCents": 1200,
+      "plannedUnits": 20,
+      "status": "Stand-in"
+    }
+  }
+}

@@ -10,6 +10,7 @@
     "build:single": "tsc --noEmit && vite build --mode single && node scripts/inline-single.mjs",
     "preview": "vite preview",
     "media:fetch": "node scripts/fetch-media.mjs",
+    "jarvis:products": "node scripts/jarvis-products.mjs",
     "seed:sql": "esbuild src/content/seed.ts --bundle --format=cjs --platform=node --outfile=.seed.cjs --log-level=warning && node scripts/make-seed-sql.cjs ./.seed.cjs"
   },
   "dependencies": {
