@@ -266,3 +266,28 @@ end $$;
 reset role;
 update public.bk_content set body = '{"mode":"store"}' where key = 'site.mode';
 select set_config('request.jwt.claim.aal', '', false);
+
+-- The waiting list (Logan 2026-12-18): places in the order people joined, initials and day only, no jumping the line
+set role authenticated;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000d', false);
+select set_config('request.jwt.claim.aal', 'aal1', false);
+do $$ declare first_at timestamptz; r record; begin
+  -- 0d joined in the waitlist check above
+  select waitlist_at into first_at from public.bk_profiles where id = auth.uid();
+  if first_at is null then raise exception 'FAIL joining did not stamp a place'; end if;
+  update public.bk_profiles set waitlist_at = now() - interval '30 days' where id = auth.uid();
+  if (select waitlist_at from public.bk_profiles where id = auth.uid()) <> first_at then raise exception 'FAIL a member moved themselves up the list'; end if;
+  select * into r from public.bk_waitlist_board() where me;
+  if r.place is null then raise exception 'FAIL the board does not show the member''s own place'; end if;
+  if r.initials !~ '^[A-Z·]' or r.initials ~ '[a-z]{2}' then raise exception 'FAIL the board shows more than initials: %', r.initials; end if;
+  raise notice 'PASS waiting list: own place shown, initials only, no jumping the line';
+  update public.bk_profiles set email_opt_in = false where id = auth.uid();
+  if (select waitlist_at from public.bk_profiles where id = auth.uid()) is not null or exists (select 1 from public.bk_waitlist_board() where me)
+    then raise exception 'FAIL leaving the list kept the place'; end if;
+  raise notice 'PASS waiting list: leaving the list gives up the place';
+end $$;
+reset role;
+set role anon;
+do $$ begin perform * from public.bk_waitlist_board(); raise notice 'PASS waiting list: visitors can see the board'; end $$;
+reset role;
+select set_config('request.jwt.claim.aal', '', false);

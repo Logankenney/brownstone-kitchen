@@ -13,6 +13,7 @@ import { Starter } from './views/Starter'
 import { Allergies, Privacy, Terms } from './views/Fine'
 import { useLive } from './views/ui'
 import { WaitlistPop } from './views/WaitlistPop'
+import { Waitinglist } from './views/Waitinglist'
 import { Logo } from './views/Logo'
 import { track } from './lib/track'
 import { applyMeta, metaFor } from './lib/seo'
@@ -48,7 +49,7 @@ export function App() {
     go: h => { setDrawer(false); location.hash = h },
   }
   const count = Object.values(bag).reduce((a, b) => a + b, 0)
-  const route = hash.startsWith('order-') ? 'order' : hash.startsWith('unsubscribe-') ? 'unsubscribe' : hash.startsWith('starter') ? 'starter' : hash || 'week'
+  const route = hash.startsWith('order-') ? 'order' : hash.startsWith('unsubscribe-') ? 'unsubscribe' : hash.startsWith('starter') ? 'starter' : hash || (/\/waitinglist(\.html)?$/.test(location.pathname) ? 'waitinglist' : 'week')
   // the waitlist pop-up opens by itself once a visit, a few seconds after the home page shows, for anyone not on the list
   useEffect(() => {
     if (!waitlist || route !== 'week' || me === undefined || me?.emailOptIn || isStaff(me)) return
@@ -67,12 +68,13 @@ export function App() {
       <a className="mark" href="#week">Brownstone Kitchen</a>
       <nav className="main" aria-label="Main">{nav.map(([h, t]) => <a key={h} href={'#' + h} aria-current={route === h ? 'page' : undefined}>{t}</a>)}
         {isStaff(me) && <a href="#kitchen" aria-current={route === 'kitchen' ? 'page' : undefined}>Kitchen</a>}</nav>
-      {waitlist ? <a className="bagbtn" href={me?.emailOptIn ? '#account' : '#join'}
+      {waitlist ? <a className="bagbtn" href={me?.emailOptIn ? '#waitinglist' : '#join'}
         onClick={e => { if (!me?.emailOptIn) { e.preventDefault(); setPop(true) } }}>{me?.emailOptIn ? 'On the waitlist' : 'Join the waitlist'}</a>
         : <button className="bagbtn" onClick={() => setDrawer(true)} aria-label={`Bag, ${count} items`}>Bag <b>{count}</b></button>}
     </div></header>
     <main>
       {route === 'week' && <Week />}
+      {route === 'waitinglist' && <Waitinglist />}
       {route === 'bag' && <Bag />}
       {route === 'account' && <Account />}
       {route === 'join' && <Join />}
@@ -92,7 +94,7 @@ export function App() {
         <p className="small" style={{ opacity: .7 }}>The pickup address arrives with your confirmation.</p>
         <p className="small" style={{ opacity: .7 }}>A <a href="https://mentisveritas.com/" rel="noopener" style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}>Mentis Veritas</a> product.</p></div>
       <div><a href="#week">What we have baking</a><a href="#archive">Past bakes</a><a href="#story">Our kitchen</a><a href="#starter">Baker’s Education</a></div>
-      <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">{waitlist ? 'Join the waitlist' : 'Join the list'}</a>}</div>
+      <div><a href="#account">{me ? 'Your orders' : 'Sign in'}</a>{isStaff(me) ? <a href="#kitchen">Kitchen</a> : <a href="#join">{waitlist ? 'Join the waitlist' : 'Join the list'}</a>}{waitlist && <a href="#waitinglist">The waiting list</a>}</div>
     </div>
       {/* the fine print, kept small and out of the way (Logan 2026-12-18) */}
       <p className="wrap fineprint"><a href="#allergies">Allergies</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></p>

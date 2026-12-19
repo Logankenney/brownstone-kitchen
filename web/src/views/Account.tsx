@@ -55,6 +55,7 @@ export function ListCard({ word = 'list' }: { word?: 'list' | 'waitlist' }) {
     ? <div className="onlist" role="status">
       <h3>You’re on the {word}{first ? `, ${first}` : ''}</h3>
       <p>We’ll write to <b>{me.email}</b> the day {word === 'waitlist' ? 'the first bake' : 'a bake'} opens, with what’s in it and the pickup times.</p>
+      {word === 'waitlist' && <p><a href="#waitinglist">See your place in line</a></p>}
       <p className="small muted">Change your details or stop the email on <a href="#account">your profile</a>.</p>
     </div>
     : <>

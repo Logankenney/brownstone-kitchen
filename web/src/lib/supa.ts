@@ -117,6 +117,9 @@ export function supabaseStore(url: string, key: string): DataStore {
       const rows = ok(await sb.from('bk_profiles').select('full_name,email,consent_at,created_at').eq('email_opt_in', true).order('created_at', { ascending: false }).limit(500)) as any[]
       return rows.map(p => ({ name: p.full_name ?? '', email: p.email ?? '', at: p.consent_at ?? p.created_at }))
     },
+    async waitlistBoard() {
+      return (ok(await sb.rpc('bk_waitlist_board')) as any[]).map(r => ({ place: r.place, joined: r.joined, initials: r.initials, me: !!r.me }))
+    },
     async newsletterAudience() { return ok(await sb.rpc('bk_newsletter_audience')) as number },
     async startCardPayment(id) {
       const { data, error } = await sb.functions.invoke('bk-card-checkout', { body: { order_id: id } })

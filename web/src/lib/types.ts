@@ -105,6 +105,8 @@ export interface DataStore {
   signUp(email: string, password: string, fullName: string, emailOptIn: boolean, zip?: string): Promise<Profile | null>
   /** staff: the members who asked to hear when a bake opens, newest first */
   waitlist(): Promise<{ name: string; email: string; at: string }[]>
+  /** everyone: each place on the waitlist with the day joined and initials only; me marks the signed-in person's place */
+  waitlistBoard(): Promise<WaitPlace[]>
   signIn(email: string, password: string): Promise<Profile>
   signOut(): Promise<void>
   saveProfile(p: Profile): Promise<void>
@@ -141,3 +143,6 @@ export interface DataStore {
   sendNewsletter(id: string, test: boolean): Promise<{ sent: number; failed?: number }>
   subscribe(fn: () => void): () => void
 }
+
+/** One place on the public waitlist board (bk_waitlist_board): no name, email or id. */
+export interface WaitPlace { place: number; joined: string; initials: string; me: boolean; sample?: boolean }

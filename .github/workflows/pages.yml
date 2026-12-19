@@ -45,6 +45,8 @@ jobs:
         working-directory: web/dist-pages
         run: |
           touch .nojekyll
+          # brownstonekitchen.com/waitinglist.html: the same app, which opens on the waiting list at that address (Logan 2026-12-18)
+          cp index.html waitinglist.html
           echo brownstonekitchen.com > CNAME
           git init -q -b gh-pages
           git add -A
