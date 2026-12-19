@@ -606,3 +606,10 @@ a.bagbtn{text-decoration:none;color:inherit;white-space:nowrap}
 .wb-table .nowrap{white-space:nowrap}
 .preon{color:var(--crust);font-weight:600}
 .bagbar.pre{justify-content:center;text-align:center}
+
+/* the page a confirmation link lands on (Logan 2026-12-19): one centred card, the green dot from "You're on the waitlist" */
+.verified{display:grid;justify-items:center;padding-inline:var(--g)}
+.verified .card{width:min(100%,560px);padding:clamp(24px,4vw,40px)}
+.verified h1{font-size:clamp(32px,4.4vw,48px);margin:0 0 12px;text-wrap:balance}
+.verified .done h1::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--dill);box-shadow:0 0 0 6px color-mix(in srgb,var(--dill) 25%,transparent);margin-right:16px;vertical-align:middle}
+.verified p{margin:0 0 16px}.verified p:last-child{margin-bottom:0}
