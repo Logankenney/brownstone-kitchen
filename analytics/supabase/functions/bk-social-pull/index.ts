@@ -3,7 +3,7 @@
 // Called once a day by pg_cron with the header x-cron-secret. Read-only on every network: it never posts.
 //
 // Secrets (each optional, set only for the accounts you connect):
-//   CRON_SECRET                      required
+//   CRON_SECRET                      required (or Vault bk_cron_secret, read through bk_feed_secrets())
 //   GRAPH_VERSION                    default v22.0
 //   IG_ACCESS_TOKEN                  first Instagram long-lived token (Instagram API with Instagram Login);
 //                                    after the first run the refreshed token lives in bk_social_tokens
@@ -75,7 +75,12 @@ async function x(day: string): Promise<SocialRow | null> {
 }
 
 Deno.serve(async req => {
-  if (req.headers.get('x-cron-secret') !== env('CRON_SECRET')) return new Response('forbidden', { status: 403 })
+  let cron = env('CRON_SECRET')
+  if (!cron) {
+    const s = await fetch(`${url}/rest/v1/rpc/bk_feed_secrets`, { method: 'POST', headers: db, body: '{}' })
+    cron = s.ok ? (await s.json())[0]?.cron_secret ?? '' : ''
+  }
+  if (cron.length < 32 || req.headers.get('x-cron-secret') !== cron) return new Response('forbidden', { status: 403 })
   const day = yesterdayNY()
   const results: Record<string, string> = {}
   for (const [name, fn] of Object.entries({ instagram, facebook, tiktok, x })) {
