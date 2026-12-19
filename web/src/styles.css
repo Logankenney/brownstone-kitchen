@@ -595,3 +595,14 @@ a.bagbtn{text-decoration:none;color:inherit;white-space:nowrap}
 .pop .listcard{margin:0}
 @keyframes popin{from{opacity:0;transform:translate(-50%,-46%)}to{opacity:1;transform:translate(-50%,-50%)}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
+/* the kitchen's waiting list page, brownstonekitchen.com/waitinglist.html (Logan 2026-12-18) */
+.wb-stats{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+.wb-stats div{display:grid;padding:14px 20px;border:1px solid var(--line);border-radius:var(--blob2);background:var(--paper);min-width:150px}
+.wb-stats b{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:34px;font-weight:480;line-height:1.05;color:var(--crust)}
+.wb-stats span{font-size:14px;color:var(--ink2)}
+.wb-find input{width:min(420px,100%);margin-bottom:14px}
+.wb-table th,.wb-table td{text-align:left;vertical-align:top}
+.wb-table .wb-place{font-family:var(--display);font-variation-settings:'SOFT' 100;font-size:22px;color:var(--crust)}
+.wb-table .nowrap{white-space:nowrap}
+.preon{color:var(--crust);font-weight:600}
+.bagbar.pre{justify-content:center;text-align:center}

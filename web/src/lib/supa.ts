@@ -117,6 +117,18 @@ export function supabaseStore(url: string, key: string): DataStore {
       const rows = ok(await sb.from('bk_profiles').select('full_name,email,consent_at,created_at').eq('email_opt_in', true).order('created_at', { ascending: false }).limit(500)) as any[]
       return rows.map(p => ({ name: p.full_name ?? '', email: p.email ?? '', at: p.consent_at ?? p.created_at }))
     },
+    async waitlistBoard() {
+      return (ok(await sb.rpc('bk_waitlist_board')) as any[]).map(r => ({ place: r.place, joined: r.joined, fullName: r.full_name ?? '', email: r.email ?? '',
+        preordered: r.preordered ?? '', preorderCents: r.preorder_cents ?? 0,
+        orders: r.orders ?? 0, ordered: r.ordered ?? '', spentCents: r.spent_cents ?? 0 }))
+    },
+    async myPreorder() {
+      const { data: { user } } = await sb.auth.getUser()
+      if (!user) return {}
+      const rows = ok(await sb.from('bk_preorders').select('product_id,qty').eq('profile_id', user.id)) as any[]
+      return Object.fromEntries(rows.map(r => [r.product_id, r.qty]))
+    },
+    async setPreorder(productId, qty) { ok(await sb.rpc('bk_set_preorder', { p_product: productId, p_qty: qty })); ping() },
     async newsletterAudience() { return ok(await sb.rpc('bk_newsletter_audience')) as number },
     async startCardPayment(id) {
       const { data, error } = await sb.functions.invoke('bk-card-checkout', { body: { order_id: id } })

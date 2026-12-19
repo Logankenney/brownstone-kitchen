@@ -8,7 +8,7 @@ import { dayOf, wrongDay } from './days'
 
 // a waitlist-mode preview build keeps its own saved copy, so it never opens on a store-mode one left by another preview
 const KEY = import.meta.env.VITE_PREVIEW_MODE === 'waitlist' ? 'bk.v3.waitlist' : 'bk.v2'   // v3: rack counts from Jarvis (2026-12-18)
-type User = Profile & { hash: string; readNotices?: string[]; joinedAt?: string }
+type User = Profile & { hash: string; readNotices?: string[]; joinedAt?: string; waitlistAt?: string; preorder?: Record<string, number> }
 type StoredNotice = Omit<Notice, 'read'>
 interface Db { previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; notices?: StoredNotice[]; newsletters?: Newsletter[]; events: ActivityEvent[]; content: SiteContent; seq: number }
 
@@ -124,7 +124,7 @@ export const demoStore: DataStore = {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter an email address like name@example.com.')
     if (password.length < 8) throw new Error('Use at least 8 characters for your password.')
     if (d.users.some(u => u.email === email)) throw new Error('That email already has an account. Sign in instead.')
-    const u: User = { id: uid('u'), email, fullName: fullName.trim(), phone: '', role: 'customer', emailOptIn, smsOptIn: false, allergyNote: '', hash: await hash(password), joinedAt: now() }
+    const u: User = { id: uid('u'), email, fullName: fullName.trim(), phone: '', role: 'customer', emailOptIn, smsOptIn: false, allergyNote: '', hash: await hash(password), joinedAt: now(), waitlistAt: emailOptIn ? now() : undefined }
     d.users.push(u); d.session = u.id; log(d, 'profile', u.id, 'insert', { fullName: u.fullName, emailOptIn }); save(); return strip(u)
   },
   async signIn(email, password) {
@@ -138,6 +138,8 @@ export const demoStore: DataStore = {
   async saveProfile(p) {
     const d = load(); const u = me(d); if (!u || u.id !== p.id) throw new Error('Sign in again to save your profile.')
     if (p.phone && !/^[0-9+() .-]{7,25}$/.test(p.phone)) throw new Error('Enter a phone number with digits only, like 212 555 0100.')
+    // the same rule as the store's bk_stamp_waitlist: joining stamps the time, leaving clears it
+    u.waitlistAt = p.emailOptIn ? (u.emailOptIn ? u.waitlistAt ?? now() : now()) : undefined
     Object.assign(u, { fullName: p.fullName.slice(0, 120), phone: p.phone, emailOptIn: p.emailOptIn, smsOptIn: p.smsOptIn, allergyNote: p.allergyNote.slice(0, 500) }); save()
   },
   async placeOrder({ releaseId, slotId, lines, note }) {
@@ -213,6 +215,34 @@ export const demoStore: DataStore = {
     log(d, 'newsletter', n.id, i >= 0 ? 'update' : 'insert', { campaign: n.campaign }); save()
   },
   async deleteNewsletter(id) { const d = load(); needStaff(d); d.newsletters = (d.newsletters ?? []).filter(n => n.id !== id || n.status === 'sent'); save() },
+  async myPreorder() { const u = me(load()); return { ...(u?.preorder ?? {}) } },
+  async setPreorder(productId, qty) {
+    const d = load(); const u = me(d); if (!u) throw new Error('Sign in to pre-order.')
+    if (qty < 0 || qty > 20) throw new Error('Pre-order between 0 and 20 of an item.')
+    const p = { ...(u.preorder ?? {}) }; if (qty) p[productId] = qty; else delete p[productId]
+    u.preorder = p
+    if (qty && !u.emailOptIn) { u.emailOptIn = true; u.waitlistAt = now() }   // the same as bk_set_preorder: pre-ordering joins the list
+    save()
+  },
+  async waitlistBoard() {
+    const d = load(); needStaff(d)
+    const live = d.orders.filter(o => o.status !== 'cancelled')
+    const bought = (id: string) => {
+      const os = live.filter(o => o.profileId === id), qty = new Map<string, number>()
+      for (const o of os) for (const l of o.lines) qty.set(l.name, (qty.get(l.name) ?? 0) + l.qty)
+      return { orders: os.length, ordered: [...qty].map(([n, q]) => `${q} × ${n}`).join(', '), spentCents: os.reduce((t, o) => t + o.totalCents, 0) }
+    }
+    const pre = (u: User) => {
+      const ls = Object.entries(u.preorder ?? {}).map(([id, q]) => ({ p: d.products.find(x => x.id === id), q })).filter(x => x.p)
+      return { preordered: ls.map(x => `${x.q} × ${x.p!.name}`).join(', '), preorderCents: ls.reduce((t, x) => t + x.q * x.p!.priceCents, 0) }
+    }
+    // the waitlist preview shows a few sample people ahead of anyone who joins in it, so the list isn't empty
+    const sample = import.meta.env.VITE_PREVIEW_MODE === 'waitlist' ? [['Maria Rossi', 0, ''], ['Andre Thomas', 0, ''], ['Jenna Okafor', 0, ''], ['Sam Park', 0, ''], ['Dana Wells', 0, ''], ['Kofi Lartey', 0, '']]
+      .map(([fullName, orders, ordered], i) => ({ at: new Date(Date.parse('2026-12-18T15:00:00Z') + i * 2.6e6).toISOString(), fullName: fullName as string, email: (fullName as string).toLowerCase().replace(' ', '.') + '@example.test', preordered: i === 1 ? '2 × Country sourdough' : i === 3 ? '1 × Olive oil focaccia, 2 × Fresh egg tagliatelle' : '', preorderCents: i === 1 ? 3600 : i === 3 ? 5600 : 0,
+        orders: orders as number, ordered: ordered as string, spentCents: orders ? 4700 : 0, sample: true })) : []
+    const real = d.users.filter(u => u.emailOptIn).map(u => ({ at: u.waitlistAt ?? u.joinedAt ?? now(), fullName: u.fullName, email: u.email, ...pre(u), ...bought(u.id), sample: false }))
+    return [...sample, ...real].sort((a, b) => a.at.localeCompare(b.at)).map(({ at, ...r }, i) => ({ place: i + 1, joined: at, ...r }))
+  },
   async waitlist() { const d = load(); needStaff(d); return d.users.filter(u => u.emailOptIn).map(u => ({ name: u.fullName, email: u.email, at: u.joinedAt ?? '' })).sort((a, b) => b.at.localeCompare(a.at)) },
   async newsletterAudience() { const d = load(); needStaff(d); return d.users.filter(u => u.emailOptIn).length },
   async sendNewsletter(id, test) {

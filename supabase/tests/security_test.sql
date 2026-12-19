@@ -266,3 +266,65 @@ end $$;
 reset role;
 update public.bk_content set body = '{"mode":"store"}' where key = 'site.mode';
 select set_config('request.jwt.claim.aal', '', false);
+
+-- The waiting list (Logan 2026-12-18): places in the order people joined, no jumping the line; the kitchen sees full
+-- names and what each person ordered, and nobody else can read the list
+set role authenticated;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000d', false);
+select set_config('request.jwt.claim.aal', 'aal1', false);
+do $$ declare first_at timestamptz; begin
+  -- 0d joined in the waitlist check above
+  select waitlist_at into first_at from public.bk_profiles where id = auth.uid();
+  if first_at is null then raise exception 'FAIL joining did not stamp a place'; end if;
+  update public.bk_profiles set waitlist_at = now() - interval '30 days' where id = auth.uid();
+  if (select waitlist_at from public.bk_profiles where id = auth.uid()) <> first_at then raise exception 'FAIL a member moved themselves up the list'; end if;
+  raise notice 'PASS waiting list: joining stamps a place, no jumping the line';
+end $$;
+-- pre-orders: own only, through the function, and they show on the kitchen's list
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000c', false);
+do $$ declare pid uuid; begin
+  select id into pid from public.bk_products where active order by sort limit 1;
+  perform public.bk_set_preorder(pid, 3);
+  if (select qty from public.bk_preorders where profile_id = auth.uid() and product_id = pid) <> 3 then raise exception 'FAIL pre-order not saved'; end if;
+  if not (select email_opt_in from public.bk_profiles where id = auth.uid()) then raise exception 'FAIL pre-ordering did not join the waitlist'; end if;
+  begin insert into public.bk_preorders (profile_id, product_id, qty) values ('50000000-0000-0000-0000-00000000000d', pid, 1);
+    raise exception 'FAIL wrote someone else''s pre-order';
+  exception when insufficient_privilege then null; end;
+  if exists (select 1 from public.bk_preorders where profile_id <> auth.uid()) then raise exception 'FAIL saw someone else''s pre-order'; end if;
+  begin perform public.bk_set_preorder(pid, 21); raise exception 'FAIL 21 pre-ordered';
+  exception when sqlstate 'P0001' then null; end;
+  raise notice 'PASS pre-orders: saved through the function, own only, join the waitlist, capped';
+end $$;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000c', false);
+do $$ begin
+  perform * from public.bk_waitlist_board(); raise exception 'FAIL a customer read the waiting list';
+exception when sqlstate '42501' then raise notice 'PASS waiting list: customers cannot read it'; end $$;
+reset role;
+set role anon;
+do $$ begin
+  perform * from public.bk_waitlist_board(); raise exception 'FAIL a visitor read the waiting list';
+exception when insufficient_privilege then raise notice 'PASS waiting list: visitors cannot read it'; end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000b', false);
+select set_config('request.jwt.claim.aal', 'aal2', false);
+do $$ declare r record; begin
+  select * into r from public.bk_waitlist_board() where email = 'dev@example.test';
+  if r.place is null then raise exception 'FAIL the kitchen cannot see a member''s place'; end if;
+  if r.full_name <> 'Dev' then raise exception 'FAIL full name missing: %', r.full_name; end if;
+  if r.orders < 1 or r.ordered !~ '×' then raise exception 'FAIL what they ordered is missing: % / %', r.orders, r.ordered; end if;
+  if (select preordered from public.bk_waitlist_board() where email = (select email from public.bk_profiles where id = '50000000-0000-0000-0000-00000000000c')) !~ '^3 × '
+    then raise exception 'FAIL the kitchen does not see the pre-order'; end if;
+  raise notice 'PASS waiting list: the kitchen sees place, full name and what they ordered (%)', r.ordered;
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-00000000000d', false);
+select set_config('request.jwt.claim.aal', 'aal1', false);
+do $$ begin
+  update public.bk_profiles set email_opt_in = false where id = auth.uid();
+  if (select waitlist_at from public.bk_profiles where id = auth.uid()) is not null then raise exception 'FAIL leaving the list kept the place'; end if;
+  raise notice 'PASS waiting list: leaving the list gives up the place';
+end $$;
+reset role;
+select set_config('request.jwt.claim.aal', '', false);
