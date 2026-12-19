@@ -6,6 +6,7 @@ import { seedContent } from '../content/seed'
 import { visitTags } from './track'
 import { checkNewPassword } from './password'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { authLinkFailed, takeAuthTokens } from './authlink'
 
 // The live client, for the Kitchen's two-step sign-in (views/StaffGate.tsx). null in the browser preview.
 export let liveClient: SupabaseClient | null = null
@@ -15,6 +16,9 @@ export function supabaseStore(url: string, key: string): DataStore {
   liveClient = sb
   const listeners = new Set<() => void>(); const ping = () => listeners.forEach(f => f())
   sb.auth.onAuthStateChange(() => ping())
+  // a confirmation link opened this visit (lib/authlink.ts): sign the visitor in with what it carried
+  const fromLink = takeAuthTokens()
+  if (fromLink) sb.auth.setSession(fromLink).then(({ error }) => { if (error) authLinkFailed(); ping() }, () => { authLinkFailed(); ping() })
   sb.channel('bk-live').on('postgres_changes', { event: '*', schema: 'public', table: 'bk_orders' }, ping)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'bk_release_items' }, ping)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'bk_notices' }, ping).subscribe()
@@ -69,8 +73,14 @@ export function supabaseStore(url: string, key: string): DataStore {
       const { data: { user } } = await sb.auth.getUser(); if (!user) return null
       const p = ok(await sb.from('bk_profiles').select('*').eq('id', user.id).maybeSingle()) as any
       // A customer who ticked "email me" before confirming their address: apply it on their first signed-in visit.
+      // The ask travels with the account (bk_join, set at sign-up) so it also holds when the email is opened on another
+      // device; the note in this browser covers accounts made before 2026-12-19.
+      // The mark is cleared first and the ask applied only once that worked, so it can never come back and switch the
+      // email on again after someone has turned it off in their profile.
       const pend = 'bk.optin.' + (user.email ?? '').toLowerCase()
-      if (p && !p.email_opt_in && localStorage.getItem(pend)) { await sb.from('bk_profiles').update({ email_opt_in: true }).eq('id', p.id); p.email_opt_in = true }
+      let asked = !!localStorage.getItem(pend)
+      if (p && user.user_metadata?.bk_join === true) asked = !(await sb.auth.updateUser({ data: { bk_join: null } })).error || asked
+      if (p && !p.email_opt_in && asked) { await sb.from('bk_profiles').update({ email_opt_in: true }).eq('id', p.id); p.email_opt_in = true }
       if (p) localStorage.removeItem(pend)
       return p ? { id: p.id, email: p.email ?? user.email ?? '', fullName: p.full_name, phone: p.phone ?? '', role: p.role, emailOptIn: p.email_opt_in, smsOptIn: p.sms_opt_in, allergyNote: p.allergy_note ?? '' } : null
     },
@@ -78,7 +88,7 @@ export function supabaseStore(url: string, key: string): DataStore {
       // bk_attr: the ZIP (reduced to a neighborhood in the database) and this visit's campaign tags, for the marketing numbers
       await checkNewPassword(password, email)
       const bk_attr = { zip: /^\d{5}$/.test(zip ?? '') ? zip : null, utm: visitTags() }
-      const r = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: fullName, bk_attr }, emailRedirectTo: location.origin + location.pathname + '#account' } })) as any
+      const r = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: fullName, bk_attr, ...(emailOptIn ? { bk_join: true } : {}) }, emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, '') } })) as any   // no '#page' on the return address: the link adds its own '#' part (lib/authlink.ts)
       if (r.session && emailOptIn) await sb.from('bk_profiles').update({ email_opt_in: true }).eq('id', r.user.id)
       if (!r.session) { if (emailOptIn) localStorage.setItem('bk.optin.' + email.toLowerCase(), '1'); return null }   // confirmation email sent; the form says so
       return store.me()

@@ -299,6 +299,14 @@ make it animated but close to life like"; also "replace the lake animation with 
   can still enter one. `VITE_PREVIEW_MODE=waitlist` starts the browser preview in waitlist mode.
 - Kitchen page, Site text tab: the Waitlist card counts and lists who joined (staff only) and copies their emails; the
   Newsletter tab writes to the same people. Sign-in emails go out through Resend from the brownstonekitchen.com domain.
+- Confirmation link (Logan 2026-12-19, after his own link opened an empty page: "provide a verification complete page with
+  a log in link"): the link in the sign-up email comes back with its sign-in details after a '#', which clashed with the
+  site's own '#page' addresses. `web/src/lib/authlink.ts` reads those details once, before anything else looks at the
+  address, takes them out of the address bar, signs the visitor in (`setSession` in `lib/supa.ts`) and opens `#verified`
+  (`Verified` in `views/Account.tsx`): "Verification complete" with a Log in button (Go to your account when the link
+  signed them in), or "That link didn't work" for a used or expired link. The email's return address carries no '#page'.
+  Joining is also marked on the account (`bk_join` in the sign-up details), so confirming on another device still puts
+  the person on the waitlist; the mark is cleared before it is applied, so it can never switch the email back on.
 - Logan 2026-12-18, same round: the three chips under the picture are gone (one plain ordering line stays when a release
   exists), the bake heading reads "What we have baking", and the preview bake's line says "from the Brownstone Kitchen".
 

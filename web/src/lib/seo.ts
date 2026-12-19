@@ -25,6 +25,7 @@ const pages: Record<string, Meta> = {
   order: { title: `Your order | ${SITE}`, description: HOME_DESC, noindex: true },
   unsubscribe: { title: `Email settings | ${SITE}`, description: HOME_DESC, noindex: true },
   kitchen: { title: `Kitchen | ${SITE}`, description: HOME_DESC, noindex: true },
+  verified: { title: `Verification complete | ${SITE}`, description: HOME_DESC, noindex: true },
 }
 
 /** Title and description for a route; `hash` is location.hash without the '#'. */

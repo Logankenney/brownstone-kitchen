@@ -5,7 +5,7 @@ import { isStaff } from './lib/types'
 import type { Profile } from './lib/types'
 import { Week } from './views/Week'
 import { Bag, BagDrawer } from './views/Bag'
-import { Account, Join, Unsubscribe } from './views/Account'
+import { Account, Join, Unsubscribe, Verified } from './views/Account'
 import { OrderView } from './views/Order'
 import { Archive } from './views/Archive'
 import { Story } from './views/Story'
@@ -81,6 +81,7 @@ export function App() {
       {route === 'bag' && <Bag />}
       {route === 'account' && <Account />}
       {route === 'join' && <Join />}
+      {route === 'verified' && <Verified />}
       {route === 'unsubscribe' && <Unsubscribe token={hash.slice(12)} />}
       {route === 'order' && <OrderView code={hash.slice(6)} />}
       {route === 'archive' && <Archive />}

@@ -4,6 +4,7 @@ import { fmtDay, fmtTime, money, payWords, slotLabel, statusWords, store } from 
 import type { Newsletter, Notice, Order, PayLinks, Profile, Release } from '../lib/types'
 import { blocks } from '../../supabase/functions/_shared/newsletter'
 import { useLive } from './ui'
+import { authLink } from '../lib/authlink'
 import { CalendarButton, ChangePickup, canChange } from './Pickup'
 import { PayAhead } from './Order'
 
@@ -72,6 +73,30 @@ export function Join() {
     <div><h1>Join the {word}</h1>
       <p className="prose">{word === 'waitlist' ? 'The first bake isn’t open yet. Join and you’ll get one email the day it does, with what’s in it and the pickup times.' : 'One email when a release opens, with what’s in it and the pickup times.'} Nothing else, and you can stop it from your profile.</p></div>
     <ListCard word={word} />
+  </div></div>
+}
+
+/** Where the link in the confirmation email lands (Logan 2026-12-19: "provide a verification complete page with a log
+ *  in link"). The link signs the visitor in when it can; either way the page says the email is confirmed and offers the
+ *  way in. A link that was already used or has expired gets its own plain words. */
+export function Verified() {
+  const { me } = useApp()
+  const [st] = useLive(async () => authLink()?.state ?? 'none')
+  // opened by hand with nothing to confirm: the sign-in page is the useful place
+  useEffect(() => { if (st === 'none' && me === null) location.replace('#account') }, [st, me])
+  if (st === undefined || (st === 'none' && !me)) return <div className="wrap page muted">One moment…</div>
+  if (st === 'error') return <div className="wrap page verified"><div className="card">
+    <h1>That link didn’t work</h1>
+    <p className="lede">A confirmation link works once and then expires. If you already opened yours, your email is confirmed and you can log in.</p>
+    <p><a className="btn" href="#account">Log in</a></p>
+    <p className="small muted">Still stuck? <a href="#join">Join again</a> with the same email and we’ll send a fresh link.</p>
+  </div></div>
+  return <div className="wrap page verified"><div className="card done" role="status">
+    <h1>Verification complete</h1>
+    <p className="lede">Your email is confirmed{me?.emailOptIn ? ', and you’re on the waitlist. We’ll email you the day the first bake opens' : ''}.</p>
+    {me ? <p>You’re signed in{me.fullName ? `, ${me.fullName.split(' ')[0]}` : ''}.</p> : null}
+    <p><a className="btn" href="#account">{me ? 'Go to your account' : 'Log in'}</a></p>
+    <p className="small muted"><a href="#week">See what’s baking</a></p>
   </div></div>
 }
 
