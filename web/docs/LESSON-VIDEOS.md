@@ -12,6 +12,12 @@ Logan chose 3D films rendered in Blender (free, no Artlist credits, no people on
 an end card, a voiceover from an open voice (Piper, LibriTTS voice, CC BY 4.0) and an English captions file.
 Save `<lesson id>.vtt` beside the film and the player shows the captions, on by default.
 
+After Logan's "start the films" (2026-12-19), all 20 lessons have a film: the pilot plus 19 more made by the same set and
+voice (speaker 92). Each is a title card, four rendered shots with a chip naming the step, an end card pointing to the next
+lesson, about 30 to 45 seconds. The scripts are in `web/scripts/lesson-film/` (`lessons.py` holds every film's narration and
+shots, `studio.py` the props, `film.py` runs it). The hands-and-window look below was the brief for filmed AI clips; the
+Blender films keep the counter, jar and props but show no hands.
+
 ## How a film reaches the site
 
 Save the finished film as `web/src/assets/lessons/<lesson id>.mp4` (H.264, 1920×1080, under about 15 MB) and, if you

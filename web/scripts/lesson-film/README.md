@@ -15,3 +15,16 @@ Logan 2026-12-18 picked Blender 3D films (free, no people on screen), pilot less
 - `assemble.sh`: joins the cards and shots, adds the voice, and makes a review copy with the captions burned in.
 
 The scripts were run from `/tmp/film`; change the paths at their tops to run them elsewhere.
+
+## The other 19 lessons (2026-12-19)
+
+- `lessons.py`: every film's narration, chips and shots. Each shot is a line of narration, an optional chip, and a builder
+  that sets the scene and returns an update called for each frame (rise, bubbles, day light, camera).
+- `studio.py`: the props built in code on top of `scene.py`: jars with hooch, crust or a name label, scale with a lit
+  readout, spoon, tray and baking paper, boule (whole or cut, open crumb), slices, baguette, focaccia, pinwheels, crackers,
+  cookies, pancakes, dried starter flakes, a starter sheet that dries and cracks, packets, small flake jars, a glass of water
+  for the float test, wire rack, board, paper, linen and plastic bread bags, a bread box, steam, a notebook, a fridge shelf.
+- `film.py`: `vo <id>` (voice 92, per sentence, sets each shot's length and writes the captions), `cards <id>`,
+  `render <id> <shot>` (6 fps, 10 samples, about 15 s a frame on 4 cores), `assemble <id>` (smooths to 24 fps, adds the
+  voice, makes a captioned review copy and a poster).
+- `run_all.sh <ids...>`: all of the above for each lesson in turn. About 50 minutes a film.
