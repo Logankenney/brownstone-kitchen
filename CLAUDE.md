@@ -96,7 +96,7 @@ is used.
 ## Rules while editing
 
 - Pull requests stay drafts. Ask Logan before merging anything and before changing a repository's visibility or
-  settings. The repository is private.
+  settings. The repository is public (since 2026-12-15): never commit a key, password or customer detail.
 - Nothing deploys or goes public without Logan's yes.
 - Log the work in Jarvis with Document Control and ML (procedure P143, Action Log 72w; Duet records with
   `tools/duet_log.py`, dataset `tools/brownstone_kitchen_dataset.py`).
@@ -105,6 +105,18 @@ is used.
   pick on 2026-12-18: the live database's address and its public (publishable) key sit in `.github/workflows/pages.yml`,
   so the public site builds as the real store. Never a secret or service key.
 - No customer details in logs, ML rows or Jarvis filings.
+
+## Waitlist, pre-orders and their history (Logan 2026-12-18 to 2026-12-21)
+
+- Waitlist = `bk_profiles.email_opt_in` + `waitlist_at` (place in line); `consent_source` says whether the opt-in came from
+  the site, a pre-order or the kitchen. Pre-orders = `bk_preorders` through `bk_set_preorder` (keeps the price it was set
+  at, `price_cents`). Every change is logged in `bk_preorder_events` (analytics migration 20261221090000).
+- The kitchen's Waiting list page (`views/Waitinglist.tsx`, `bk_waitlist_board`) lists the line, then anyone who left it
+  still holding a pre-order. Its **Pre-order history** button shows every change (`bk_preorder_history`), a CSV download
+  and **Send to Jarvis** (`bk_request_jarvis_filing`): the desktop app files the history to Jarvis Document Control
+  (`projects/Brownstone Kitchen/Pre-orders`, members as codes, `bk_preorder_export`) on its next sync and once a day.
+- The daily report: `analytics/waitlist-report/` (`bk_waitlist_report_json`), Markdown, Word and PDF.
+- Nothing yet turns a pre-order into an order when a release opens; that waits on Logan's pick.
 
 ## Phased start across two kitchens (business plan: docs/plans/business-plan-2026-12-15.md)
 

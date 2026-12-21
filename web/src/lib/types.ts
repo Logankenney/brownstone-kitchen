@@ -89,7 +89,7 @@ export interface SiteContent {
   pay?: PayLinks                  // site.pay: where customers pay ahead (Logan 2026-12-17: "its all pay ahead")
 }
 // Public on purpose: customers need them to pay. Set on the Kitchen page's Site text tab; empty hides that way to pay.
-export interface PayLinks { zelle: string; zelleName: string; cashapp: string; cards?: boolean; reader?: boolean }   // reader: the card reader at pickup (Stripe Terminal)   // cards: Stripe, on only once Logan has set it up (docs/STRIPE.md)
+export interface PayLinks { zelle: string; zelleName: string; cashapp: string; venmo?: string; cards?: boolean; reader?: boolean }   // venmo: a Venmo business profile's username (Logan 2026-12-21)   // reader: the card reader at pickup (Stripe Terminal)   // cards: Stripe, on only once Logan has set it up (docs/STRIPE.md)
 export interface ReaderReply { state: 'waiting' | 'done' | 'failed' | 'idle'; message: string; paymentIntent?: string }
 export interface ActivityEvent { seq: number; at: string; entity: string; entityId: string; action: string; data: unknown }
 export const isStaff = (p: Profile | null | undefined) => p?.role === 'staff' || p?.role === 'owner'
@@ -111,6 +111,12 @@ export interface DataStore {
   myPreorder(): Promise<Record<string, number>>
   /** set how many of a product to pre-order (0 takes it off); also puts the member on the waitlist */
   setPreorder(productId: string, qty: number): Promise<void>
+  /** staff: the newest pre-order changes (bk_preorder_history), with names, for the Waiting list page */
+  preorderHistory(limit?: number): Promise<PreorderChange[]>
+  /** staff: ask the kitchen app to file the pre-order history to Jarvis now (bk_request_jarvis_filing) */
+  requestJarvisFiling(): Promise<void>
+  /** staff: the latest Send to Jarvis requests and what became of them */
+  jarvisRequests(): Promise<JarvisRequest[]>
   signIn(email: string, password: string): Promise<Profile>
   signOut(): Promise<void>
   saveProfile(p: Profile): Promise<void>
@@ -149,4 +155,9 @@ export interface DataStore {
 }
 
 /** One place on the kitchen's waiting list (bk_waitlist_board, staff only). */
-export interface WaitPlace { place: number; joined: string; fullName: string; email: string; preordered: string; preorderCents: number; orders: number; ordered: string; spentCents: number; sample?: boolean }
+/** One pre-order change: added, raised, cut or taken off (bk_preorder_events). */
+export interface PreorderChange { id: number; at: string; place: number | null; fullName: string; onList: boolean; product: string; oldQty: number; newQty: number; kind: 'add' | 'raise' | 'cut' | 'remove'; via: string }
+/** A Send to Jarvis request: pending until the kitchen app files it, then filed with Jarvis's record number. */
+export interface JarvisRequest { id: number; requestedAt: string; status: 'pending' | 'filed' | 'failed'; doneAt: string | null; recordRef: string | null; note: string | null }
+/** place is null for someone who left the list but still holds a pre-order (onList false). */
+export interface WaitPlace { place: number | null; onList: boolean; joined: string; fullName: string; email: string; preordered: string; preorderCents: number; orders: number; ordered: string; spentCents: number; sample?: boolean }

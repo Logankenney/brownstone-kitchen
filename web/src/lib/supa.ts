@@ -130,7 +130,16 @@ export function supabaseStore(url: string, key: string): DataStore {
     async waitlistBoard() {
       return (ok(await sb.rpc('bk_waitlist_board')) as any[]).map(r => ({ place: r.place, joined: r.joined, fullName: r.full_name ?? '', email: r.email ?? '',
         preordered: r.preordered ?? '', preorderCents: r.preorder_cents ?? 0,
-        orders: r.orders ?? 0, ordered: r.ordered ?? '', spentCents: r.spent_cents ?? 0 }))
+        orders: r.orders ?? 0, ordered: r.ordered ?? '', spentCents: r.spent_cents ?? 0, onList: r.on_list ?? true }))
+    },
+    async preorderHistory(limit = 300) {
+      return (ok(await sb.rpc('bk_preorder_history', { p_limit: limit })) as any[]).map(r => ({ id: r.id, at: r.at, place: r.place ?? null,
+        fullName: r.full_name ?? '', onList: !!r.on_list, product: r.product ?? '', oldQty: r.old_qty, newQty: r.new_qty, kind: r.kind, via: r.via }))
+    },
+    async requestJarvisFiling() { ok(await sb.rpc('bk_request_jarvis_filing')) },
+    async jarvisRequests() {
+      return (ok(await sb.rpc('bk_jarvis_requests_list', { p_limit: 5 })) as any[]).map(r => ({ id: r.id, requestedAt: r.requested_at, status: r.status,
+        doneAt: r.done_at ?? null, recordRef: r.record_ref ?? null, note: r.note ?? null }))
     },
     async myPreorder() {
       const { data: { user } } = await sb.auth.getUser()

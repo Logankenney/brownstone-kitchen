@@ -378,8 +378,9 @@ class Syncer:
                         continue                         # filed once every order is picked up, a no-show or cancelled
                     self.file_week(rel["id"])
                     counts["filed"] += 1
+            pre = self.file_preorders()
             msg = f"CRM: {counts['contacts']} customers, {counts['products']} products, {counts['deals']} sales" + \
-                  (f"; filed {counts['filed']} week report(s)" if counts["filed"] else "")
+                  (f"; filed {counts['filed']} week report(s)" if counts["filed"] else "") + (f"; {pre}" if pre else "")
             self.state["jarvis"] = {"ok": True, "at": now(), "msg": msg, "counts": counts}
         except LinkError as e:
             self.state["jarvis"] = {"ok": False, "at": now(), "msg": str(e)}
@@ -397,6 +398,51 @@ class Syncer:
         self.s.set_meta(f"filed.{release_id}", d.get("doc_no", "filed"))
         self.s.log("sync", "jarvis.filed", "releases", release_id, {"doc_no": d.get("doc_no")})
         return d
+
+    def file_preorders(self, today: str | None = None) -> str:
+        """Pre-order history to Jarvis Document Control (Logan 2026-12-21: "it should be publishing to a jarvis database
+        and make an admin page button within the existing admin waitlist page"). Files when the Waiting list page's
+        "Send to Jarvis" asked for it, or once a day when there are new changes. Members are short codes, never names,
+        emails or phones (P143). Returns a short line for the sync status, "" when nothing was due. Never stops the CRM sync."""
+        try:
+            code, reqs = self.sb.rest("POST", "rpc/bk_jarvis_requests_list", {"p_limit": 20})
+            if code == 404:
+                return ""                                  # the store doesn't have the history migration yet
+            if code != 200:
+                return f"pre-order history not read ({code})"
+            pending = [r for r in reqs or [] if r.get("status") == "pending"]
+            last = int(self.s.meta("preorders.last_id") or 0)
+            code, rows = self.sb.rest("POST", "rpc/bk_preorder_export", {"p_after": last})
+            if code != 200:
+                return f"pre-order history not read ({code})"
+            rows = rows or []
+            day = today or now()[:10]
+            daily = self.cfg.get("file_preorders_daily", True) and rows and self.s.meta("preorders.filed_day") != day
+            if not pending and not daily:
+                return ""
+            code, totals = self.sb.rest("POST", "rpc/bk_waitlist_report_json", {})
+            totals = totals if code == 200 and isinstance(totals, dict) else None
+            md, jsonl = report.preorders(rows, totals, day, asked=bool(pending))
+            proj = self.cfg.get("jarvis_project", "Brownstone Kitchen")
+            d = self.jv.file_document(f"Brownstone Kitchen pre-order history, {day}",
+                                      {f"Brownstone_Preorders_{day}.md": md.encode(), f"Brownstone_Preorders_{day}.jsonl": jsonl.encode()},
+                                      folder=f"projects/{proj}/Pre-orders", source="Brownstone Kitchen desktop app")
+            ref = str(d.get("doc_no") or "filed")
+            if pending:
+                self.sb.rest("POST", "rpc/bk_jarvis_mark", {"p_status": "filed", "p_ref": ref,
+                                                             "p_note": f"{len(rows)} change(s) since the last filing"})
+            if rows:
+                self.s.set_meta("preorders.last_id", str(max(int(r["id"]) for r in rows)))
+            self.s.set_meta("preorders.filed_day", day)
+            self.s.log("sync", "jarvis.preorders", "preorders", ref, {"changes": len(rows), "asked": bool(pending)})
+            return f"filed {len(rows)} pre-order change(s) as {ref}"
+        except LinkError as e:
+            try:
+                if pending:
+                    self.sb.rest("POST", "rpc/bk_jarvis_mark", {"p_status": "failed", "p_note": str(e)[:300]})
+            except LinkError:
+                pass
+            return f"pre-order history not filed: {e}"
 
     # ── the loop ────────────────────────────────────────────────────────────
     def run_once(self) -> dict:

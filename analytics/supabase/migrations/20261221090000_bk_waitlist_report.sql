@@ -92,7 +92,10 @@ begin
                    coalesce((to_jsonb(u)->'raw_user_meta_data'->>'bk_join')::boolean, false) as asked_to_join
               from auth.users u),
   lst   as (select c.* from cust c where c.email_opt_in),
-  pre   as (select x.*, pr.slug, pr.name, pr.category, pr.price_cents, pr.cost_cents, pr.active, pr.needs_licensed_kitchen,
+  -- price_cents is the price the pre-order was set at once 20261221100000 adds the column, else today's price
+  pre   as (select x.profile_id, x.product_id, x.qty, x.updated_at, pr.slug, pr.name, pr.category,
+                   coalesce((to_jsonb(x)->>'price_cents')::integer, pr.price_cents) as price_cents,
+                   pr.cost_cents, pr.active, pr.needs_licensed_kitchen,
                    (pr.active and (not pr.needs_licensed_kitchen or public.bk_shared_kitchen())) as orderable,
                    coalesce(pf.email_opt_in, false) as on_list
               from public.bk_preorders x
@@ -196,11 +199,12 @@ begin
           'orderable_now', pr.active and (not pr.needs_licensed_kitchen or public.bk_shared_kitchen()),
           'price_cents', pr.price_cents, 'cost_cents', pr.cost_cents,
           'people', coalesce(a.people, 0), 'units', coalesce(a.units, 0), 'units_on_list', coalesce(a.units_on_list, 0),
-          'largest_single', coalesce(a.largest, 0), 'value_cents', coalesce(a.units, 0) * pr.price_cents,
+          'largest_single', coalesce(a.largest, 0), 'value_cents', coalesce(a.cents, 0),
           'units_net_day', coalesce(d.net_day, 0), 'units_net_7', coalesce(d.net_7, 0))
           order by coalesce(a.units, 0) desc, pr.sort, pr.name)
         from public.bk_products pr
-        left join (select product_id, count(*) people, sum(qty) units, sum(qty) filter (where on_list) units_on_list, max(qty) largest
+        left join (select product_id, count(*) people, sum(qty) units, sum(qty) filter (where on_list) units_on_list, max(qty) largest,
+                          sum(qty * price_cents) cents
                      from pre group by product_id) a on a.product_id = pr.id
         left join (select product_id, sum(new_qty - old_qty) filter (where day = y) net_day,
                           sum(new_qty - old_qty) filter (where day between w7 and y) net_7

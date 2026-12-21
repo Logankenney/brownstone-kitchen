@@ -17,6 +17,7 @@ DEFAULTS = {
     "jarvis_project": "Brownstone Kitchen",
     "sync_minutes": 3,
     "file_week_report": True,        # file each closed release's report to Jarvis Document Control
+    "file_preorders_daily": True,    # file the day's pre-order changes to Jarvis Document Control (and on the site's button)
 }
 
 
