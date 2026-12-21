@@ -98,6 +98,7 @@ SQL
 
 cmd_email() {
   ref
+  secret SUPABASE_ACCESS_TOKEN "Supabase access token (supabase.com > Account > Access tokens)"
   say "Resend webhook (you do this part in Resend)"
   cat <<EOF
 1. Resend > Webhooks > Add endpoint.
