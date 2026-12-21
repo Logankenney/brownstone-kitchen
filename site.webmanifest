@@ -1,0 +1,29 @@
+{
+  "name": "Brownstone Kitchen",
+  "short_name": "Brownstone",
+  "description": "Small-batch sourdough, artisan bread and crackers from a Harlem kitchen, in limited weekly releases.",
+  "lang": "en-US",
+  "start_url": "./",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "theme_color": "#23402f",
+  "background_color": "#efe7d8",
+  "display": "browser"
+}

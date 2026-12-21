@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The site is one page with # routes, which search engines treat as the same address, so the home page is the one entry.
+     Recipe cards are real files, so each is listed. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://brownstonekitchen.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/checking-and-monitoring.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/cooling-and-day-one.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/counter-not-fridge.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/drying-the-starter.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/each-of-our-breads.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/each-rise.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/feeding-rhythm.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/first-grow.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/freezing-and-reviving.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/getting-ready-to-bake.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/keeping-and-sharing.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/meet-your-baby.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/ready-and-first-bake.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/transfer-measure-discard.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/troubles-and-revivals.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/two-ways-to-begin.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/using-the-extras.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/waking-the-flakes.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/weekly-care.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brownstonekitchen.com/cards/what-makes-it-ancient.pdf</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+</urlset>
