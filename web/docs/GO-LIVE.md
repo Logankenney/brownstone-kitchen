@@ -43,6 +43,7 @@ From the repo's `web` folder. Needs Node.js 20+ and the PostgreSQL client (`psql
 | 3 | `bash scripts/go-live.sh auth` | project ref, website address, sender address, Supabase access token, Resend key | Points sign-in emails at Resend, turns on email confirmation, sets the allowed redirect addresses |
 | 4 | Render: **New > Blueprint**, pick the repo | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` | Builds and publishes the site from `render.yaml` |
 | 5 | `bash scripts/go-live.sh email` | project ref, sender, reply-to, keys, **pickup address**, connection string | Deploys the order email function, stores its secrets, adds the database trigger |
+| 5b | `bash scripts/go-live.sh alerts` | project ref, sender, the inbox for alerts, keys, connection string | Deploys the kitchen alert function, stores its secrets, adds the two database triggers (needs the pre-order fixes migration) |
 | 6 | Sign up on the live site with your own email, then `bash scripts/go-live.sh owner you@yourdomain` | connection string | Makes your account the owner so the Kitchen page opens |
 | 7 | `bash scripts/go-live.sh verify` | project ref, anon key | Read-only checks (list below). Fix anything marked FAIL before you share the link |
 
@@ -66,6 +67,25 @@ Three emails go out automatically to signed-in customers (walk-in orders entered
 
 Each email is sent once even if the button is pressed twice. Resend's free plan covers 3,000 emails a month,
 100 a day; at 40 orders a week you'd use about 300.
+
+## Kitchen alerts
+
+Step 5b emails the inbox you give it (kept only in the function's secrets, never in this public repo) each time:
+
+- **Someone new joins the waitlist**: their name and email, their place, and how many are on the list. Leaving and
+  joining again counts again.
+- **Someone adds an item to their pre-order**: the item, its locked price, their whole pre-order and total, and how many
+  of that item all members have set aside. If the pre-order is what put them on the list, the same email says so
+  (no second waitlist email). Changing a quantity or taking an item off sends nothing.
+
+The subject shows a first name and last initial only, since it shows on a lock screen. The database sends only ids to
+the function, which reads the rest with the service key. A sign-up or pre-order never waits on, or fails because of,
+an alert. `web/supabase/tests/run_alert_test.sh` checks the triggers on a throwaway Postgres.
+
+Alerts share the Resend allowance with order emails: free plan 3,000 a month and 100 a day. At the plan's 10 sign-ups a
+day plus pre-orders, expect about 15 to 25 alerts a day (450 to 750 a month), on top of about 300 order emails a
+month. The 100-a-day cap is the one to watch: a day with more than about 75 sign-ups would use it up and hold back
+customer order emails that day too. Resend Pro ($20 a month, 50,000 emails, no daily cap) removes it.
 
 ## Switching to store (only after approval)
 
