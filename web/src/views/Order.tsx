@@ -52,8 +52,10 @@ function payHow(p: PayLinks) {
 
 export function OrderView({ code }: { code: string }) {
   const { me } = useApp()
-  const [d, err] = useLive(async () => { const o = await store.order(code); const r = o ? (await store.releases()).find(x => x.id === o.releaseId) : undefined; return { o, r, c: await store.content() } }, [code, me?.id])
+  const [d, err] = useLive(async () => { if (!me) return null; const o = await store.order(code); const r = o ? (await store.releases()).find(x => x.id === o.releaseId) : undefined; return { o, r, c: await store.content() } }, [code, me?.id])
   const [msg, setMsg] = useState(''); const [moving, setMoving] = useState(false); const [moved, setMoved] = useState('')
+  // an order email's link opened while signed out: ask for the sign-in instead of showing the store's refusal
+  if (me === null) return <div className="wrap page"><h1>Sign in to see your order</h1><p className="muted">Order {code} is on the account that placed it. Sign in and it will be waiting on your account page.</p><a className="btn" href="#account">Sign in</a></div>
   if (err) return <div className="wrap page"><div className="err">{err}</div></div>
   if (!d) return <div className="wrap page muted">Loading your order…</div>
   const { o, r, c } = d
