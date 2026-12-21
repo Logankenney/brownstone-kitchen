@@ -66,6 +66,7 @@ cmd_status() { # read-only; changes nothing
       const f = await api("/functions")
       console.log("Functions: " + (f.map(x => x.slug).sort().join(", ") || "(none)"))
       console.log(`  order emails: ${f.some(x => x.slug === "bk-order-email") ? "deployed" : "not deployed (run: email)"}`)
+      console.log(`  kitchen alerts: ${f.some(x => x.slug === "bk-staff-alert") ? "deployed" : "not deployed (run: alerts)"}`)
       const s = await api("/secrets")
       const names = s.map(x => x.name).filter(n => !n.startsWith("SUPABASE_")).sort()
       console.log("Function secret names (values are never shown): " + (names.join(", ") || "(none)"))
@@ -191,5 +192,5 @@ cmd_verify() {
 
 case "${1:-}" in
   check) cmd_check ;; status) cmd_status ;; database) cmd_database ;; auth) cmd_auth ;; email) cmd_email ;; alerts) cmd_alerts ;; owner) shift; cmd_owner "${1:-}" ;; verify) cmd_verify ;;
-  *) sed -n '2,14p' "$0"; exit 2 ;;
+  *) sed -n '2,15p' "$0"; exit 2 ;;
 esac
