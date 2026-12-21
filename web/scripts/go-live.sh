@@ -3,6 +3,7 @@
 # It never creates an account, never buys anything, and never switches the site from waitlist to store.
 #
 #   bash scripts/go-live.sh check            tools and files present
+#   bash scripts/go-live.sh status           read-only: sign-in settings, deployed functions, secret names (no values)
 #   bash scripts/go-live.sh database         shared schema (first time only) + products and site text
 #   bash scripts/go-live.sh auth             Supabase sign-in settings: site address, email sender (Resend SMTP)
 #   bash scripts/go-live.sh email            order email function, its secrets, and the database trigger
@@ -13,7 +14,10 @@
 # never written to disk except a short-lived 0600 file for `supabase secrets set`, deleted straight after.
 set -euo pipefail
 WEB="$(cd "$(dirname "$0")/.." && pwd)"
-SHARED_DIR="${SHARED_DIR:-$WEB/../shared/supabase}"
+# The schema sits at supabase/ in the repository (shared/supabase in the older package layout).
+if [ -z "${SHARED_DIR:-}" ]; then
+  if [ -d "$WEB/../supabase/migrations" ]; then SHARED_DIR="$WEB/../supabase"; else SHARED_DIR="$WEB/../shared/supabase"; fi
+fi
 CONF="$WEB/.golive.env"; touch "$CONF"; chmod 600 "$CONF"
 # shellcheck disable=SC1090
 source "$CONF"
@@ -25,7 +29,7 @@ die() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
 remember() { local k="$1" v="$2"; grep -v "^$k=" "$CONF" > "$CONF.tmp" || true; printf '%s=%q\n' "$k" "$v" >> "$CONF.tmp"; mv "$CONF.tmp" "$CONF"; chmod 600 "$CONF"; }
 ask() { # ask NAME "question" [default]  (kept in .golive.env)
   local k="$1" q="$2" d="${!1:-${3:-}}" a
-  read -r -p "$q${d:+ [$d]}: " a; a="${a:-$d}"; [ -n "$a" ] || die "$k is needed"; printf -v "$k" '%s' "$a"; remember "$k" "$a"; }
+  read -r -p "$q${d:+ [$d]}: " a; a="${a:-$d}"; [ -n "$a" ] || die "$k is needed"; printf -v "$k" '%s' "$a"; export "${k?}"; remember "$k" "$a"; }
 secret() { # secret NAME "question"   (never stored)
   local k="$1" q="$2" a; if [ -n "${!1:-}" ]; then return; fi
   read -r -s -p "$q (hidden): " a; echo; [ -n "$a" ] || die "$k is needed"; printf -v "$k" '%s' "$a"; export "${k?}"; }
@@ -42,6 +46,30 @@ cmd_check() {
   for f in supabase-seed.sql supabase/order-email-trigger.sql supabase/functions/bk-order-email/index.ts scripts/check-live.mjs; do
     [ -f "$WEB/$f" ] || die "Missing $f"; done
   echo "All tools and files are here."
+}
+
+cmd_status() { # read-only; changes nothing
+  say "Live setup (read-only)"
+  ask PROJECT_REF "Supabase project ref (the part before .supabase.co)"
+  echo "Supabase access token: supabase.com > Account > Access Tokens."
+  secret SUPABASE_ACCESS_TOKEN "Supabase access token"
+  node -e '
+    const e = process.env, api = p => fetch(`https://api.supabase.com/v1/projects/${e.PROJECT_REF}${p}`,
+      { headers: { Authorization: `Bearer ${e.SUPABASE_ACCESS_TOKEN}` } }).then(async r => r.ok ? r.json() : Promise.reject(new Error(`${p}: HTTP ${r.status}`)))
+    ;(async () => {
+      const a = await api("/config/auth")
+      console.log("Sign-in")
+      for (const k of ["site_url", "uri_allow_list", "external_email_enabled", "mailer_autoconfirm", "smtp_host", "smtp_admin_email", "smtp_sender_name", "rate_limit_email_sent"])
+        console.log(`  ${k}: ${a[k] ?? "(not set)"}`)
+      console.log(`  email sender: ${a.smtp_host === "smtp.resend.com" ? "Resend (done)" : "Supabase built-in (customers cannot sign up yet)"}`)
+      const f = await api("/functions")
+      console.log("Functions: " + (f.map(x => x.slug).sort().join(", ") || "(none)"))
+      console.log(`  order emails: ${f.some(x => x.slug === "bk-order-email") ? "deployed" : "not deployed (run: email)"}`)
+      const s = await api("/secrets")
+      const names = s.map(x => x.name).filter(n => !n.startsWith("SUPABASE_")).sort()
+      console.log("Function secret names (values are never shown): " + (names.join(", ") || "(none)"))
+      console.log(`  Resend webhook secret: ${names.includes("RESEND_WEBHOOK_SECRET") ? "stored" : "missing (run: bash ../analytics/scripts/analytics-go-live.sh email)"}`)
+    })().catch(err => { console.error("STOP: " + err.message); process.exit(1) })'
 }
 
 cmd_database() {
@@ -67,13 +95,18 @@ cmd_auth() {
   secret SUPABASE_ACCESS_TOKEN "Supabase access token"; secret RESEND_API_KEY "Resend API key"
   SITE_URL="${SITE_URL%/}" node -e '
     const e = process.env, site = e.SITE_URL
-    const body = { site_url: site, uri_allow_list: [site, site + "/**"].join(","), external_email_enabled: true, mailer_autoconfirm: false,
+    const url = `https://api.supabase.com/v1/projects/${e.PROJECT_REF}/config/auth`, auth = { Authorization: `Bearer ${e.SUPABASE_ACCESS_TOKEN}` }
+    ;(async () => {
+    // keep every redirect address already allowed (the live site added its own); add the site and its pages
+    const cur = await fetch(url, { headers: auth }).then(r => r.ok ? r.json() : {})
+    const allow = [...new Set([...(cur.uri_allow_list || "").split(","), site, site + "/**"].map(x => x.trim()).filter(Boolean))]
+    const body = { site_url: site, uri_allow_list: allow.join(","), external_email_enabled: true, mailer_autoconfirm: false,
       mailer_secure_email_change_enabled: true, smtp_host: "smtp.resend.com", smtp_port: "465", smtp_user: "resend", smtp_pass: e.RESEND_API_KEY,
       smtp_admin_email: e.FROM_EMAIL, smtp_sender_name: "Brownstone Kitchen", rate_limit_email_sent: 30 }
-    fetch(`https://api.supabase.com/v1/projects/${e.PROJECT_REF}/config/auth`, { method: "PATCH",
-      headers: { Authorization: `Bearer ${e.SUPABASE_ACCESS_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(async r => { if (!r.ok) { console.error("Supabase refused the change:", r.status, (await r.text()).slice(0, 300)); process.exit(1) }
-        console.log("Saved: site address, redirect list, email sender (Resend), email confirmation on, 30 emails an hour.") })' \
+    const r = await fetch(url, { method: "PATCH", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    if (!r.ok) { console.error("Supabase refused the change:", r.status, (await r.text()).slice(0, 300)); process.exit(1) }
+    console.log("Saved: site address, redirect list (" + allow.length + " addresses, existing ones kept), email sender (Resend), email confirmation on, 30 emails an hour.")
+    })().catch(err => { console.error(err.message); process.exit(1) })' \
     || die "Sign-in settings were not saved."
 }
 
@@ -125,6 +158,6 @@ cmd_verify() {
 }
 
 case "${1:-}" in
-  check) cmd_check ;; database) cmd_database ;; auth) cmd_auth ;; email) cmd_email ;; owner) shift; cmd_owner "${1:-}" ;; verify) cmd_verify ;;
-  *) sed -n '2,13p' "$0"; exit 2 ;;
+  check) cmd_check ;; status) cmd_status ;; database) cmd_database ;; auth) cmd_auth ;; email) cmd_email ;; owner) shift; cmd_owner "${1:-}" ;; verify) cmd_verify ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
 esac

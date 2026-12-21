@@ -1,5 +1,19 @@
 # Going live: Brownstone Kitchen
 
+## Where it stands (checked 2026-12-21)
+
+The site is already live at https://brownstonekitchen.com on GitHub Pages (`.github/workflows/pages.yml`), against the
+Supabase project `fysavapsfjdjudkbrtlb`, in waitlist mode with the kitchen at Phase 1 (`apartment`). Its tables, the
+23 products, the analytics functions and the owner account are in place. Still to do:
+
+- **Sign-in emails through Resend** (`auth`), unless `status` already shows Resend as the sender.
+- **Order emails** (`email`): the `bk-order-email` function, its secrets, the two Vault entries and the trigger are not there yet.
+- **Resend webhook secret** for email tracking (`analytics/scripts/analytics-go-live.sh email`).
+
+Skip `database` (it would rewrite the live products from the seed file), `owner` (done) and the Render step (the site
+is on GitHub Pages; `render.yaml` is kept only as an alternative). Run `status` first: it reads the live settings and
+changes nothing.
+
 Everything on the code side is ready. What's left is yours: three accounts, a few keys pasted into a script
 that never saves them, one deploy, and later the switch from waitlist to store. Nothing here charges a card
 until you choose a paid plan.
@@ -60,8 +74,19 @@ Before you do, run the checks in `DEPLOY.md` ("Checks before switching to store 
 
 ## Let Claude Code do it
 
+What to have ready: Node.js 20+ and `psql`; a Supabase access token; the database connection string (session pooler);
+a Resend API key; a sender address at brownstonekitchen.com with the domain showing Verified in Resend; the pickup address;
+and, for tracking, the Resend webhook's signing secret (starts with `whsec_`).
+
 Open Claude Code in the repo and paste this:
 
 ```
-In brownstone-kitchen/web, help me take the site live with scripts/go-live.sh. Run the steps one at a time in the order in docs/GO-LIVE.md: check, database, auth, then stop and tell me what to enter in Render; after I say the site is up, run email, then tell me to sign up and run owner with my email, then verify. The script asks for keys and the pickup address with hidden prompts: let me type those myself in the terminal, never ask me to paste them into the chat, never write them to a file, and never print them. Don't create any account, don't change site.mode from waitlist, and don't push or deploy anything except what these steps do. If a step fails, show me the error and stop.
+In the brownstone-kitchen repo, finish going live for the store that already runs at https://brownstonekitchen.com (GitHub Pages, Supabase project ref fysavapsfjdjudkbrtlb). From the web folder, run these one at a time and wait for each to finish:
+1. bash scripts/go-live.sh check
+2. bash scripts/go-live.sh status, then show me what it printed. If the email sender line says Resend, skip step 3.
+3. bash scripts/go-live.sh auth (website https://brownstonekitchen.com; the sender is an address at brownstonekitchen.com)
+4. bash scripts/go-live.sh email (same website and sender)
+5. bash ../analytics/scripts/analytics-go-live.sh email, only if status said the Resend webhook secret is missing
+6. bash scripts/go-live.sh verify, then show me every PASS and FAIL line
+Do not run the database or owner steps, supabase-seed.sql, any migration, or anything on Render: the tables, products and owner account are already live and the site is not on Render. The scripts ask for keys, the connection string and the pickup address with hidden prompts: let me type those myself in the terminal, never ask me to paste them into the chat, never write them to a file, and never print them. Don't create any account, don't change site.mode or kitchen.phase, and don't push, merge or deploy anything except what these steps do. If a step fails, show me the error and stop.
 ```
