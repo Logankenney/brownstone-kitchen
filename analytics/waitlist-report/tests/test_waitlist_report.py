@@ -32,7 +32,9 @@ class Sample(unittest.TestCase):
         self.assertIn("sample", codes)
         self.assertIn("no_release", codes)
         self.assertEqual(a["flags"][0]["code"], "sample")
-        self.assertEqual(a["days_to_first_bake"], 7)
+        self.assertIsNone(a["days_to_first_bake"])                 # no release in the store, no date in the plan
+        d = json.loads(json.dumps(self.doc)); d["status"]["next_release"] = {"title": "First Bake", "opens_at": "2027-01-10T00:00:00Z"}
+        self.assertEqual(R.analyse(d, self.plan)["days_to_first_bake"], 7)
         self.assertEqual(len(a["targets"]), 2)
         self.assertEqual(a["release_capacity_units"], 87)   # the six home-line items the live store sells in Phase 1
 

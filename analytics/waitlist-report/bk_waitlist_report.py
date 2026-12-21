@@ -248,8 +248,13 @@ def pct(x: float | None, digits: int = 0) -> str:
 def analyse(doc: dict, plan: dict) -> dict:
     y = date.fromisoformat(doc["day"])
     lst, pre, fun = doc["list"], doc["preorders"], doc["funnel"]
-    first = date.fromisoformat(plan["first_bake"])
-    a: dict = {"days_to_first_bake": (first - y).days, "first_bake": first}
+    # Logan 2026-12-21: "Leave it blank". The date comes from the store's next scheduled or open release; plan.json's
+    # first_bake stays null unless Logan sets one. With neither, there is no countdown.
+    nr = (doc["status"].get("next_release") or {})
+    when = (nr.get("opens_at") or "")[:10] or plan.get("first_bake")
+    first = date.fromisoformat(when) if when else None
+    a: dict = {"days_to_first_bake": (first - y).days if first else None, "first_bake": first,
+               "release_title": nr.get("title") or "the first release"}
     # targets
     size, pace7 = lst["size_end_of_day"], lst["joins"]["last_7"] / 7 - lst["leaves"]["last_7"] / 7
     tg = []
@@ -294,7 +299,7 @@ def analyse(doc: dict, plan: dict) -> dict:
     if doc.get("sample"):
         add("info", "sample", "Sample data: every number in this report is made up to show the layout. The live store had 0 sign-ups and 0 pre-orders when this preview was made on 21 Dec 2026.")
     if not doc["status"].get("next_release"):
-        add("warn", "no_release", f"No release exists in the store yet. Release 001 is planned for {first:%a %d %b %Y} ({a['days_to_first_bake']} days). Pre-orders aren't tied to a release, and nothing turns them into orders when it opens.")
+        add("info", "no_release", "No release is set up in the store yet, so there is no date to count down to. Pre-orders aren't tied to a release, and nothing turns them into orders when one opens.")
     for r in orderable:
         if r["planned"] and r["units_on_list"] > r["planned"]:
             add("warn", "over_plan", f"{r['name']}: {r['units_on_list']} pre-ordered against {r['planned']} planned for a release ({pct(r['cover'])}). Either bake more or decide who gets them first.")
@@ -351,7 +356,7 @@ def build(doc: dict, a: dict, plan: dict, charts: dict, review: bool) -> dict:
                   ("Pre-orderers", f"{pre['people']:,}", f"{pct(fun['on_list_with_preorder'] / fun['on_list'] if fun['on_list'] else None)} of the list"),
                   ("Units pre-ordered", f"{pre['units']:,}", f"{ch['day']['units_net']:+d} yesterday"),
                   ("Pre-order value", money(pre["value_cents"]), "at today's prices, unpaid"),
-                  ("Days to Release 001", f"{a['days_to_first_bake']}", f"{a['first_bake']:%a %d %b}"),
+                  ("Days to first release", f"{a['days_to_first_bake']}" if a["first_bake"] else "not set", f"{a['first_bake']:%a %d %b}" if a["first_bake"] else "no release in the store yet"),
                   ("400-member pace", f"{tg0['pace_7']:.1f}/day", f"needs {tg0['need_per_day']:.1f}/day"),
                   ("First-bake fill at 70%", pct(a["scenarios"][1]["fill"]) if len(a["scenarios"]) > 1 else "n/a", f"of {a['release_capacity_units']} planned units")]),
         P(headline(doc, a)))
@@ -432,9 +437,10 @@ def build(doc: dict, a: dict, plan: dict, charts: dict, review: bool) -> dict:
     for s in a["scenarios"]:
         short = "; ".join(f"{n} short {v:.0f}" for n, v in s["short"]) or "none"
         sc_rows.append([pct(s["rate"]), f"{s['units']:.0f}", pct(s["fill"]), money(s["sold_cents"]), short])
-    sec("Release 001 readiness",
-        P(f"Release 001 is planned for {a['first_bake']:%A %d %B %Y}, {a['days_to_first_bake']} days after this report's day. "
-          f"In Phase 1 the store can sell {sum(1 for p in a['products'] if p['orderable_now'])} home-line items; one release is planned at "
+    sec("First release readiness",
+        P((f"{a['release_title']} opens {a['first_bake']:%A %d %B %Y}, {a['days_to_first_bake']} days after this report's day. " if a["first_bake"]
+           else "No release is set up in the store yet, so this section has no date; it counts down once one is. ")
+          + f"In Phase 1 the store can sell {sum(1 for p in a['products'] if p['orderable_now'])} home-line items; one release is planned at "
           f"{a['release_capacity_units']} units, {money(a['release_revenue_cents'])} at full sell-out. Pre-orders are a promise, not a payment, so the table shows what "
           "they turn into if half, 70% or 90% of the units are confirmed when ordering opens. Short means pre-orders alone would empty that item."),
         T(["Confirmed", "Units", "Release filled", "Sales from pre-orders", "Items oversold"], sc_rows),
@@ -511,14 +517,14 @@ def headline(doc: dict, a: dict) -> str:
          f"worth {money(pre['value_cents'])}. ")
     if over:
         s += f"Pre-orders already exceed one release's planned bake for {', '.join(over)}. "
-    s += f"Release 001 is {a['days_to_first_bake']} days away."
+    s += f"The first release opens in {a['days_to_first_bake']} days." if a["first_bake"] else "No release date is set yet."
     return s
 
 
 def readiness_notes(doc: dict, a: dict) -> list[str]:
     n = []
     if not doc["status"].get("next_release"):
-        n.append("Set up Release 001 in the Kitchen page with its quantities and pickup windows; until then the store has nothing to turn pre-orders into.")
+        n.append("Set up the first release on the Kitchen page with its quantities and pickup windows when you're ready; until then the store has nothing to turn pre-orders into.")
     n.append("When ordering opens, pre-orders have to be turned into orders by hand: the store has no step that does it, and in store mode the site no longer shows a member their pre-order (review finding 2).")
     over = [p for p in a["products"] if p["orderable_now"] and p["planned"] and p["units_on_list"] > p["planned"]]
     if over:
@@ -534,7 +540,7 @@ REVIEW = [
      "bk_preorders keeps only the latest quantity; a change overwrites it and taking an item off deletes the row. Nothing could say what changed on a day, so a daily report couldn't track additions, cuts or drop-outs.",
      "Fixed in this pull request: bk_preorder_events logs every add, raise, cut and removal (trigger), and the report counts from it."),
     ("High", "Nothing turns a pre-order into an order",
-     "Week.tsx shows pre-orders only in waitlist mode. When the site switches to store mode for Release 001 they disappear from the member's page, stay in the table, and no function converts them, notifies the member of their own pre-order, or clears them.",
+     "Week.tsx shows pre-orders only in waitlist mode. When the site switches to store mode for the first release they disappear from the member's page, stay in the table, and no function converts them, notifies the member of their own pre-order, or clears them.",
      "Not changed here. Needs a conversion step (pre-fill the bag from the pre-order, or a staff 'turn into orders' button) and a rule for who wins when demand beats stock."),
     ("High", "No cap against the planned bake",
      "bk_set_preorder allows 20 of each item and 30 lines per person, with no link to planned units. One member can pre-order twice the planned focaccia.",
@@ -549,8 +555,8 @@ REVIEW = [
      "The analytics feed's KPI 'signups' counts every account made (bk_attribution), including unconfirmed ones and people who didn't join the list. The 400-by-14-March target is about list members.",
      "This report measures targets against list size and shows the confirm-email gap separately."),
     ("Medium", "Release 001 date differs between plans",
-     "The master business plan (18 Dec) puts Release 001 on 10 Jan 2027; this channel's earlier business-plan task noted the week of 22 Mar 2027. No release exists in the store yet.",
-     "The report reads the date from plan.json (10 Jan 2027, the newer plan). Change it there if the date moves."),
+     "The master business plan (18 Dec) put Release 001 on 10 Jan 2027; an earlier plan noted the week of 22 Mar 2027. No release exists in the store yet.",
+     "Settled 21 Dec (Logan: leave it blank): the report shows no date until a release is set up in the store, then reads it from there."),
     ("Low", "Pre-order value isn't price-locked",
      "The board and this report value pre-orders at today's product price; a price change re-values every pre-order.",
      "Noted in the report's definitions."),
