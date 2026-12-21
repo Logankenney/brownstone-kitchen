@@ -11,7 +11,7 @@ pre-order". One command writes the day's report as Markdown, Word and PDF, with 
 | Visit to pre-order | visitors, join-page visitors, accounts made, list joins, accounts waiting to confirm their email (and over 48 h), confirmed but not on the list, on the list, with a pre-order, pre-orderers who later ordered |
 | Where members come from | neighbourhood (from ZIP, ZIP never kept) and source tag, for the list, the last 7 days' sign-ups and pre-ordered units, against the plan's mix |
 | Pre-orders | people, lines, units, value; units held by list members, by people who left, and for items that can't be sold now; per product with planned units per release, cover, day and 7-day change, largest single pre-order; adds, raises, cuts and removals (day, 7, 28); units per person |
-| Release 001 readiness | days to the first bake, planned units and full sell-out revenue for the Phase 1 items, what pre-orders turn into at 50%, 70% and 90% confirmed, which items they would oversell |
+| First release readiness | days to the first release once one is set up in the store (blank until then), planned units and full sell-out revenue for the Phase 1 items, what pre-orders turn into at 50%, 70% and 90% confirmed, which items they would oversell |
 | Money | pre-order value, materials (store unit costs, or the master plan's while the store has none), margin on materials, expected sales at 70%, card fees if prepaid |
 | Targets | 400 members by 14 Mar 2027, about 940 by 30 Jun 2027, 10 joins a day: needed per day, 7-day pace, projection |
 | Email, last 14 days, running cost, definitions | as named |
@@ -26,7 +26,7 @@ Jarvis (P143 §4, §6). Names stay on the kitchen's Waiting list page.
   cut and removal, logged by a trigger; kitchen-only) and `bk_waitlist_report_json(day)` (the totals; kitchen staff with
   two-step sign-in, the service role or the database owner). Checks: `analytics/supabase/tests/waitlist_report_test.sql`.
 - `bk_waitlist_report.py`: reads the function and writes the files. `plan.json`: the plan figures it compares against
-  (first bake 10 Jan 2027, targets, unit costs, planned units; the site's `jarvis-products.json` wins for planned units).
+  (targets, unit costs, planned units; no release date, which comes from the store; the site's `jarvis-products.json` wins for planned units).
 - `tests/`: `python -m unittest discover -s analytics/waitlist-report/tests -v`.
 
 ## Run it

@@ -1,36 +1,82 @@
 {
   "about": "Plan figures the waitlist report compares against. Edit here when a plan changes; the store's own numbers (prices, bk_products.cost_cents) always win over these.",
   "sources": {
-    "first_bake": "Master business plan BK-004 (2026-12-18), launch sequence: Release 001 on Sunday 10 January 2027",
+    "first_bake": "Logan 2026-12-21: \"Leave it blank\". No release date in the plan; the report reads the first scheduled or open release from the store",
     "unit_costs": "Master business plan BK-004 (2026-12-18), Products and pricing table",
     "planned_units": "web/src/content/jarvis-products.json (same table); read from the repository when the script runs inside it",
     "list_targets": "Marketing plan KPI 1 to 3: 10 sign-ups a day, 400 by 14 March 2027; local build-out program: about 940 by 30 June 2027",
     "segments": "Marketing plan neighbourhood mix: UWS 35%, UES 25%, West Harlem + Harlem 40%"
   },
-  "first_bake": "2027-01-10",
-  "private_release": "2026-12-27",
+  "first_bake": null,
   "list_targets": [
-    {"by": "2027-03-14", "size": 400, "label": "Marketing plan"},
-    {"by": "2027-06-30", "size": 940, "label": "Local build-out program"}
+    {
+      "by": "2027-03-14",
+      "size": 400,
+      "label": "Marketing plan"
+    },
+    {
+      "by": "2027-06-30",
+      "size": 940,
+      "label": "Local build-out program"
+    }
   ],
   "signups_per_day": 10,
-  "segment_targets": {"uws": 0.35, "ues": 0.25, "wh_harlem": 0.40},
-  "confirm_rates": [0.5, 0.7, 0.9],
+  "segment_targets": {
+    "uws": 0.35,
+    "ues": 0.25,
+    "wh_harlem": 0.4
+  },
+  "confirm_rates": [
+    0.5,
+    0.7,
+    0.9
+  ],
   "phase1_units_per_release": 87,
   "unit_costs_cents": {
-    "country-sourdough": 240, "sea-salt-focaccia": 400, "baguette": 90, "olive-oil-crackers": 150,
-    "black-pepper-crackers": 160, "seeded-crackers": 190, "seasonal-crackers": 200, "pasta-night-kit": 500,
-    "dill-brining-blend": 240, "scallion-chili-sourdough": 340, "rosemary-focaccia": 420, "rosemary-thyme-crackers": 160,
-    "egg-tagliatelle": 196, "sage-ravioli": 500, "lemon-pepper-tagliatelle": 220, "saffron-pappardelle": 300,
-    "squash-ravioli": 500, "sunday-sauce": 400, "margherita-pizza": 700, "saturday-pinwheel": 120,
+    "country-sourdough": 240,
+    "sea-salt-focaccia": 400,
+    "baguette": 90,
+    "olive-oil-crackers": 150,
+    "black-pepper-crackers": 160,
+    "seeded-crackers": 190,
+    "seasonal-crackers": 200,
+    "pasta-night-kit": 500,
+    "dill-brining-blend": 240,
+    "scallion-chili-sourdough": 340,
+    "rosemary-focaccia": 420,
+    "rosemary-thyme-crackers": 160,
+    "egg-tagliatelle": 196,
+    "sage-ravioli": 500,
+    "lemon-pepper-tagliatelle": 220,
+    "saffron-pappardelle": 300,
+    "squash-ravioli": 500,
+    "sunday-sauce": 400,
+    "margherita-pizza": 700,
+    "saturday-pinwheel": 120,
     "garlic-dill-pickles": 320
   },
   "planned_units": {
-    "country-sourdough": 24, "sea-salt-focaccia": 10, "baguette": 12, "olive-oil-crackers": 25,
-    "black-pepper-crackers": 10, "seeded-crackers": 10, "seasonal-crackers": 8, "pasta-night-kit": 10,
-    "dill-brining-blend": 6, "scallion-chili-sourdough": 10, "rosemary-focaccia": 10, "rosemary-thyme-crackers": 20,
-    "egg-tagliatelle": 20, "sage-ravioli": 12, "lemon-pepper-tagliatelle": 6, "saffron-pappardelle": 6,
-    "squash-ravioli": 8, "sunday-sauce": 12, "margherita-pizza": 8, "saturday-pinwheel": 12, "garlic-dill-pickles": 30
+    "country-sourdough": 24,
+    "sea-salt-focaccia": 10,
+    "baguette": 12,
+    "olive-oil-crackers": 25,
+    "black-pepper-crackers": 10,
+    "seeded-crackers": 10,
+    "seasonal-crackers": 8,
+    "pasta-night-kit": 10,
+    "dill-brining-blend": 6,
+    "scallion-chili-sourdough": 10,
+    "rosemary-focaccia": 10,
+    "rosemary-thyme-crackers": 20,
+    "egg-tagliatelle": 20,
+    "sage-ravioli": 12,
+    "lemon-pepper-tagliatelle": 6,
+    "saffron-pappardelle": 6,
+    "squash-ravioli": 8,
+    "sunday-sauce": 12,
+    "margherita-pizza": 8,
+    "saturday-pinwheel": 12,
+    "garlic-dill-pickles": 30
   },
   "report_running_cost": {
     "database_query_ms": 150,
