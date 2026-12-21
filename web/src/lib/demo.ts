@@ -1,6 +1,6 @@
 // Browser-only adapter for the preview: the whole store lives in localStorage and follows the same rules as the
 // shared database functions (bk_place_order, bk_cancel_my_order, row-level security), so going live changes no screen.
-import type { ActivityEvent, DataStore, Newsletter, Notice, Order, OrderStatus, Product, Profile, Release, SiteContent } from './types'
+import type { ActivityEvent, DataStore, JarvisRequest, Newsletter, Notice, Order, OrderStatus, Product, Profile, Release, SiteContent } from './types'
 import { isStaff } from './types'
 import { previewReleases, seedContent, seedProducts } from '../content/seed'
 import { showcase, SHOWCASE_CLOSED } from './showcase'
@@ -10,7 +10,8 @@ import { dayOf, wrongDay } from './days'
 const KEY = import.meta.env.VITE_PREVIEW_MODE === 'waitlist' ? 'bk.v3.waitlist' : 'bk.v2'   // v3: rack counts from Jarvis (2026-12-18)
 type User = Profile & { hash: string; readNotices?: string[]; joinedAt?: string; waitlistAt?: string; preorder?: Record<string, number> }
 type StoredNotice = Omit<Notice, 'read'>
-interface Db { previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; notices?: StoredNotice[]; newsletters?: Newsletter[]; events: ActivityEvent[]; content: SiteContent; seq: number }
+type PreChange = { id: number; at: string; userId: string; productId: string; oldQty: number; newQty: number; kind: 'add' | 'raise' | 'cut' | 'remove' }
+interface Db { preChanges?: PreChange[]; jarvisRequests?: JarvisRequest[]; previewLines?: number; products: Product[]; releases: Release[]; users: User[]; orders: Order[]; session: string | null; notices?: StoredNotice[]; newsletters?: Newsletter[]; events: ActivityEvent[]; content: SiteContent; seq: number }
 
 let db: Db | null = null
 const listeners = new Set<() => void>()
@@ -219,8 +220,12 @@ export const demoStore: DataStore = {
   async setPreorder(productId, qty) {
     const d = load(); const u = me(d); if (!u) throw new Error('Sign in to pre-order.')
     if (qty < 0 || qty > 20) throw new Error('Pre-order between 0 and 20 of an item.')
-    const p = { ...(u.preorder ?? {}) }; if (qty) p[productId] = qty; else delete p[productId]
+    const p = { ...(u.preorder ?? {}) }, old = p[productId] ?? 0; if (qty) p[productId] = qty; else delete p[productId]
     u.preorder = p
+    if (old !== qty) {   // the same log as bk_preorder_events
+      const log = d.preChanges ??= []
+      log.push({ id: log.length + 1, at: now(), userId: u.id, productId, oldQty: old, newQty: qty, kind: !old ? 'add' : !qty ? 'remove' : qty > old ? 'raise' : 'cut' })
+    }
     if (qty && !u.emailOptIn) { u.emailOptIn = true; u.waitlistAt = now() }   // the same as bk_set_preorder: pre-ordering joins the list
     save()
   },
@@ -241,8 +246,27 @@ export const demoStore: DataStore = {
       .map(([fullName, orders, ordered], i) => ({ at: new Date(Date.parse('2026-12-18T15:00:00Z') + i * 2.6e6).toISOString(), fullName: fullName as string, email: (fullName as string).toLowerCase().replace(' ', '.') + '@example.test', preordered: i === 1 ? '2 × Country sourdough' : i === 3 ? '1 × Olive oil focaccia, 2 × Fresh egg tagliatelle' : '', preorderCents: i === 1 ? 3600 : i === 3 ? 5600 : 0,
         orders: orders as number, ordered: ordered as string, spentCents: orders ? 4700 : 0, sample: true })) : []
     const real = d.users.filter(u => u.emailOptIn).map(u => ({ at: u.waitlistAt ?? u.joinedAt ?? now(), fullName: u.fullName, email: u.email, ...pre(u), ...bought(u.id), sample: false }))
-    return [...sample, ...real].sort((a, b) => a.at.localeCompare(b.at)).map(({ at, ...r }, i) => ({ place: i + 1, joined: at, ...r }))
+    // people who left the list but still hold a pre-order: shown after the line, without a place (as bk_waitlist_board)
+    const left = d.users.filter(u => !u.emailOptIn && Object.keys(u.preorder ?? {}).length)
+      .map(u => ({ place: null, onList: false, joined: u.joinedAt ?? now(), fullName: u.fullName, email: u.email, ...pre(u), ...bought(u.id), sample: false }))
+    return [...[...sample, ...real].sort((a, b) => a.at.localeCompare(b.at)).map(({ at, ...r }, i) => ({ place: i + 1 as number | null, onList: true, joined: at, ...r })), ...left]
   },
+  async preorderHistory(limit = 300) {
+    const d = load(); needStaff(d)
+    const listed = d.users.filter(u => u.emailOptIn).sort((a, b) => (a.waitlistAt ?? a.joinedAt ?? '').localeCompare(b.waitlistAt ?? b.joinedAt ?? ''))
+    return (d.preChanges ?? []).slice(-limit).reverse().map(c => {
+      const u = d.users.find(x => x.id === c.userId), i = listed.findIndex(x => x.id === c.userId)
+      return { id: c.id, at: c.at, place: i < 0 ? null : i + 1, fullName: u?.fullName || '(no name given)', onList: !!u?.emailOptIn,
+        product: d.products.find(p => p.id === c.productId)?.name ?? '(removed item)', oldQty: c.oldQty, newQty: c.newQty, kind: c.kind, via: 'site' }
+    })
+  },
+  async requestJarvisFiling() {
+    // the preview has no kitchen app or Jarvis: the request is marked filed at once so the button's states can be seen
+    const d = load(); needStaff(d); const rs = d.jarvisRequests ??= []
+    rs.unshift({ id: rs.length + 1, requestedAt: now(), status: 'filed', doneAt: now(), recordRef: 'PREVIEW', note: 'Preview only: nothing was sent to Jarvis.' })
+    save()
+  },
+  async jarvisRequests() { const d = load(); needStaff(d); return (d.jarvisRequests ?? []).slice(0, 5) },
   async waitlist() { const d = load(); needStaff(d); return d.users.filter(u => u.emailOptIn).map(u => ({ name: u.fullName, email: u.email, at: u.joinedAt ?? '' })).sort((a, b) => b.at.localeCompare(a.at)) },
   async newsletterAudience() { const d = load(); needStaff(d); return d.users.filter(u => u.emailOptIn).length },
   async sendNewsletter(id, test) {

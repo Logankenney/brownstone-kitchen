@@ -207,7 +207,7 @@ export function Week() {
       </section>}
     </div>
     {waitlist && me && (preCount > 0 || preErr) && <div className="bagbar pre" role="status">
-      {preErr ? <span className="err">{preErr}</span> : <span><b>Your pre-order: {plural(preCount, 'item')}</b>, {money(preTotal)}. Saved for the first bake. When it opens you confirm it and pay, and it’s yours.</span>}
+      {preErr ? <span className="err">{preErr}</span> : <span><b>Your pre-order: {plural(preCount, 'item')}</b>, {money(preTotal)}. Saved for the first bake. When it opens you confirm it and pay, and it’s yours. Setting a pre-order also adds you to the waitlist email.</span>}
     </div>}
     {count > 0 && <div className="bagbar" role="status">
       <span><b>{plural(count, 'item')}</b> in your bag, {money(total)}</span>

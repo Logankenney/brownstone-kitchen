@@ -90,3 +90,62 @@ do $$ begin
   raise notice 'PASS waitlist report: the service role can run it';
 end $$;
 reset role;
+
+-- ── Fixes (supabase/migrations/20261221100000) and the history page with its Jarvis filing (20261221110000) ──────
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
+  ('00000000-0000-0000-0000-0000000000e4', 'hal@example.test', '{"full_name":"Hal History"}', now()),
+  ('00000000-0000-0000-0000-0000000000e5', 'ida@example.test', '{"full_name":"Ida Site"}', now());
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e4', false);
+select public.bk_set_preorder('10000000-0000-0000-0000-0000000000e1', 2);      -- at $18.00
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e5', false);
+update public.bk_profiles set email_opt_in = true where id = auth.uid();
+reset role;
+update public.bk_products set price_cents = 2500 where id = '10000000-0000-0000-0000-0000000000e1';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e4', false);
+select public.bk_set_preorder('10000000-0000-0000-0000-0000000000e1', 3);      -- raised after the price went up
+reset role;
+do $$ begin
+  if (select price_cents from public.bk_preorders where profile_id = '00000000-0000-0000-0000-0000000000e4') <> 1800 then
+    raise exception 'FAIL the pre-order price did not hold'; end if;
+  if (select consent_source from public.bk_profiles where id = '00000000-0000-0000-0000-0000000000e4') <> 'preorder' then
+    raise exception 'FAIL pre-ordering did not record its consent source'; end if;
+  if (select consent_source from public.bk_profiles where id = '00000000-0000-0000-0000-0000000000e5') <> 'site' then
+    raise exception 'FAIL joining on the site did not record its consent source'; end if;
+  raise notice 'PASS fixes: a pre-order keeps its first price; the opt-in records whether it came from the site or a pre-order';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e5', false);
+do $$ begin
+  update public.bk_profiles set consent_source = 'staff' where id = auth.uid();
+  if (select consent_source from public.bk_profiles where id = auth.uid()) <> 'site' then raise exception 'FAIL a member edited their consent source'; end if;
+  perform public.bk_preorder_history(); raise exception 'FAIL a customer read the pre-order history';
+exception when sqlstate '42501' then raise notice 'PASS history: customers cannot read it or change their consent source'; end $$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select set_config('request.jwt.claim.aal', 'aal2', false);
+do $$ declare r record; h record; x record; rid bigint; rid2 bigint; begin
+  -- the Waiting list shows Fay, who left the list with a pre-order, at the bottom without a place
+  select * into r from public.bk_waitlist_board() where email = 'fay@example.test';
+  if r.email is null or r.place is not null or r.on_list then raise exception 'FAIL off-list holder not shown as off the list: %', r; end if;
+  select * into r from public.bk_waitlist_board() where email = 'hal@example.test';
+  if r.place is null or not r.on_list or r.preorder_cents <> 5400 then raise exception 'FAIL board row for Hal: %', r; end if;
+  -- the history page: newest first, with names
+  select * into h from public.bk_preorder_history(5) limit 1;
+  if h.full_name <> 'Hal History' or h.kind <> 'raise' or h.old_qty <> 2 or h.new_qty <> 3 then raise exception 'FAIL history row: %', h; end if;
+  -- the Jarvis copy: codes, never names or emails
+  if exists (select 1 from public.bk_preorder_export(0) e where e.member ~ 'Hal|Fay|Eve|@') then raise exception 'FAIL a name went into the Jarvis copy'; end if;
+  select * into x from public.bk_preorder_export(0) e where e.kind = 'raise' order by e.id desc limit 1;
+  if x.member !~ '^M-[0-9a-f]{8}$' or x.product_slug <> 'report-test-loaf' then raise exception 'FAIL export row: %', x; end if;
+  -- the button: one open request; the app closes it with Jarvis's number
+  rid := public.bk_request_jarvis_filing(); rid2 := public.bk_request_jarvis_filing();
+  if rid <> rid2 then raise exception 'FAIL two open requests'; end if;
+  if (select status from public.bk_jarvis_requests_list(1)) <> 'pending' then raise exception 'FAIL request not pending'; end if;
+  if public.bk_jarvis_mark('filed', 'JRV-TEST-0001') <> 1 then raise exception 'FAIL request not closed'; end if;
+  if (select record_ref from public.bk_jarvis_requests_list(1)) <> 'JRV-TEST-0001' then raise exception 'FAIL record number not kept'; end if;
+  raise notice 'PASS history: board shows off-list holders, history page has names, Jarvis copy has codes only, one request at a time, closed with the record number';
+end $$;
+reset role;

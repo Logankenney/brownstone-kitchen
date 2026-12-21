@@ -75,6 +75,7 @@ function Orders() {
                 <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'card', o.totalCents), `${money(o.totalCents)} card payment recorded`)}>Paid by card</button>
                 <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'transfer', o.totalCents, 'Zelle'), `${money(o.totalCents)} Zelle payment recorded`)}>Paid by Zelle</button>
                 <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'transfer', o.totalCents, 'Cash App'), `${money(o.totalCents)} Cash App payment recorded`)}>Paid by Cash App</button>
+                <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'transfer', o.totalCents, 'Venmo'), `${money(o.totalCents)} Venmo payment recorded`)}>Paid by Venmo</button>
                 <button className="btn quiet" onClick={() => act(o, () => store.recordPayment(o.id, 'cash', o.totalCents), `${money(o.totalCents)} cash payment recorded`)}>Paid in cash</button></>}
               {paidOn(o) > 0 && (refunding === o.id ? <RefundForm o={o} say={setMsg} close={() => setRefunding(null)} />
                 : <button className="btn quiet" onClick={() => setRefunding(o.id)}>Refund</button>)}
@@ -137,7 +138,7 @@ function RefundForm({ o, say, close }: { o: Order; say: (m: string) => void; clo
     setBusy(true)
     try {
       const done = way === 'stripe' ? await store.cardRefund(o.id, c)
-        : await store.refundOrder(o.id, c, way === 'cash' ? 'cash' : way === 'other' ? 'other' : 'transfer', way === 'zelle' ? ['Zelle', note].filter(Boolean).join(': ') : way === 'cashapp' ? ['Cash App', note].filter(Boolean).join(': ') : note)
+        : await store.refundOrder(o.id, c, way === 'cash' ? 'cash' : way === 'other' ? 'other' : 'transfer', way === 'zelle' ? ['Zelle', note].filter(Boolean).join(': ') : way === 'cashapp' ? ['Cash App', note].filter(Boolean).join(': ') : way === 'venmo' ? ['Venmo', note].filter(Boolean).join(': ') : note)
       say(`${o.code}: ${money(c)} refund recorded. ${done === 'refunded' ? 'Refunded in full.' : done === 'part_refunded' ? 'Partly refunded.' : done}`); close()
     } catch (x: any) { say(x.message) } finally { setBusy(false) }
   }
@@ -145,7 +146,7 @@ function RefundForm({ o, say, close }: { o: Order; say: (m: string) => void; clo
     <label>Amount <input inputMode="decimal" value={amt} onChange={e => setAmt(e.target.value)} /></label>
     <label>Back by <select value={way} onChange={e => setWay(e.target.value)}>
       {stripe && <option value="stripe">The card (Stripe sends it)</option>}
-      <option value="zelle">Zelle (you send it)</option><option value="cashapp">Cash App (you send it)</option>
+      <option value="zelle">Zelle (you send it)</option><option value="cashapp">Cash App (you send it)</option><option value="venmo">Venmo (you send it)</option>
       <option value="cash">Cash</option><option value="other">Other</option></select></label>
     {way !== 'stripe' && <label>Note <input value={note} maxLength={120} onChange={e => setNote(e.target.value)} placeholder="Optional" /></label>}
     <div style={{ display: 'flex', gap: 6 }}><button className="btn" disabled={busy} onClick={go}>{busy ? 'Refunding…' : way === 'stripe' ? 'Refund to the card' : 'Record refund'}</button>
@@ -159,7 +160,7 @@ const usd = (c: number) => (c < 0 ? '−' : '') + '$' + (Math.abs(c) / 100).toFi
 /** How each money row came in or went out, in the kitchen's words. */
 function wayOf(t: Order['transactions'][number]): string {
   if (t.method === 'card') return /reader/i.test(t.note ?? '') ? 'Card reader' : t.ref || /stripe/i.test(t.note ?? '') ? 'Card online (Stripe)' : 'Card'
-  if (t.method === 'transfer') return /cash ?app/i.test(t.note ?? '') ? 'Cash App' : /zelle/i.test(t.note ?? '') ? 'Zelle' : 'Transfer'
+  if (t.method === 'transfer') return /cash ?app/i.test(t.note ?? '') ? 'Cash App' : /zelle/i.test(t.note ?? '') ? 'Zelle' : /venmo/i.test(t.note ?? '') ? 'Venmo' : 'Transfer'
   return t.method === 'cash' ? 'Cash' : 'Other'
 }
 const FEES: Record<string, (c: number) => number> = { 'Card online (Stripe)': c => Math.round(c * 0.029) + 30, 'Card reader': c => Math.round(c * 0.027) + 5 }
@@ -444,6 +445,7 @@ function SiteText() {
         <p className="small muted" style={{ margin: 0 }}>Shown to customers on their order page. Leave one empty to hide it.</p>
         <label className="f">Zelle email or phone<input value={c.pay?.zelle ?? ''} onChange={e => setC({ ...c, pay: { zelleName: 'Brownstone Kitchen', cashapp: '', ...c.pay, zelle: e.target.value } })} /></label>
         <label className="f">Name Zelle shows<input value={c.pay?.zelleName ?? ''} onChange={e => setC({ ...c, pay: { zelle: '', cashapp: '', ...c.pay, zelleName: e.target.value } })} /></label>
+        <label className="f">Venmo business username<input value={c.pay?.venmo ?? ''} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', cashapp: '', ...c.pay, venmo: e.target.value } })} /></label>
         <label className="f">Cash App $cashtag<input value={c.pay?.cashapp ?? ''} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', ...c.pay, cashapp: e.target.value } })} /></label>
         <label className="check"><input type="checkbox" checked={!!c.pay?.cards} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', cashapp: '', ...c.pay, cards: e.target.checked } })} />Take cards with Stripe</label>
         <label className="check"><input type="checkbox" checked={!!c.pay?.reader} onChange={e => setC({ ...c, pay: { zelle: '', zelleName: 'Brownstone Kitchen', cashapp: '', ...c.pay, reader: e.target.checked } })} />Card reader at pickup</label>

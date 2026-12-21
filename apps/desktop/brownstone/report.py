@@ -3,6 +3,8 @@ The ML rows hold product, quantity, price, cost, sell-through and pickup load on
 phone or allergy note."""
 from __future__ import annotations
 
+import json
+
 from .kitchen import Kitchen, money
 from .store import parse_ts
 
@@ -73,3 +75,33 @@ def week(k: Kitchen, release_id: str) -> tuple[str, list[dict], str]:
                  "complaints": len(incidents), "illness_reports": sum(1 for i in incidents if i["illness"])})
     lines += ["", "Filed by the Brownstone Kitchen desktop app. Customer details stay in the store and the CRM, not here.", ""]
     return "\n".join(lines), rows, title
+
+
+def preorders(rows: list[dict], totals: dict | None, day: str, asked: bool = False) -> tuple[str, str]:
+    """The pre-order history filing for Jarvis Document Control: a Markdown record and its JSON Lines rows (Jarvis ML).
+    Members are the store's short codes (M-xxxxxxxx), never names, emails or phones (P143 §4, §6)."""
+    kinds = {"add": "added", "raise": "raised", "cut": "cut", "remove": "took off"}
+    net = sum(int(r["new_qty"]) - int(r["old_qty"]) for r in rows)
+    people = len({r["member"] for r in rows})
+    lines = [f"# Brownstone Kitchen pre-order history, {day}", "",
+             ("Filed because the Waiting list page's Send to Jarvis button asked for it." if asked
+              else "Filed by the daily run of the Brownstone Kitchen desktop app."), "",
+             f"- Changes since the last filing: {len(rows)} by {people} member(s), net {net:+d} units.", ""]
+    if totals:
+        pre, lst = totals.get("preorders", {}), totals.get("list", {})
+        lines += ["## Where things stand", "",
+                  f"- Waitlist: {lst.get('size_now', 0)} members.",
+                  f"- Pre-orders: {pre.get('people', 0)} people, {pre.get('units', 0)} units, {money(pre.get('value_cents', 0))} at the prices they were set at.",
+                  f"- Held by people who left the list: {pre.get('units_off_list', 0)} units.", ""]
+        by = [b for b in pre.get("by_product", []) if b.get("units")]
+        if by:
+            lines += ["| Product | People | Units | Value |", "|---|---|---|---|"]
+            lines += [f"| {b['name']} | {b['people']} | {b['units']} | {money(b['value_cents'])} |" for b in by] + [""]
+    if rows:
+        lines += ["## Every change", "", "| When (UTC) | Member | Product | Change | How |", "|---|---|---|---|---|"]
+        lines += [f"| {str(r['at'])[:16].replace('T', ' ')} | {r['member']} | {r['product']} | "
+                  f"{kinds.get(r['kind'], r['kind'])} {r['old_qty']} → {r['new_qty']} | {r['via']} |" for r in rows] + [""]
+    ml = [json.dumps({"kind": "brownstone_preorder_change", "id": r["id"], "day": str(r["day"]), "member": r["member"],
+                      "product": r.get("product_slug") or r["product"], "old_qty": r["old_qty"], "new_qty": r["new_qty"],
+                      "change": r["kind"], "via": r["via"]}, sort_keys=True) for r in rows]
+    return "\n".join(lines), "\n".join(ml)

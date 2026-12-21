@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import base64
 import json
 import os
 import sys
@@ -253,6 +254,9 @@ class FakeCloud:
         return 404, {"error": "no"}, {}
 
     def rest(self, method, table, q, body):
+        if table.startswith("rpc/"):
+            fn = getattr(self, "rpc_" + table[4:], None)
+            return (200, fn(body or {}), {}) if fn else (404, {"message": "no such function"}, {})
         if table == "bk_product_costs":
             return 200, [{"id": p["id"], "cost_cents": p.get("cost_cents")} for p in self.tables["bk_products"]], {}
         rows = self.tables[table]
@@ -359,6 +363,65 @@ class Sync(unittest.TestCase):
         self.sy.sync_jarvis()                          # nothing changed: nothing sent again, nothing filed twice
         self.assertEqual(len(self.cloud.crm), n)
         self.assertEqual(len(self.cloud.filed), 1)
+
+
+class PreorderHistory(unittest.TestCase):
+    """The pre-order history goes to Jarvis when the Waiting list page asks, or once a day; members are codes."""
+
+    def setUp(self):
+        self.cloud = FakeCloud()
+        self.cloud.requests = []
+        self.cloud.events = [
+            {"id": 1, "at": "2026-12-21T15:00:00Z", "day": "2026-12-21", "member": "M-1a2b3c4d", "product_slug": "country-sourdough",
+             "product": "Country sourdough", "old_qty": 0, "new_qty": 2, "kind": "add", "via": "site"},
+            {"id": 2, "at": "2026-12-21T16:00:00Z", "day": "2026-12-21", "member": "M-1a2b3c4d", "product_slug": "country-sourdough",
+             "product": "Country sourdough", "old_qty": 2, "new_qty": 3, "kind": "raise", "via": "site"}]
+        self.cloud.rpc_bk_jarvis_requests_list = lambda b: list(self.cloud.requests)
+        self.cloud.rpc_bk_preorder_export = lambda b: [e for e in self.cloud.events if e["id"] > b.get("p_after", 0)]
+        self.cloud.rpc_bk_waitlist_report_json = lambda b: {"list": {"size_now": 5}, "preorders": {"people": 1, "units": 3, "value_cents": 5400,
+                                                             "units_off_list": 0, "by_product": [{"name": "Country sourdough", "people": 1, "units": 3, "value_cents": 5400}]}}
+        def mark(b):
+            n = 0
+            for r in self.cloud.requests:
+                if r["status"] == "pending":
+                    r.update(status=b["p_status"], record_ref=b.get("p_ref")); n += 1
+            return n
+        self.cloud.rpc_bk_jarvis_mark = mark
+        self._orig = sync._http
+        sync._http = self.cloud
+        d = Path(tempfile.mkdtemp(dir=_TMP))
+        self.s = Store(d / "pre.db")
+        tok = d / "ui.token"
+        tok.write_text("jarvis-token")
+        cfg = {"supabase_url": "https://example.supabase.co", "supabase_anon_key": "anon", "jarvis_project": "Brownstone Kitchen"}
+        self.sy = sync.Syncer(self.s, cfg, sync.Supabase(cfg["supabase_url"], "anon", d / "session.json"), sync.Jarvis("http://127.0.0.1:8765", tok))
+        self.sy.sb.sign_in("o@example.test", "pw")
+
+    def tearDown(self):
+        sync._http = self._orig
+
+    def test_daily_then_button(self):
+        msg = self.sy.file_preorders(today="2026-12-21")
+        self.assertIn("filed 2 pre-order change(s) as JRV-TEST-0001", msg)
+        f = self.cloud.filed[-1]
+        self.assertEqual(f["folder"], "projects/Brownstone Kitchen/Pre-orders")
+        text = "".join(base64.b64decode(x["base64"]).decode() for x in f["files"])
+        self.assertIn("M-1a2b3c4d", text)
+        self.assertIn("raised 2 → 3", text)
+        self.assertNotIn("@", text)
+        self.assertEqual(self.sy.file_preorders(today="2026-12-21"), "")      # nothing new, already filed today
+        self.assertEqual(len(self.cloud.filed), 1)
+        self.cloud.requests.append({"id": 7, "status": "pending"})            # the page's Send to Jarvis button
+        msg = self.sy.file_preorders(today="2026-12-21")
+        self.assertIn("filed 0 pre-order change(s)", msg)
+        self.assertEqual(self.cloud.requests[0]["status"], "filed")
+        self.assertEqual(self.cloud.requests[0]["record_ref"], "JRV-TEST-0001")
+        self.assertIn("Send to Jarvis", base64.b64decode(self.cloud.filed[-1]["files"][0]["base64"]).decode())
+
+    def test_store_without_the_migration_is_quiet(self):
+        del self.cloud.rpc_bk_jarvis_requests_list
+        self.assertEqual(self.sy.file_preorders(today="2026-12-21"), "")
+        self.assertEqual(self.cloud.filed, [])
 
 
 class Server(unittest.TestCase):

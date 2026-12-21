@@ -10,12 +10,13 @@ const path: OrderStatus[] = ['confirmed', 'ready', 'picked_up']
 
 /** Every order is paid ahead (Logan 2026-12-17). A card goes through Stripe's own page (when "Take cards" is on; the order
  *  turns paid by itself when Stripe confirms). Zelle has no payment link, so it shows who to send to and a copy button;
- *  Cash App opens with the amount filled in. The kitchen marks Zelle and Cash App payments paid when the money arrives. */
+ *  Cash App opens with the amount filled in; Venmo opens the business profile. The kitchen marks Zelle, Cash App and Venmo
+ *  payments paid when the money arrives. Apple Pay and Google Pay show on Stripe's page by themselves. */
 export function PayAhead({ o, pay }: { o: Order; pay: PayLinks }) {
   const [copied, setCopied] = useState('')
   const [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const copy = (k: string, v: string) => navigator.clipboard?.writeText(v).then(() => setCopied(k), () => {})
-  const dollars = (o.totalCents / 100).toFixed(2), tag = pay.cashapp.trim().replace(/^\$?/, '$')
+  const dollars = (o.totalCents / 100).toFixed(2), tag = pay.cashapp.trim().replace(/^\$?/, '$'), venmo = (pay.venmo ?? '').trim().replace(/^@/, '')
   // back from Stripe's page: the payment is confirmed by Stripe a moment later, and this page turns Paid by itself
   const back = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(CARD_KEY) === o.code
   useEffect(() => { if (!back) return; const t = setInterval(() => store.order(o.code).then(x => { if (x && x.paymentStatus !== 'pay_at_pickup') { sessionStorage.removeItem(CARD_KEY); location.reload() } }), 4000)
@@ -25,26 +26,27 @@ export function PayAhead({ o, pay }: { o: Order; pay: PayLinks }) {
     try { const url = await store.startCardPayment(o.id); if (url) { sessionStorage.setItem(CARD_KEY, o.code); location.assign(url) } else setBusy(false) }
     catch (e: any) { setErr(e.message); setBusy(false) }
   }
-  if (!pay.cards && !pay.zelle.trim() && !pay.cashapp.trim()) return <p className="small muted">Payment details are on their way by email.</p>
+  if (!pay.cards && !pay.zelle.trim() && !pay.cashapp.trim() && !venmo) return <p className="small muted">Payment details are on their way by email.</p>
   return <div className="payahead">
     <h3>Pay ahead: {money(o.totalCents)}</h3>
     {back ? <p className="ok" role="status">Thanks. Your card payment is being confirmed, and this page will say Paid in a moment.</p>
-      : <p className="small muted">{payHow(pay)}{(pay.zelle.trim() || pay.cashapp.trim()) && <> Put <b>{o.code}</b> in the note so we can match it.</>}</p>}
+      : <p className="small muted">{payHow(pay)}{(pay.zelle.trim() || pay.cashapp.trim() || venmo) && <> Put <b>{o.code}</b> in the note so we can match it.</>}</p>}
     <div className="payways">
       {pay.cards && !back && <button className="btn" onClick={card} disabled={busy}>{busy ? 'Opening the card page…' : `Pay ${money(o.totalCents)} by card`}</button>}
       {pay.cashapp.trim() && <a className={'btn' + (pay.cards ? ' quiet' : '')} href={`https://cash.app/${encodeURIComponent(tag)}/${dollars}`} target="_blank" rel="noopener noreferrer">Pay {money(o.totalCents)} with Cash App</a>}
+      {venmo && <a className={'btn' + (pay.cards || pay.cashapp.trim() ? ' quiet' : '')} href={`https://account.venmo.com/u/${encodeURIComponent(venmo)}`} target="_blank" rel="noopener noreferrer">Pay {money(o.totalCents)} with Venmo (@{venmo})</a>}
       {pay.zelle.trim() && <div className="zelle"><b>Zelle</b> to {pay.zelle}{pay.zelleName && <> ({pay.zelleName})</>}
         <span className="copyrow"><button className="btn quiet" onClick={() => copy('to', pay.zelle)}>{copied === 'to' ? 'Copied' : 'Copy Zelle'}</button>
         <button className="btn quiet" onClick={() => copy('code', o.code)}>{copied === 'code' ? 'Copied' : 'Copy order code'}</button></span></div>}
     </div>
     {err && <div className="err" role="alert" style={{ marginTop: 10 }}>{err}</div>}
-    {pay.cards && <p className="small muted" style={{ margin: '10px 0 0' }}>Cards are handled by Stripe. Your card number never reaches us.</p>}
+    {pay.cards && <p className="small muted" style={{ margin: '10px 0 0' }}>Cards, Apple Pay and Google Pay are handled by Stripe. Your card number never reaches us.</p>}
   </div>
 }
 const CARD_KEY = 'bk-card-pending'
 function payHow(p: PayLinks) {
-  const apps = [p.zelle.trim() && 'Zelle', p.cashapp.trim() && 'Cash App'].filter(Boolean).join(' or ')
-  if (p.cards) return apps ? `Pay by card on Stripe's secure page, or by ${apps}.` : "Pay by card on Stripe's secure page."
+  const apps = [p.zelle.trim() && 'Zelle', p.cashapp.trim() && 'Cash App', (p.venmo ?? '').trim() && 'Venmo'].filter(Boolean).join(' or ')
+  if (p.cards) return apps ? `Pay by card, Apple Pay or Google Pay on Stripe's secure page, or by ${apps}.` : "Pay by card, Apple Pay or Google Pay on Stripe's secure page."
   return `Pay by ${apps}. We mark your order paid as soon as it arrives.`
 }
 
