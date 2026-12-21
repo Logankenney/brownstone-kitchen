@@ -116,6 +116,10 @@ is used.
   and **Send to Jarvis** (`bk_request_jarvis_filing`): the desktop app files the history to Jarvis Document Control
   (`projects/Brownstone Kitchen/Pre-orders`, members as codes, `bk_preorder_export`) on its next sync and once a day.
 - The daily report: `analytics/waitlist-report/` (`bk_waitlist_report_json`), Markdown, Word and PDF.
+- Kitchen alerts (Logan 2026-12-21): `web/supabase/staff-alert-trigger.sql` sends ids only through pg_net to the
+  `bk-staff-alert` function, which emails `BK_ALERT_TO` (a function secret; the inbox address stays out of this public
+  repo) on each new waitlist join and each item added to a pre-order. Installed by `scripts/go-live.sh alerts`; tests in
+  `web/supabase/tests/run_alert_test.sh` and `_shared/staff-alert.test.ts`.
 - Nothing yet turns a pre-order into an order when a release opens; that waits on Logan's pick.
 
 ## Phased start across two kitchens (business plan: docs/plans/business-plan-2026-12-15.md)

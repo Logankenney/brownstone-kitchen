@@ -54,9 +54,14 @@ jobs:
         run: node --test web/supabase/functions/_shared/newsletter.test.ts
       - name: Card payment tests (Stripe)
         run: node --test web/supabase/functions/_shared/stripe.test.ts
+      - name: Kitchen alert email tests
+        run: node --test web/supabase/functions/_shared/staff-alert.test.ts
       - name: Analytics migration checks on a throwaway Postgres
         working-directory: analytics/supabase/tests
         run: bash run_local.sh ../../../supabase
+      - name: Kitchen alert trigger checks on a throwaway Postgres
+        working-directory: web/supabase/tests
+        run: bash run_alert_test.sh ../../../supabase
   windows-build:
     needs: desktop-tests
     runs-on: windows-latest

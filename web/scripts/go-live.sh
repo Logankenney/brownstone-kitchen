@@ -6,6 +6,7 @@
 #   bash scripts/go-live.sh database         shared schema (first time only) + products and site text
 #   bash scripts/go-live.sh auth             Supabase sign-in settings: site address, email sender (Resend SMTP)
 #   bash scripts/go-live.sh email            order email function, its secrets, and the database trigger
+#   bash scripts/go-live.sh alerts           kitchen alerts: email your inbox on each new waitlist join and pre-order
 #   bash scripts/go-live.sh owner <email>    make that account the owner (after signing up on the live site)
 #   bash scripts/go-live.sh verify           read-only checks of the live setup
 #
@@ -39,7 +40,7 @@ cmd_check() {
   node -e 'process.exit(+process.versions.node.split(".")[0] >= 20 ? 0 : 1)' || die "Node.js 20 or newer is needed."
   say "Files"
   ls "$SHARED_DIR"/migrations/*.sql >/dev/null 2>&1 || die "Shared schema not found at $SHARED_DIR (set SHARED_DIR=...)."
-  for f in supabase-seed.sql supabase/order-email-trigger.sql supabase/functions/bk-order-email/index.ts scripts/check-live.mjs; do
+  for f in supabase-seed.sql supabase/order-email-trigger.sql supabase/functions/bk-order-email/index.ts supabase/staff-alert-trigger.sql supabase/functions/bk-staff-alert/index.ts scripts/check-live.mjs; do
     [ -f "$WEB/$f" ] || die "Missing $f"; done
   echo "All tools and files are here."
 }
@@ -107,6 +108,37 @@ SQL
   echo "Done. The next order placed on the site gets a confirmation with the pickup address."
 }
 
+cmd_alerts() {
+  say "Kitchen alerts"
+  ask PROJECT_REF "Supabase project ref"; ask SITE_URL "Website address, starting with https://"
+  ask FROM_EMAIL "Sender address verified in Resend"
+  ask ALERT_TO "Inbox that gets an email for each new waitlist join and pre-order (several: separate with commas)"
+  secret SUPABASE_ACCESS_TOKEN "Supabase access token"; secret RESEND_API_KEY "Resend API key"
+  echo "Paste the database connection string (same as the database step)."; secret DB_URL "Connection string"
+  [ "$(psql_db -c "select to_regprocedure('public.bk_set_preorder(uuid,integer)') is not null and exists (select 1 from information_schema.columns where table_name = 'bk_profiles' and column_name = 'consent_source')")" = "t" ] \
+    || die "The pre-order fixes (migration 20261221100000) are not in the database yet."
+  local hook; hook="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+  ENVF="$(mktemp)"; chmod 600 "$ENVF"
+  { printf 'BK_ALERT_SECRET=%s\nBK_ALERT_TO=%s\nRESEND_API_KEY=%s\nBK_FROM=%s\nBK_SITE_URL=%s\n' \
+      "$hook" "$ALERT_TO" "$RESEND_API_KEY" "Brownstone Kitchen <$FROM_EMAIL>" "${SITE_URL%/}"; } > "$ENVF"
+  export SUPABASE_ACCESS_TOKEN
+  echo "Deploying the bk-staff-alert function"
+  "${SB[@]}" functions deploy bk-staff-alert --project-ref "$PROJECT_REF" --no-verify-jwt --use-api --workdir "$WEB"
+  "${SB[@]}" secrets set --project-ref "$PROJECT_REF" --env-file "$ENVF" --workdir "$WEB"
+  rm -f "$ENVF"
+  echo "Storing the function address and secret in the database vault, then adding the triggers"
+  psql_db <<SQL
+\\set url 'https://$PROJECT_REF.supabase.co/functions/v1/bk-staff-alert'
+\\set sec '$hook'
+select vault.create_secret(:'url', 'bk_staff_alert_url') where not exists (select 1 from vault.secrets where name = 'bk_staff_alert_url');
+select vault.update_secret(id, :'url') from vault.secrets where name = 'bk_staff_alert_url';
+select vault.create_secret(:'sec', 'bk_staff_alert_secret') where not exists (select 1 from vault.secrets where name = 'bk_staff_alert_secret');
+select vault.update_secret(id, :'sec') from vault.secrets where name = 'bk_staff_alert_secret';
+SQL
+  psql_db -f "$WEB/supabase/staff-alert-trigger.sql"
+  echo "Done. The next waitlist join or pre-order emails $ALERT_TO."
+}
+
 cmd_owner() {
   [ -n "${1:-}" ] || die "Usage: go-live.sh owner you@example.com (sign up on the live site first)"
   secret DB_URL "Connection string"
@@ -125,6 +157,6 @@ cmd_verify() {
 }
 
 case "${1:-}" in
-  check) cmd_check ;; database) cmd_database ;; auth) cmd_auth ;; email) cmd_email ;; owner) shift; cmd_owner "${1:-}" ;; verify) cmd_verify ;;
-  *) sed -n '2,13p' "$0"; exit 2 ;;
+  check) cmd_check ;; database) cmd_database ;; auth) cmd_auth ;; email) cmd_email ;; alerts) cmd_alerts ;; owner) shift; cmd_owner "${1:-}" ;; verify) cmd_verify ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
 esac
