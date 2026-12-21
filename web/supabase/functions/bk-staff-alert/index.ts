@@ -68,7 +68,8 @@ export async function handle(req: Request): Promise<Response> {
     if (!res.ok) return json(502, { error: 'email provider refused', status: res.status, detail: out?.message ?? null })
     return json(200, { sent: true, id: out.id ?? null })
   } catch (e) {
-    return json(502, { error: String((e as Error).message ?? e) })
+    console.error('bk-staff-alert:', e)   // details stay in the function log; the caller (pg_net) gets a plain answer
+    return json(502, { error: 'could not read the member or pre-order' })
   }
 }
 

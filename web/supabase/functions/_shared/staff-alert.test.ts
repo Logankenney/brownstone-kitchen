@@ -47,7 +47,7 @@ test('the function refuses callers without the shared secret and sends nothing',
 test('a new waitlist member is emailed to the kitchen inbox with their place, once per joining', async () => {
   const { handle } = await import('../bk-staff-alert/index.ts')
   calls.length = 0
-  reply = (url) => url.includes('api.resend.com') ? new Response(JSON.stringify({ id: 'em_1' }))
+  reply = (url) => url.startsWith('https://api.resend.com/') ? new Response(JSON.stringify({ id: 'em_1' }))
     : url.includes('select=id') ? new Response('[]', { headers: { 'content-range': url.includes('waitlist_at=lte') ? '0-0/7' : '0-0/9' } })
     : new Response(JSON.stringify([{ full_name: 'Ana Ruiz', email: 'ana@example.test', email_opt_in: true, waitlist_at: '2026-12-21T12:00:00+00:00', consent_source: 'site' }]))
   const r = await handle(post({ kind: 'waitlist', profile_id: P }))
@@ -56,7 +56,7 @@ test('a new waitlist member is emailed to the kitchen inbox with their place, on
   assert.deepEqual(m.to, ['kitchen@example.test'])
   assert.equal(m.subject, 'New on the waitlist: Ana R. (#7)')
   assert.ok(m.text.includes('#7 of 9'))
-  const resend = calls.find(c => c.url.includes('resend'))!
+  const resend = calls.find(c => c.url.startsWith('https://api.resend.com/'))!
   assert.equal(resend.init.headers['Idempotency-Key'], `bk-alert-waitlist-${P}-2026-12-21T12:00:00+00:00`)
   assert.ok(calls.filter(c => c.url.startsWith('https://db.test/')).every(c => c.init.headers.Authorization === 'Bearer service'))
 })
@@ -65,7 +65,7 @@ test('a pre-order is emailed with the item, and skipped when it was taken off be
   const { handle } = await import('../bk-staff-alert/index.ts')
   let rows = [{ product_id: RYE, qty: 1, price_cents: 950, bk_products: { name: 'Rye crackers', price_cents: 950 } },
               { product_id: SOUR, qty: 2, price_cents: 1200, bk_products: { name: 'Country sourdough', price_cents: 1300 } }]
-  reply = (url) => url.includes('api.resend.com') ? new Response(JSON.stringify({ id: 'em_2' }))
+  reply = (url) => url.startsWith('https://api.resend.com/') ? new Response(JSON.stringify({ id: 'em_2' }))
     : url.includes('select=id') ? new Response('[]', { headers: { 'content-range': '0-0/4' } })
     : url.includes('bk_profiles?id=') ? new Response(JSON.stringify([{ full_name: 'Ana Ruiz', email: 'ana@example.test', email_opt_in: true, waitlist_at: '2026-12-21T12:00:00+00:00', consent_source: 'preorder' }]))
     : url.includes(`product_id=eq.${SOUR}`) ? new Response(JSON.stringify([{ qty: 2 }, { qty: 3 }]))
@@ -80,7 +80,7 @@ test('a pre-order is emailed with the item, and skipped when it was taken off be
   rows = rows.filter(x => x.product_id !== SOUR); calls.length = 0
   r = await handle(post({ kind: 'preorder', profile_id: P, product_id: SOUR }))
   assert.match((await r.json()).skipped, /taken off/)
-  assert.ok(!calls.some(c => c.url.includes('resend')))
+  assert.ok(!calls.some(c => c.url.startsWith('https://api.resend.com/')))
 })
 
 test('nothing is sent while the inbox address is not set', async () => {
