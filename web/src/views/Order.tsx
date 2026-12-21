@@ -44,8 +44,11 @@ export function PayAhead({ o, pay }: { o: Order; pay: PayLinks }) {
   </div>
 }
 const CARD_KEY = 'bk-card-pending'
+/** The payment apps that are set up, by name. */
+export const payApps = (p: PayLinks) => [p.zelle.trim() && 'Zelle', p.cashapp.trim() && 'Cash App', (p.venmo ?? '').trim() && 'Venmo'].filter(Boolean) as string[]
+export const orList = (x: string[]) => new Intl.ListFormat('en-US', { type: 'disjunction' }).format(x)   // "Zelle, Cash App, or Venmo"
 function payHow(p: PayLinks) {
-  const apps = [p.zelle.trim() && 'Zelle', p.cashapp.trim() && 'Cash App', (p.venmo ?? '').trim() && 'Venmo'].filter(Boolean).join(' or ')
+  const apps = orList(payApps(p))
   if (p.cards) return apps ? `Pay by card, Apple Pay or Google Pay on Stripe's secure page, or by ${apps}.` : "Pay by card, Apple Pay or Google Pay on Stripe's secure page."
   return `Pay by ${apps}. We mark your order paid as soon as it arrives.`
 }

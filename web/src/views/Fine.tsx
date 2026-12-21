@@ -42,7 +42,7 @@ export function Privacy() {
     <h2>Email and texts</h2>
     <p>We email you about your orders. Release emails and order-ready texts go out only if you switch them on, and you can switch them off in your account or with the link in any email. Our emails tell us whether they were delivered, opened or clicked, so we can send fewer and better ones.</p>
     <h2>Paying</h2>
-    <p>You pay by Zelle or Cash App in your own app; we only see that the payment arrived. If we take cards, the card is handled by our payment processor and never reaches us.</p>
+    <p>If you pay by Zelle, Cash App or Venmo, you pay in your own app and we only see that the payment arrived. If you pay by card, the card is handled by our payment processor and never reaches us.</p>
     <h2>Who else sees it</h2>
     <p>We don’t sell or share your details. The services that run the site, store accounts and send email hold them for us and for nothing else.</p>
     <h2>Your choices</h2>

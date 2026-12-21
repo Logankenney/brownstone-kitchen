@@ -200,7 +200,7 @@ function Money() {
         {!rows.length ? <p className="muted">Nothing paid yet this week.</p> : <table className="k"><thead><tr><th>Way</th><th>Taken</th><th>Given back</th><th>Kept</th><th>Card fees (est.)</th></tr></thead>
           <tbody>{ways.map(w => <tr key={w}><td>{w}</td><td>{usd(sum(w, 'payment'))}</td><td>{usd(sum(w, 'refund'))}</td><td><b>{usd(sum(w, 'payment') - sum(w, 'refund'))}</b></td><td className="muted">{FEES[w] ? usd(fee(w)) : ''}</td></tr>)}
             <tr><td><b>All</b></td><td><b>{usd(tin)}</b></td><td><b>{usd(tout)}</b></td><td><b>{usd(tin - tout)}</b></td><td className="muted">{tfee ? usd(tfee) : ''}</td></tr></tbody></table>}
-        <p className="small muted">Card fees are Stripe's standard US rates (2.9% + 30¢ online, 2.7% + 5¢ on the reader); Stripe's own report is exact. Zelle, Cash App and cash cost nothing here.</p>
+        <p className="small muted">Card fees are Stripe's standard US rates (2.9% + 30¢ online, 2.7% + 5¢ on the reader); Stripe's own report is exact. Cash App and Venmo business accounts take a fee that isn't counted here; their own reports show it. Zelle is usually free (check with your bank), and cash costs nothing.</p>
         <h2 style={{ marginTop: 22 }}>Every payment and refund</h2>
         {msg && <p className="small" role="status">{msg}</p>}
         {!rows.length ? <p className="muted">None yet.</p> : <><table className="k"><tbody>{rows.slice(0, 60).map(x => <tr key={x.t.id}>
