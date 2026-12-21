@@ -15,6 +15,10 @@ trap cleanup EXIT
 run() { psql -h "$tmp" -p "$port" -U postgres -d postgres -v ON_ERROR_STOP=1 -qtA -o /dev/null -f "$1" 2>&1; }
 run "$core/tests/local_stub.sql" | grep -E "ERROR" && exit 1
 for m in "$core"/migrations/*.sql "$here"/../migrations/*.sql; do run "$m" | grep -E "ERROR" && { echo "in $m"; exit 1; }; done
-out="$(run "$here/analytics_test.sql")"; code=$?
-echo "$out" | sed -n 's/.*NOTICE:  //p; /ERROR/p'
-[ $code -eq 0 ] && ! echo "$out" | grep -q "ERROR"
+status=0
+for t in "$here"/*_test.sql; do
+  out="$(run "$t")"; code=$?
+  echo "$out" | sed -n 's/.*NOTICE:  //p; /ERROR/p'
+  { [ $code -eq 0 ] && ! echo "$out" | grep -q "ERROR"; } || status=1
+done
+exit $status
