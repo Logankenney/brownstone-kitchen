@@ -25,6 +25,9 @@ const Waitinglist = lazy(() => Promise.all([import('./views/Waitinglist'), impor
 const Kitchen = lazy(() => Promise.all([import('./views/Kitchen'), import('./views/StaffGate')])
   .then(([k, g]) => ({ default: () => <g.StaffGate><k.Kitchen /></g.StaffGate> })))
 
+// an address with an unknown '#page' (an old or mistyped link) shows the home page instead of an empty one
+const pages = new Set(['week', 'waitinglist', 'bag', 'account', 'join', 'verified', 'archive', 'story', 'allergies', 'privacy', 'terms', 'kitchen'])
+
 export type BagLines = Record<string, number>
 interface Ctx { bag: BagLines; setQty: (id: string, n: number) => void; clear: () => void; me: Profile | null | undefined; go: (h: string) => void; openBag: () => void; openWaitlist: () => void }
 export const App$ = createContext<Ctx>(null!)
@@ -51,7 +54,7 @@ export function App() {
     go: h => { setDrawer(false); location.hash = h },
   }
   const count = Object.values(bag).reduce((a, b) => a + b, 0)
-  const route = hash.startsWith('order-') ? 'order' : hash.startsWith('unsubscribe-') ? 'unsubscribe' : hash.startsWith('starter') ? 'starter' : hash || (/\/waitinglist(\.html)?$/.test(location.pathname) ? 'waitinglist' : 'week')
+  const route = hash.startsWith('order-') ? 'order' : hash.startsWith('unsubscribe-') ? 'unsubscribe' : hash.startsWith('starter') ? 'starter' : pages.has(hash) ? hash : (/\/waitinglist(\.html)?$/.test(location.pathname) ? 'waitinglist' : 'week')
   // the waitlist pop-up opens by itself once a visit, a few seconds after the home page shows, for anyone not on the list
   useEffect(() => {
     if (!waitlist || route !== 'week' || me === undefined || me?.emailOptIn || isStaff(me)) return

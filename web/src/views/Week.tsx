@@ -108,7 +108,9 @@ function sampleBake(ps: Product[]): Release | null {
     const j = slug ? (jarvis.products as Record<string, { priceCents: number; plannedUnits: number }>)[slug] : undefined
     return p ? [{ ...it, productId: p.id, priceCents: j?.priceCents ?? p.priceCents, stock: it.stock > 0 ? j?.plannedUnits ?? it.stock : 0, sold: 0 }] : []
   })
-  return items.length ? { ...r, items } : null
+  // the line under the heading names pasta, sauce and pickles only when they are on the page (not in the apartment phase)
+  const licensed = items.some(it => ps.find(x => x.id === it.productId)?.needsLicensedKitchen)
+  return items.length ? { ...r, items, story: licensed ? r.story : 'Country sourdough and olive oil focaccia from the Brownstone Kitchen.' } : null
 }
 
 export function Week() {
