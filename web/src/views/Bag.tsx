@@ -4,6 +4,7 @@ import { showcase, SHOWCASE_CLOSED } from '../lib/showcase'
 import { money, slotLabel, store } from '../lib/store'
 import type { Product, Profile, ReleaseItem } from '../lib/types'
 import { AuthForm } from './Account'
+import { orList, payApps } from './Order'
 import { Qty, useLive } from './ui'
 import { allowsDay, dayOf, dayWords } from '../lib/days'
 import { Windows, allergyClashes } from './Pickup'
@@ -45,6 +46,8 @@ export function BagDrawer({ onClose }: { onClose: () => void }) {
 export function Bag() {
   const { setQty, clear, go, me } = useApp(); const { r, lines, total, loaded } = useBagData()
   const [slot, setSlot] = useState(''); const [note, setNote] = useState('')
+  const [content] = useLive(async () => store.content())
+  const ways = content?.pay ? [content.pay.cards && 'card', ...payApps(content.pay)].filter(Boolean) as string[] : []
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   if (!loaded) return <div className="wrap page muted">Loading…</div>
   if (!r || !lines.length) return <div className="wrap page"><h1>Your bag is waiting</h1><p className="prose muted">Nothing in it yet. The rack is just through here.</p><a className="btn" href="#week">See what we have baking</a></div>
@@ -72,7 +75,7 @@ export function Bag() {
         <div className="card"><h2>Note for the kitchen</h2>
           <label className="f">Optional<span className="h">Sliced or whole, running late, a birthday: tell us anything that helps.</span>
             <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={300} /></label>
-          <p className="small muted" style={{ margin: 0 }}>Every order is paid ahead. Once you reserve, your order page has Zelle and Cash App to pay.</p>
+          <p className="small muted" style={{ margin: 0 }}>Every order is paid ahead. {ways.length ? `Once you reserve, you can pay on your order page by ${orList(ways)}.` : 'Once you reserve, your order page shows how to pay.'}</p>
         </div>
       </div>
       <div className="card" style={{ position: 'sticky', top: 90 }}>

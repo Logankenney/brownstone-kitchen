@@ -58,7 +58,9 @@ Stripe's refunds and notes.
 ## Cost
 Stripe's standard US rate for online cards is 2.9% + 30¢ per successful payment, with no monthly fee (stripe.com/us/pricing,
 checked 17 Dec 2026). On a $42 order that is $1.52. On the card reader it is 2.7% + 5¢ ($1.18 on $42), plus the reader
-itself. Zelle and Cash App to a personal account cost nothing.
+itself. The payment apps have fees too: a Cash App business account takes 2.6% + 15¢ and a Venmo business profile 1.9% + 10¢
+(NerdWallet, checked 21 Dec 2026; check each app before relying on it). Zelle is usually free, but its terms don't allow a
+personal account for business, so use a bank that offers Zelle for business.
 
 ## Turning it on (Logan's steps; nothing is deployed)
 1. **Make a Stripe account** at stripe.com in the business's name, and finish its identity and bank details so payouts can
