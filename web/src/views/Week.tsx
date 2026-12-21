@@ -37,6 +37,11 @@ function Hero({ children, quiet }: { children: React.ReactNode, quiet?: boolean 
           {media.lakeVideo.src && <video src={media.lakeVideo.src} autoPlay muted loop playsInline aria-hidden="true" onError={e => (e.currentTarget.style.display = 'none')} />}</>}
     </div>
     <div className="wrap hero-in"><div className="release-head">{children}</div></div>
+    {/* Logan 2026-12-20: a small, mostly see-through arrow at the bottom middle that says there is more below */}
+    <button type="button" className="scroll-cue" aria-label="Scroll down"
+      onClick={e => (e.currentTarget.closest('section')?.nextElementSibling as HTMLElement | null)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </button>
   </section>
 }
 
