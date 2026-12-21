@@ -71,7 +71,7 @@ function PreorderHistory() {
   const last: JarvisRequest | undefined = reqs?.[0]
   const send = async () => {
     setBusy(true); setMsg('')
-    try { await store.requestJarvisFiling(); setMsg('Asked. The kitchen app files it to Jarvis on its next sync, usually within 3 minutes, while it is open on your computer.'); tick(x => x + 1) }
+    try { await store.requestJarvisFiling(); setMsg('Sending. The kitchen app sends it to Jarvis on its next sync, usually within 3 minutes, while it is open on your computer.'); tick(x => x + 1) }
     catch (x: any) { setMsg(x.message) } finally { setBusy(false) }
   }
   const csv = () => {
@@ -91,7 +91,7 @@ function PreorderHistory() {
       <button type="button" className="btn quiet" disabled={!hist?.length} onClick={csv}>Download CSV</button>
     </div>
     {msg && <p className="small" role="status">{msg}</p>}
-    {last && <p className="small muted">Last request {nyTime(last.requestedAt)}: {last.status === 'filed' ? `filed to Jarvis as ${last.recordRef}${last.doneAt ? ', ' + nyTime(last.doneAt) : ''}` : last.status === 'failed' ? `not filed (${last.note ?? 'no reason given'})` : 'waiting for the kitchen app'}.{last.note && last.status === 'filed' ? ' ' + last.note + '.' : ''}</p>}
+    {last && <p className="small muted" role="status">Last request {nyTime(last.requestedAt)}: {last.status === 'filed' ? `sent to Jarvis as ${last.recordRef}${last.doneAt ? ', ' + nyTime(last.doneAt) : ''}` : last.status === 'failed' ? `not sent: ${last.note ?? 'the kitchen app gave no reason'}. Check the kitchen app's Sync page, then press Send to Jarvis again` : 'waiting for the kitchen app'}.{last.note && last.status === 'filed' ? ' ' + last.note + '.' : ''}</p>}
     {!hist ? <p className="muted" role={err ? 'alert' : undefined}>{err ? `The history didn’t load: ${err}` : 'Loading…'}</p>
       : hist.length === 0 ? <p className="muted">No pre-order changes yet. Counting starts when the history update is installed in the store.</p>
       : <div className="scroll"><table className="lines wb-table">
